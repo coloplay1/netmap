@@ -1,0 +1,2187 @@
+From 693d7a5684ded58f6ada92d4d8286f3e9527a20b Mon Sep 17 00:00:00 2001
+From: Antigravity <noreply@github.com>
+Date: Wed, 2 Dec 2026 08:53:24 +0000
+Subject: [PATCH 1/4] Improve UI/UX polish, add Ctrl+K command palette,
+ deduplicate plan assets, and harden file persistence
+
+---
+ index.html                         | 304 ++++++++++++++++++++++++-----
+ tests/smoke.js                     |   5 +
+ tools/netmap-snmp/netmap_app.py    |   6 +-
+ tools/netmap-snmp/netmap_server.py | 169 ++++++++++++----
+ tools/netmap-snmp/selftest_ops.py  |  22 +++
+ 5 files changed, 409 insertions(+), 97 deletions(-)
+
+diff --git a/index.html b/index.html
+index ec52564..5c8ee9c 100644
+--- a/index.html
++++ b/index.html
+@@ -1272,6 +1272,109 @@ svg.wires .cab.lv-down .vis{stroke:var(--danger)!important;stroke-dasharray:3 6!
+ .thsort{all:unset;cursor:pointer;color:inherit;font:inherit}.thsort:hover,.thsort.on{color:var(--accent)}
+ @media (min-width:901px) and (max-width:1720px){.brand h1,.brand .bname{display:none}#bStart{width:34px;padding:0;justify-content:center;font-size:0}#bStart svg{margin:0}.themetog .opt span{display:none}.themetog .opt{padding:0 9px}}
+ @media (min-width:901px) and (max-width:1340px){.projchip .projName{display:none}.livechip{padding:0 8px;font-size:0}.livechip i{margin:0}.urgrp button{width:28px}#popFile>button.btn,.popwrap>.btn[data-popbtn=popFile]{padding:0 10px}}
++
++/* ===== UI/UX Polish & Fixes (v3.40.2) ===== */
++/* 1. 修正右側屬性抽屜與所有表單欄位溢位（補齊全域 box-sizing） */
++.field input,.field select,.field textarea{box-sizing:border-box}
++.insp .card{overflow:hidden}
++/* 2. 浮動面板毛玻璃與層次感 */
++.top,.insp,.pop,.ctx,#left,#dock,#legend,.pagebar,.floors{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
++.top,#left,#dock,#legend,.pagebar,.insp,.pop{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,var(--shadow)}
++body.light .top,body.light #left,body.light #dock,body.light #legend,body.light .pagebar,body.light .insp,body.light .pop{box-shadow:0 1px 0 rgba(255,255,255,.8) inset,var(--shadow)}
++/* 3. 左側設備欄顯示簡短 2-3 字標籤，提升辨識度 */
++@media (min-width:901px){
++  #left:not(.collapsed) .pal button{padding:5px 6px 5px;gap:3px;width:58px;height:auto}
++  #left:not(.collapsed) .pal button .pn{display:block;font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.15;white-space:nowrap}
++  #left:not(.collapsed) .pal button:hover .pn{color:var(--ink)}
++  #left:not(.collapsed) .pal .more{height:34px;padding:0}
++}
++/* 4. 底部浮動列防碰撞：樓層分頁列與圖例／工具列安全區 */
++.pagebar{max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none;border:1px solid var(--line)}
++.pagebar::-webkit-scrollbar{display:none}
++@media (min-width:1280px){
++  #legend{max-width:300px;padding:7px 11px}
++  #legend .lrow{font-size:11.5px;gap:3px 10px}
++  .pagebar{bottom:14px;max-width:calc(100vw - 660px)}
++}
++@media (max-width:1279px) and (min-width:901px){
++  #legend{display:none}
++  .pagebar{bottom:14px;left:16px;transform:none;max-width:calc(100vw - 360px)}
++}
++/* 5. 手機版瘦身與防碰撞 */
++@media (max-width:900px){
++  .top{gap:6px;padding:6px 8px}
++  #left{left:8px;top:calc(var(--toph,196px) + 8px);bottom:auto;transform:none;padding:6px 5px;gap:4px;max-height:calc(100% - var(--toph,196px) - 122px)}
++  #left .plabel{font-size:11px;padding:0 2px 4px}
++  #left .pal{gap:3px}
++  .pal button{width:38px;height:38px;padding:3px}
++  .pal .tile{width:28px;height:28px;border-radius:8px}
++  .ltools{gap:4px;padding-top:5px}
++  .ltool{padding:5px 2px;font-size:10.5px;border-radius:9px}
++  .ltool .i{width:17px;height:17px}
++  #dock{right:8px;bottom:8px;padding:4px 5px;gap:4px;max-width:calc(100vw - 68px)}
++  #dock .dhd{display:none}
++  #dock .drow{gap:3px}
++  #dock button{height:30px;min-width:28px;padding:0 6px;font-size:12px}
++}
++@media (min-width:901px) and (max-width:1580px){
++  .top{gap:8px}.top .tleft{gap:8px}.views .vf{display:none}.views button{padding:4px 10px}.top .tmid{min-width:190px}
++}
++/* 6. 檔案選單改為分組雙欄版面 */
++.pop.filepop{padding:12px 14px}
++.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(200px,1fr));gap:10px 16px;min-width:440px}
++.mcol{display:flex;flex-direction:column;gap:10px;min-width:0}
++.msec{display:flex;flex-direction:column;gap:2px}
++.mtitle{font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--muted);padding:2px 8px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}
++.menu-grid button{border:0;background:transparent;color:var(--ink);text-align:left;padding:6px 8px;border-radius:8px;font:inherit;font-size:12.5px;display:flex;gap:8px;align-items:center;justify-content:space-between;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.menu-grid button:hover{background:var(--soft);color:var(--accent)}
++.menu-grid button[hidden]{display:none}
++@media (max-width:680px){.menu-grid{grid-template-columns:1fr;min-width:240px;gap:8px}}
++/* 7. 搜尋框 Ctrl+K 快捷提示與指令面板 */
++.searchbox .kbdhint{flex:none;border:1px solid var(--line2);background:var(--panel);color:var(--muted);border-radius:6px;padding:2px 6px;font:700 10.5px/1.2 var(--f-mono);cursor:pointer;letter-spacing:.02em;transition:border-color .15s,color .15s}
++.searchbox .kbdhint:hover{border-color:var(--accent);color:var(--accent)}
++@media (max-width:900px){.searchbox .kbdhint{display:none}}
++.cmdbg{position:fixed;inset:0;z-index:80;background:rgba(6,10,18,.58);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:min(14vh,110px) 16px 24px}
++.cmdbox{width:min(580px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.5);overflow:hidden;display:flex;flex-direction:column}
++.cmdhd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
++.cmdhd svg{width:18px;height:18px;color:var(--muted);flex:none}
++.cmdhd input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;outline:none}
++.cmdhd kbd{font:700 11px var(--f-mono);color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
++.cmdlist{max-height:min(54vh,420px);overflow-y:auto;padding:6px}
++.cmditem{width:100%;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
++.cmditem:hover,.cmditem.on{background:var(--accent-soft);color:var(--ink)}
++.cmditem .ck{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);min-width:40px;text-align:center}
++.cmditem.on .ck{background:var(--accent);color:var(--on-accent)}
++.cmditem .cm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
++.cmditem .cm b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.cmditem .cm small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.cmdempty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}
++.cmdft{display:flex;gap:14px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);background:var(--sunk)}
++.cmdft kbd{font:700 10.5px var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin-right:3px}
++/* 8. 排障視圖視覺層級與對比度強化 */
++.tri-sum span{border:1px solid transparent}
++.tri-sum span.b{border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:color-mix(in srgb,var(--bad) 85%,var(--ink))}
++.tri-sum span.w{border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:color-mix(in srgb,var(--warn) 85%,var(--ink))}
++.tri-sum span.g{border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:color-mix(in srgb,var(--ok) 85%,var(--ink))}
++.tri-grp{background:var(--soft);border-color:var(--line);padding:10px 10px 8px;margin:4px 0}
++.tri-item{background:var(--panel);border-color:var(--line);padding:9px 11px;margin-top:6px;transition:border-color .15s}
++.tri-item:hover{border-color:var(--line2)}
++.tri-item .acts .btn.pri-sub{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
++.tri-item .acts .btn.pri-sub:hover{background:var(--accent);color:var(--on-accent)}
++.tri-item .acts .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
++.tri-item .acts .btn.ghost:hover{background:var(--soft);color:var(--ink)}
++/* 9. 線路表篩選與排序列、機櫃精簡檢視 */
++.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
++.vfchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
++.vfchips .vfc{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
++.vfchips .vfc:hover{border-color:var(--line2);color:var(--ink)}
++.vfchips .vfc[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
++.thsort{white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
++.thsort::after{content:"";display:inline-block;opacity:.45}
++.thsort.asc::after{content:"▲";opacity:1}
++.thsort.desc::after{content:"▼";opacity:1}
++.rack .rcompact-list{display:flex;flex-direction:column;gap:6px;padding:10px;width:360px;max-width:100%;box-sizing:border-box}
++.rack .rcompact-list .rdev{position:static;height:auto!important;min-height:36px;padding:6px 10px}
++.rtools .rcomp{margin-left:auto}
+ </style>
+ </head>
+ <body>
+@@ -1331,7 +1434,7 @@ svg.wires .cab.lv-down .vis{stroke:var(--danger)!important;stroke-dasharray:3 6!
+               <dt>拖曳埠 → 埠</dt><dd>接線（拖到收起的設備會自動接空埠）</dd><dt>拖曳已接線的埠</dt><dd>改插到別的埠</dd><dt>點埠</dt><dd>查整條路徑，埠上方出現設定列</dd>
+               <dt>雙擊設備</dt><dd>切換圖示 / 網路埠模式</dd><dt>Shift + 點埠</dt><dd>多選埠，設 LACP、PoE、VLAN</dd><dt>Shift + 拖曳空白處</dt><dd>框選設備（拖曳其中一台就一起移動）；只框到埠時改成框選埠</dd><dt>拖曳空白處</dt><dd>平移畫布</dd>
+               <dt>點線，再雙擊線</dt><dd>加錨點；雙擊錨點刪除</dd><dt>右鍵 / A</dt><dd>在游標位置加設備</dd>
+-              <dt>Delete</dt><dd>刪除選取</dd><dt>Ctrl+Z / Ctrl+Y</dt><dd>復原 / 重做</dd><dt>Ctrl+F</dt><dd>搜尋</dd><dt>Esc</dt><dd>取消、關閉</dd>
++              <dt>Delete</dt><dd>刪除選取</dd><dt>Ctrl+Z / Ctrl+Y</dt><dd>復原 / 重做</dd><dt>Ctrl+K</dt><dd>快速指令面板（跳轉設備／樓層／功能）</dd><dt>Ctrl+F</dt><dd>搜尋</dd><dt>Esc</dt><dd>取消、關閉</dd>
+             </dl>
+             <span class="label">依 OSI 層標示設備</span>
+             <div class="lchips" id="lchips"></div>
+@@ -1362,7 +1465,7 @@ svg.wires .cab.lv-down .vis{stroke:var(--danger)!important;stroke-dasharray:3 6!
+   <button class="topfold" id="topFold" type="button" aria-expanded="true" title="收合／展開上方工具列" aria-label="收合或展開上方工具列"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+   </div>
+   <div class="tmid">
+-    <label class="searchbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="search" id="q" type="search" placeholder="搜尋設備、IP 或線號…" aria-label="搜尋"><span class="qcount" id="qcount" hidden><span id="qn"></span><button type="button" id="qfocus">對焦</button></span></label>
++    <label class="searchbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="search" id="q" type="search" placeholder="搜尋設備、IP 或線號…" aria-label="搜尋"><span class="qcount" id="qcount" hidden><span id="qn"></span><button type="button" id="qfocus">對焦</button></span><button type="button" class="kbdhint" id="bCmd" title="快速指令面板 (Ctrl+K / ⌘K)" aria-label="快速指令面板">Ctrl K</button></label>
+   </div>
+   <div class="tright"><span class="livechip" id="liveChip" hidden></span><button class="livebtn" id="bMrtg" hidden title="MRTG 流量圖：每個埠的日／週／月／年流量" aria-label="流量圖"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg><span class="lt">流量圖</span></button><button class="livebtn evbtn" id="bEvents" hidden title="事件紀錄：斷線、恢復、新設備" aria-label="事件紀錄"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="evBadge"></b></button><div class="popwrap"><button class="livebtn evbtn chkbtn" id="bCheck" data-popbtn="popCheck" aria-expanded="false" title="檢查：資料檢查、圖面比對、DNS 對帳" aria-label="檢查"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="lt">檢查</span><b id="chkBadge"></b></button><div class="pop" id="popCheck" hidden></div></div><button class="livebtn" id="bSettings" hidden title="告警、心跳與權限設定" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm" id="bAuth" hidden>登入</button>
+     <div class="urgrp"><button id="bUndo" title="復原 (Ctrl+Z)" aria-label="復原"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="bRedo" title="重做 (Ctrl+Y)" aria-label="重做"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
+@@ -1372,36 +1475,45 @@ svg.wires .cab.lv-down .vis{stroke:var(--danger)!important;stroke-dasharray:3 6!
+     <button class="themetog" id="bTheme" role="switch" aria-checked="false" title="切換深色 / 淺色模式" aria-label="淺色模式"><span class="knob"></span><span class="opt d"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>深色</span></span><span class="opt l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>淺色</span></span></button>
+     <button class="btn" id="bStart" title="開啟歡迎視窗：新增 / 匯入 / 範例"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>範本</button>
+     <div class="popwrap"><button class="btn" data-popbtn="popFile" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z"/></svg>檔案<svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="m6 9 6 6 6-6"/></svg></button>
+-      <div class="pop" id="popFile" hidden><div class="menu">
+-        <button data-file="scan" id="fScan" hidden>掃描設備（SNMP／網段探索）…</button>
+-        <button data-file="projects">切換／管理專案…</button>
+-        <button data-file="tpl">範本 / 新環境…</button>
+-        <hr>
+-        <button data-file="saveJson">下載專案檔（JSON）</button>
+-        <button data-file="openJson">開啟專案檔…</button>
+-        <hr>
+-        <button data-file="csvCables">匯出配線表 CSV（每條線）</button>
+-        <button data-file="csvRuns">匯出完整路徑 CSV</button>
+-        <button data-file="csvDevices">匯出設備清單 CSV</button>
+-        <button data-file="image">匯出拓樸圖 SVG / PNG</button>
+-        <button data-file="planexp">匯出平面圖（PNG／PDF／配置檔）…</button>
+-        <hr>
+-        <button data-file="lldp">匯入 LLDP / CDP 鄰居表…</button>
+-        <button data-file="wimport">匯入配線表／弱電清冊（CSV、Excel 貼上）…</button>
+-        <button data-file="ipmac">匯入 IP／MAC 對照（DHCP 租約、ARP 表）…</button>
+-        <button data-file="share">分享連結 / QR Code…</button>
+-        <button data-file="jsonText">JSON 文字匯入 / 匯出…</button>
+-        <hr>
+-        <button data-file="history">歷史版本／還原…</button>
+-        <button data-file="labels">線標列印（A4 / 標籤機）…</button>
+-        <button data-file="pend">待接線清單…</button>
+-        <button data-file="qcard">列印現場快速卡（貼機櫃）…</button>
+-        <button data-file="page">新增頁面（樓層、機房、分公司）…</button>
++      <div class="pop filepop" id="popFile" hidden><div class="menu-grid">
++        <div class="mcol">
++          <div class="msec"><span class="mtitle">專案與頁面</span>
++            <button data-file="scan" id="fScan" hidden>掃描設備（SNMP／網段）…</button>
++            <button data-file="projects">切換／管理專案…</button>
++            <button data-file="tpl">範本 / 新環境…</button>
++            <button data-file="page">新增頁面（樓層、機房）…</button>
++            <button data-file="saveJson">下載專案檔（JSON）</button>
++            <button data-file="openJson">開啟專案檔…</button>
++            <button data-file="history">歷史版本／還原…</button>
++          </div>
++          <div class="msec"><span class="mtitle">匯入資料</span>
++            <button data-file="wimport">配線表／弱電清冊（CSV）…</button>
++            <button data-file="lldp">LLDP / CDP 鄰居表…</button>
++            <button data-file="ipmac">IP／MAC 對照（ARP/DHCP）…</button>
++            <button data-file="jsonText">JSON 文字匯入 / 匯出…</button>
++          </div>
++        </div>
++        <div class="mcol">
++          <div class="msec"><span class="mtitle">匯出與分享</span>
++            <button data-file="csvCables">匯出配線表 CSV（每條線）</button>
++            <button data-file="csvRuns">匯出完整路徑 CSV</button>
++            <button data-file="csvDevices">匯出設備清單 CSV</button>
++            <button data-file="image">匯出拓樸圖 SVG / PNG</button>
++            <button data-file="planexp">匯出平面圖（PNG／PDF）…</button>
++            <button data-file="share">分享連結 / QR Code…</button>
++          </div>
++          <div class="msec"><span class="mtitle">現場工具</span>
++            <button data-file="labels">線標列印（A4 / 標籤機）…</button>
++            <button data-file="qcard">列印現場快速卡（貼機櫃）…</button>
++            <button data-file="pend">待接線清單…</button>
++          </div>
++        </div>
+       </div></div></div>
+     <input type="file" id="fileIn" accept=".json,application/json" hidden>
+   </div>
+ </header>
+ <div id="modalRoot"></div>
++<div id="cmdRoot"></div>
+ 
+ <script>
+ const OSI=[[7,'應用層','HTTP、DNS、應用程式'],[6,'表示層','加密、編碼、壓縮'],[5,'會議層','建立與維持連線'],[4,'傳輸層','TCP / UDP、埠號'],[3,'網路層','IP 位址、路由'],[2,'資料鏈結層','MAC 位址、VLAN、交換'],[1,'實體層','線材、電訊號、光']];
+@@ -1941,7 +2053,7 @@ function savePrefs(){try{localStorage.setItem(PREFKEY,JSON.stringify(prefs))}cat
+ const PAD=900;
+ const uid=p=>p+Math.random().toString(36).slice(2,9);
+ const $=id=>document.getElementById(id);
+-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
++const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const norm=s=>String(s??'').toLowerCase().replace(/[\s\-_.()+]/g,'');
+ const hashIdx=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return h};
+ const vlanColor=v=>PAL[(parseInt(v,10)||hashIdx(v))%PAL.length];
+@@ -2227,7 +2339,6 @@ ui.shared=false;$('banner').hidden=true;ui.multi.clear();
+   setTimeout(demoTick,0);
+   toast(id==='blank'?'已建立空白畫面，從左側點設備開始':`已載入「${t.name}」`,had)}
+ 
+-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ let lastSaved=null;
+ function load(){S={devices:[],cables:[],racks:[],faults:[]};if(window.NETMAP_SERVER){S=normalize(Object.assign({devices:[],cables:[],racks:[],faults:[]},window.NETMAP_SERVER.project||{}));return S.devices.length>0}try{const m=lsMark(KEY);if(m){IDBS.big.add(KEY);ui.idbWait=true;IDBS.get(KEY).then(r=>{ui.idbWait=false;if(!r)return;try{const o=normalize(JSON.parse(r));if(o.devices.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r);idbLoaded()}}catch(e){}});return false}
+     const r=localStorage.getItem(KEY);if(r){const o=normalize(JSON.parse(r));if(o.devices.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r).then(ok=>{if(ok)try{localStorage.removeItem(KEY+'-backup')}catch(e){}});return true}}}catch(e){}return false}
+@@ -2235,12 +2346,17 @@ let BKC=null;
+ /* 存在 IndexedDB 的專案晚一點才讀到：補做開頁時要做的事 */
+ function idbLoaded(){if(ui.shared||S.devices.length||!lastSaved)return;if(ui.pcontWant){S=lastSaved;lastSaved=null;ui.pcont=true;I=idx();if(document.querySelector('.modal.welcome'))closeModal();renderAll();requestAnimationFrame(()=>{if(!placeIfNeeded())fitTo(devBoxR(),1)});return}if(document.querySelector('.modal.welcome'))openWelcome(true)}
+ 
+-function save(){if(false&&!ui._asi&&!ui.preview&&canEdit()){ui._asi=1;try{const n=autoSeatInsert();if(n){I=idx();setTimeout(()=>{renderAll();toast(`依線號把 ${n} 個座位接進線路（交換器 → 座位 → 電腦）`,true)},0)}}catch(e){}finally{ui._asi=0}}updateCheckBadge();if(ui.preview)return;if(SRV){srvSave();return}if(ui.shared)return;if(lastSaved&&!S.devices.length)return;if(ui.idbWait&&!S.devices.length)return;lastSaved=null;bigSet(KEY,JSON.stringify(S),S.devices.length);clearTimeout(ui.revT);ui.revT=setTimeout(()=>localRevTick(false),3000)}
++function save(){updateCheckBadge();if(ui.preview)return;if(SRV){srvSave();return}if(ui.shared)return;if(lastSaved&&!S.devices.length)return;if(ui.idbWait&&!S.devices.length)return;lastSaved=null;bigSet(KEY,JSON.stringify(S),S.devices.length);clearTimeout(ui.revT);ui.revT=setTimeout(()=>localRevTick(false),3000)}
+ 
+-/* ---------- undo ---------- */
+-function snap(){ui.autoPending=false;undoS.push(JSON.stringify(S));if(undoS.length>100)undoS.shift();redoS=[];syncUR()}
+-function undo(){if(ui.ro||!undoS.length)return;redoS.push(JSON.stringify(S));S=JSON.parse(undoS.pop());after('已復原')}
+-function redo(){if(ui.ro||!redoS.length)return;undoS.push(JSON.stringify(S));S=JSON.parse(redoS.pop());after('已重做')}
++/* ---------- undo（平面圖底圖去重，避免 100 步快照吃爆記憶體） ---------- */
++const BG_POOL=new Map();
++function bgPoolKey(s){const n=s.length,m=n>>1;return n+'_'+hashIdx(s.slice(0,64)+s.slice(m,m+64)+s.slice(-64))}
++function packSnap(o){const pls=o&&o.plans;if(!Array.isArray(pls)||!pls.some(p=>p&&typeof p.bg==='string'&&p.bg.length>4096&&p.bg.startsWith('data:image/')))return JSON.stringify(o);
++  const slim=Object.assign({},o,{plans:pls.map(p=>{if(!p||typeof p.bg!=='string'||p.bg.length<=4096||!p.bg.startsWith('data:image/'))return p;const k=bgPoolKey(p.bg);if(!BG_POOL.has(k))BG_POOL.set(k,p.bg);const q=Object.assign({},p,{_bgRef:k});delete q.bg;return q})});return JSON.stringify(slim)}
++function unpackSnap(raw){const o=JSON.parse(raw);if(Array.isArray(o.plans))o.plans.forEach(p=>{if(p&&p._bgRef&&!p.bg){const b=BG_POOL.get(p._bgRef);if(b)p.bg=b;delete p._bgRef}});return o}
++function snap(){ui.autoPending=false;undoS.push(packSnap(S));if(undoS.length>100)undoS.shift();redoS=[];syncUR()}
++function undo(){if(ui.ro||!undoS.length)return;redoS.push(packSnap(S));S=unpackSnap(undoS.pop());after('已復原')}
++function redo(){if(ui.ro||!redoS.length)return;undoS.push(packSnap(S));S=unpackSnap(redoS.pop());after('已重做')}
+ function after(m){save();I=idx();validSel();syncUR();renderAll();toast(m)}
+ function syncUR(){$('bUndo').disabled=ui.ro||!undoS.length;$('bRedo').disabled=ui.ro||!redoS.length}
+ function validSel(){const s=ui.sel;if(s){if(s.port&&!I.ports[s.port])ui.sel=null;if(s.dev&&!S.devices.some(d=>d.id===s.dev))ui.sel=null;if(s.cable&&!S.cables.some(c=>c.id===s.cable))ui.sel=null}
+@@ -2578,8 +2694,8 @@ function drawWires(){peekDev=null;PDC={};const tr=traceSet(),m=ui.match,R=devRec
+     const lc=liveCable(c);const lt=lc&&lc.direct&&!lc.down&&lc.L.in!=null&&(wireShown(c)||selected||tr.cabs.has(c.id))?`↓${fmtBps(lc.L.in)} ↑${fmtBps(lc.L.out)}`:lc&&lc.direct&&lc.down&&wireShown(c)?'離線':'';
+     const txt=[wtag,showLabel?c.label:'',showSpeed?c.speed:'',lt].filter(Boolean).join(' · ');
+     const off=dir&&c.dir!=='both'?-14:-12;
+-    if(txt){const tw=[...txt].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?11.5:6.6),0)+16;let lp={x:mid.x,y:mid.y+(dir?off-4:0)};
+-      for(const f of [.5,.38,.62,.28,.72,.18,.82,.44,.56]){const q=el.getPointAtLength(len*f);const cand={x:q.x,y:q.y+(dir?off-4:0)};if(freeAt(cand.x,cand.y,tw,20,1)){lp=cand;break}}
++    if(txt){const tw=[...txt].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?11.5:6.6),0)+16;let lp={x:mid.x,y:mid.y+(dir?off-4:0)},found=false;
++      for(const dy of [0,-16,16,-28,28]){for(const f of [.5,.42,.58,.34,.66,.26,.74]){const q=el.getPointAtLength(len*f);const cand={x:q.x,y:q.y+(dir?off-4:0)+dy};if(freeAt(cand.x,cand.y,tw,20,1)){lp=cand;found=true;break}}if(found)break}
+       placed.push({x:lp.x,y:lp.y,w:tw,h:20});
+       dh+=`<g class="lbl" transform="translate(${lp.x},${lp.y})"><rect x="${-tw/2}" y="-10" width="${tw}" height="20" rx="10"/><text x="0" y="4" text-anchor="middle">${esc(txt)}</text></g>`}
+     if(selected&&!ui.ro){
+@@ -2614,10 +2730,14 @@ function renderHint(){renderEmpty();const el=$('hint');el.className='';
+ 
+ /* ---------- rack view ---------- */
+ const UHPX=22;
+-function rackHTML(r,tr){const ds=S.devices.filter(d=>d.rack===r.name&&d.u);const used=ds.reduce((s,d)=>s+uhOf(d),0);
++function rackHTML(r,tr){const ds=S.devices.filter(d=>d.rack===r.name&&d.u).sort((a,b)=>(+b.u)-(+a.u));const used=ds.reduce((s,d)=>s+uhOf(d),0);
++  const tp=ds.reduce((s,d)=>s+(TYPES[d.type].pass?d.ports.filter(p=>p.side===0):d.ports).length,0);
++  const up=ds.reduce((s,d)=>s+(TYPES[d.type].pass?d.ports.filter(p=>p.side===0):d.ports).filter(p=>I.cab[p.id]).length,0);
++  const pstat=tp?` · 埠 ${up}/${tp}`:'';
+   const nums=Array.from({length:r.size},(_,i)=>`<span>${r.size-i}</span>`).join('');
+-  return`<section class="rack"><header><b>${esc(r.name)}</b><span class="pill">${r.size}U · 已用 ${used}U</span>${ds.length||ui.ro?'':`<button class="btn sm" data-rkdel="${esc(r.name)}" style="margin-left:auto">移除</button>`}</header>
+-  <div class="rframe"><div class="unums">${nums}</div><div class="rbody" data-rack="${esc(r.name)}" data-size="${r.size}" style="height:${r.size*UHPX}px">${ds.map(d=>rdevHTML(d,r,tr)).join('')}</div><div class="unums">${nums}</div></div></section>`}
++  const body=ui.rkCompact?`<div class="rcompact-list">${ds.length?ds.map(d=>rdevHTML(d,r,tr)).join(''):'<p class="hint" style="margin:6px 0">此機櫃尚未上架設備</p>'}</div>`
++    :`<div class="rframe"><div class="unums">${nums}</div><div class="rbody" data-rack="${esc(r.name)}" data-size="${r.size}" style="height:${r.size*UHPX}px">${ds.map(d=>rdevHTML(d,r,tr)).join('')}</div><div class="unums">${nums}</div></div>`;
++  return`<section class="rack"><header><b>${esc(r.name)}</b><span class="pill">${r.size}U · 已用 ${used}U${pstat}</span>${ds.length||ui.ro?'':`<button class="btn sm" data-rkdel="${esc(r.name)}" style="margin-left:auto">移除</button>`}</header>${body}</section>`}
+ function rdevHTML(d,r,tr){const uh=uhOf(d);const top=(r.size-(+d.u+uh-1))*UHPX;const ports=TYPES[d.type].pass?d.ports.filter(p=>p.side===0):d.ports;
+   const cls=['rdev'];if(uh===1)cls.push('u1');if(ui.sel&&ui.sel.dev===d.id)cls.push('sel');if(tr.devs.has(d.id))cls.push('trace');
+   return`<div class="${cls.join(' ')}" data-rdev="${d.id}" style="top:${top+1}px;height:${uh*UHPX-2}px;--tc:${tc(d.type)}" title="${esc(d.name)}"><span class="tile">${iconOf(d)}</span><span class="rname"><b>${esc(d.name)}</b><small>${esc([d.brand,d.model].filter(Boolean).join(' ')||typeName(d))}</small></span>
+@@ -2625,13 +2745,14 @@ function rdevHTML(d,r,tr){const uh=uhOf(d);const top=(r.size-(+d.u+uh-1))*UHPX;c
+ function renderRack(){I=idx();computeRunVlans();const tr=traceSet();const el=$('rackView');
+   const tray=S.devices.filter(d=>rackable(d)&&!(d.rack&&d.u)&&onPage(d));
+   const rkShow=r=>{const ds=S.devices.filter(d=>d.rack===r.name&&d.u);return!multiPage()||!ds.length||ds.some(onPage)};
+-  el.innerHTML=(ui.ro&&!multiPage()?'':`<div class="pagebar inl">${pagesHTML()}</div>`)+`<div class="rtools"><input id="rkName" placeholder="機櫃名稱，例如 R2" aria-label="機櫃名稱" ${ui.ro?'disabled':''}><select id="rkSize" aria-label="機櫃大小" ${ui.ro?'disabled':''}>${[42,24,18,12,9,6].map(n=>`<option value="${n}">${n}U</option>`).join('')}</select><button class="btn" id="rkAdd" ${ui.ro?'disabled':''}>新增機櫃</button><span class="hint">拖曳設備到機櫃的 U 位，拖回右側清單就下架；點小方塊可查那個埠的整條路徑。</span></div>
++  el.innerHTML=(ui.ro&&!multiPage()?'':`<div class="pagebar inl">${pagesHTML()}</div>`)+`<div class="rtools"><input id="rkName" placeholder="機櫃名稱，例如 R2" aria-label="機櫃名稱" ${ui.ro?'disabled':''}><select id="rkSize" aria-label="機櫃大小" ${ui.ro?'disabled':''}>${[42,24,18,12,9,6].map(n=>`<option value="${n}">${n}U</option>`).join('')}</select><button class="btn" id="rkAdd" ${ui.ro?'disabled':''}>新增機櫃</button><span class="hint">${ui.rkCompact?'精簡模式（已隱藏空 U 位）；切回完整模式可拖曳調整 U 位。':'拖曳設備到機櫃的 U 位，拖回右側清單就下架；點小方塊可查那個埠的整條路徑。'}</span><button class="btn sm rcomp" id="rkCompact" aria-pressed="${!!ui.rkCompact}">${ui.rkCompact?'顯示完整 U 位':'隱藏空 U 位'}</button></div>
+   <div class="rwrap"><div class="racks">${S.racks.filter(rkShow).map(r=>rackHTML(r,tr)).join('')||'<p class="hint">還沒有機櫃，先新增一個。</p>'}</div>
+   <div class="tray" id="tray"><span class="label">未上架設備（${tray.length}）</span>${tray.map(d=>`<div class="titem" data-tdev="${d.id}" style="--tc:${tc(d.type)}"><span class="tile">${iconOf(d)}</span><span>${esc(d.name)}</span><small>${uhOf(d)}U</small></div>`).join('')||'<p class="hint">機櫃設備都上架了。</p>'}
+   ${ui.ro?'':`<div class="tadd"><span class="label">新增設備</span><div>${[['sw','交換器'],['fw','防火牆'],['router','路由器'],['patch','配線架'],['server','伺服器'],['nas','NAS']].map(([k,t])=>`<button class="btn sm" data-tadd="${k}">＋ ${t}</button>`).join('')}</div><p class="hint">新增後會出現在上面的清單，拖到機櫃的 U 位就上架；右側可以改名稱、廠牌、型號。拓樸圖上也會出現這台。</p></div>`}
+   <p class="hint">座位資訊座、AP、電腦等不放機櫃的設備不會列在這裡。</p></div></div>`;
+   el.querySelectorAll('[data-tadd]').forEach(b=>b.onclick=()=>addKey(b.dataset.tadd,null,{keep:true}));
+   const add=$('rkAdd');if(add)add.onclick=()=>{if(!canEdit())return;const n=$('rkName').value.trim().toUpperCase()||('R'+(S.racks.length+1));if(S.racks.some(r=>r.name===n)){toast('已經有 '+n);return}snap();S.racks.push({name:n,size:+$('rkSize').value});save();renderAll();toast('已新增機櫃 '+n,true)};
++  if($('rkCompact'))$('rkCompact').onclick=()=>{ui.rkCompact=!ui.rkCompact;renderRack()};
+   el.querySelectorAll('[data-rkdel]').forEach(b=>b.onclick=()=>{if(!canEdit())return;snap();S.racks=S.racks.filter(r=>r.name!==b.dataset.rkdel);save();renderAll()});
+ }
+ let rdrag=null;
+@@ -2922,25 +3043,51 @@ function addNew(type,pos,kind,o){o=o||{};if(!canEdit())return;if(ui.view!=='map'
+ function allRuns(){const seen=new Set(),rows=[];
+   [...S.devices].sort((a,b)=>(TYPES[a.type].pass?1:0)-(TYPES[b.type].pass?1:0)).forEach(d=>d.ports.forEach(p=>{if(!I.cab[p.id])return;const t=trace(p.id);const key=t.filter(x=>x.k==='cable').map(x=>x.c.id).sort().join('|');if(seen.has(key))return;seen.add(key);rows.push(t)}));return rows}
+ function tScope(){const v=ui.tScope||'all';return multiPage()&&v!=='all'&&S.pages.some(p=>p.id===v)?v:'all'}
+-function renderTable(){if(ui.tab==='faults'||ui.tab==='repairs')ui.tab='runs';I=idx();prepRepair();computeRunVlans();const q=ui.q.trim().toLowerCase();let body;const sc=tScope(),inSc=d=>sc==='all'||pageOf(d)===sc;
++function renderTable(){if(ui.tab==='faults'||ui.tab==='repairs')ui.tab='runs';I=idx();prepRepair();computeRunVlans();const q=ui.q.trim().toLowerCase();let body,fbar='';const sc=tScope(),inSc=d=>sc==='all'||pageOf(d)===sc;
++  const coll=new Intl.Collator('zh-Hant',{numeric:true});
++  const ts=ui.tSort||(ui.tSort={k:'',d:1});
++  const th=(k,t)=>`<th><button type="button" class="thsort${ts.k===k?' on '+(ts.d>0?'asc':'desc'):''}" data-tsort="${k}">${t}</button></th>`;
+   const tabs=`<div class="seg" role="group" aria-label="表格" style="align-self:flex-start"><button data-tab="runs" aria-pressed="${ui.tab==='runs'}">線路對照</button><button data-tab="devs" aria-pressed="${ui.tab==='devs'}">設備清單</button></div>`+(multiPage()&&ui.tab!=='faults'&&ui.tab!=='repairs'?`<label class="tscope">顯示範圍 <select id="tScope" aria-label="顯示範圍"><option value="all">全部頁面</option>${S.pages.map(p=>`<option value="${esc(p.id)}"${sc===p.id?' selected':''}>${esc(p.name)}（${S.devices.filter(d=>pageOf(d)===p.id).length} 台）</option>`).join('')}</select></label>`:'');
+   if(ui.tab==='runs'){
+-    const html=allRuns().map(t=>{const ps=t.filter(x=>x.k==='port');const a=ps[0].p,b=ps[ps.length-1].p;if(!inSc(I.owner[a])&&!inSc(I.owner[b]))return'';
+-      const text=t.map(x=>x.k==='port'?pname(x.p)+' '+portText(I.ports[x.p])+' '+devText(I.owner[x.p]):x.k==='cable'?cabText(x.c):'').join(' ').toLowerCase();if(q&&!text.includes(q))return'';
+-      const path=t.map(x=>x.k==='port'?`<span class="chip">${esc(pname(x.p))}</span>`:x.k==='cable'?`<span class="arrow"><span class="wire" style="--c:${cableStyle(x.c).color}"></span> ${esc(x.c.label)}</span>`:`<span class="arrow">⇄</span>`).join('');
++    const raw=allRuns().map(t=>{const ps=t.filter(x=>x.k==='port');const a=ps[0].p,b=ps[ps.length-1].p;if(!inSc(I.owner[a])&&!inSc(I.owner[b]))return null;
++      const text=t.map(x=>x.k==='port'?pname(x.p)+' '+portText(I.ports[x.p])+' '+devText(I.owner[x.p]):x.k==='cable'?cabText(x.c):'').join(' ').toLowerCase();if(q&&!text.includes(q))return null;
+       const vl=[...new Set(ps.map(x=>{const p=I.ports[x.p];return p.mode==='trunk'?'Trunk':p.vlan}).filter(Boolean))];
+-      return`<tr data-go="${a}"><td>${esc(I.owner[a].name)}<div class="hint">${esc(pshort(a))}</div></td><td>${esc(I.owner[b].name)}<div class="hint">${esc(pshort(b))}</div></td><td class="mono">${t.filter(x=>x.k==='cable').length}</td><td class="mono">${esc(vl.join(', ')||'—')}</td><td><div class="pathcell">${path}</div></td></tr>`}).join('');
+-    body=`<div class="tw"><table><thead><tr><th>A 端</th><th>B 端</th><th>段數</th><th>VLAN</th><th>完整路徑</th></tr></thead><tbody>${html||'<tr><td colspan="5" class="hint">沒有符合的線路</td></tr>'}</tbody></table></div>`}
++      return{t,a,b,an:I.owner[a].name,bn:I.owner[b].name,segs:t.filter(x=>x.k==='cable').length,vl,vls:vl.join(', ')}}).filter(Boolean);
++    const vset=[...new Set(raw.flatMap(r=>r.vl))].sort((x,y)=>coll.compare(String(x),String(y)));
++    if(ui.tVlan&&!vset.includes(ui.tVlan))ui.tVlan='';
++    if(vset.length)fbar=`<div class="vfchips" role="group" aria-label="VLAN 篩選"><button type="button" class="vfc" data-tvlan="" aria-pressed="${!ui.tVlan}">全部（${raw.length}）</button>${vset.map(v=>`<button type="button" class="vfc" data-tvlan="${esc(v)}" aria-pressed="${ui.tVlan===v}">${v==='Trunk'?'Trunk':'VLAN '+esc(v)}</button>`).join('')}</div>`;
++    let rows=ui.tVlan?raw.filter(r=>r.vl.includes(ui.tVlan)):raw;
++    if(ts.k==='a')rows.sort((x,y)=>ts.d*coll.compare(x.an,y.an));
++    else if(ts.k==='b')rows.sort((x,y)=>ts.d*coll.compare(x.bn,y.bn));
++    else if(ts.k==='s')rows.sort((x,y)=>ts.d*(x.segs-y.segs));
++    else if(ts.k==='v')rows.sort((x,y)=>ts.d*coll.compare(x.vls,y.vls));
++    const html=rows.map(r=>{const path=r.t.map(x=>x.k==='port'?`<span class="chip">${esc(pname(x.p))}</span>`:x.k==='cable'?`<span class="arrow"><span class="wire" style="--c:${cableStyle(x.c).color}"></span> ${esc(x.c.label)}</span>`:`<span class="arrow">⇄</span>`).join('');
++      return`<tr data-go="${r.a}"><td>${esc(r.an)}<div class="hint">${esc(pshort(r.a))}</div></td><td>${esc(r.bn)}<div class="hint">${esc(pshort(r.b))}</div></td><td class="mono">${r.segs}</td><td class="mono">${esc(r.vls||'—')}</td><td><div class="pathcell">${path}</div></td></tr>`}).join('');
++    body=`<div class="tw"><table><thead><tr>${th('a','A 端')}${th('b','B 端')}${th('s','段數')}${th('v','VLAN')}<th>完整路徑</th></tr></thead><tbody>${html||'<tr><td colspan="5" class="hint">沒有符合的線路</td></tr>'}</tbody></table></div>`}
+   else if(ui.tab==='repairs'){body=repairTableHTML(q)}
+   else if(ui.tab==='faults'){const html=S.faults.filter(f=>!q||String(f.name).toLowerCase().includes(q)).map(f=>{const hops=faultHops(f);const pick=st=>hops.filter(h=>(f.items[hopKey(h)]||{}).st===st).map(h=>hopInfo(h).t).join('、');const n=Object.values(f.items).filter(v=>v.st).length;
+       return`<tr data-fault="${f.id}"><td class="mono">${fdate(f.created)}</td><td>${esc(f.name||'')}</td><td><span class="fbadge ${f.closed?'done':'open'}">${f.closed?'已結案':'處理中'}</span></td><td class="mono">${n} / ${hops.filter(h=>h.k!=='gap').length}</td><td>${esc(pick('bad')||'—')}</td><td>${esc(f.closed?f.closed.note:(f.note||'—'))}</td></tr>`}).join('');
+     body=`<div class="tw"><table><thead><tr><th>開單時間</th><th>起點設備</th><th>狀態</th><th>已檢查</th><th>故障點</th><th>處理方式</th></tr></thead><tbody>${html||'<tr><td colspan="6" class="hint">還沒有查線紀錄。在拓樸圖按右下角「查線」，點有問題的設備就會建立一筆。</td></tr>'}</tbody></table></div><div class="actions" style="margin-top:8px"><button class="btn sm" id="fCsv">匯出故障紀錄 CSV</button></div>`}
+-  else{const html=S.devices.filter(d=>inSc(d)&&(!q||devText(d).includes(q))).map(d=>{const used=d.ports.filter(p=>I.cab[p.id]).length;
++  else{const raw=S.devices.filter(d=>inSc(d)&&(!q||devText(d).includes(q)));
++    const tset=[...new Set(raw.map(d=>typeName(d)))];
++    if(ui.tType&&!tset.includes(ui.tType))ui.tType='';
++    if(tset.length>1)fbar=`<div class="vfchips" role="group" aria-label="類型篩選"><button type="button" class="vfc" data-ttype="" aria-pressed="${!ui.tType}">全部（${raw.length}）</button>${tset.map(t=>`<button type="button" class="vfc" data-ttype="${esc(t)}" aria-pressed="${ui.tType===t}">${esc(t)}</button>`).join('')}</div>`;
++    let rows=ui.tType?raw.filter(d=>typeName(d)===ui.tType):raw.slice();
++    const ucnt=d=>d.ports.filter(p=>I.cab[p.id]).length;
++    if(ts.k==='dt')rows.sort((x,y)=>ts.d*coll.compare(typeName(x),typeName(y)));
++    else if(ts.k==='dn')rows.sort((x,y)=>ts.d*coll.compare(x.name,y.name));
++    else if(ts.k==='dip')rows.sort((x,y)=>ts.d*coll.compare(x.ip||'',y.ip||''));
++    else if(ts.k==='dloc')rows.sort((x,y)=>ts.d*coll.compare(locText(x)||'',locText(y)||''));
++    else if(ts.k==='dp')rows.sort((x,y)=>ts.d*(ucnt(x)-ucnt(y)));
++    const html=rows.map(d=>{const used=ucnt(d);
+       return`<tr data-dev="${d.id}" style="--tc:${tc(d.type)}"><td><span class="typecell"><span class="tile">${iconOf(d)}</span>${esc(typeName(d))}</span></td><td>${esc(d.name)}</td><td>${esc([d.brand,d.model].filter(Boolean).join(' ')||'—')}</td><td class="mono">${esc(d.ip||'—')}</td><td>${esc(locText(d)||'—')}</td><td class="mono">${range(layersOf(d))}</td><td class="mono">${used} / ${d.ports.length}</td></tr>`}).join('');
+-    body=`<div class="tw"><table><thead><tr><th>類型</th><th>名稱</th><th>廠牌 / 型號</th><th>IP</th><th>位置</th><th>OSI</th><th>埠位使用</th></tr></thead><tbody>${html||'<tr><td colspan="7" class="hint">沒有符合的設備</td></tr>'}</tbody></table></div>`}
+-  $('tableView').innerHTML=tabs+body+'<p class="hint">點任一列會回到拓樸圖並標出位置。要給驗收或印紙本，用「檔案 ▸ 匯出配線表 CSV」可直接用 Excel 開。</p>';
++    body=`<div class="tw"><table><thead><tr>${th('dt','類型')}${th('dn','名稱')}<th>廠牌 / 型號</th>${th('dip','IP')}${th('dloc','位置')}<th>OSI</th>${th('dp','埠位使用')}</tr></thead><tbody>${html||'<tr><td colspan="7" class="hint">沒有符合的設備</td></tr>'}</tbody></table></div>`}
++  $('tableView').innerHTML=`<div class="tbar">${tabs}${fbar}</div>`+body+'<p class="hint">點表頭可排序；點任一列會回到拓樸圖並標出位置。要給驗收或印紙本，用「檔案 ▸ 匯出配線表 CSV」可直接用 Excel 開。</p>';
+   if($('tScope'))$('tScope').onchange=e=>{ui.tScope=e.target.value;renderTable()};
+-  $('tableView').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;renderTable()});
++  $('tableView').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;ui.tSort={k:'',d:1};renderTable()});
++  $('tableView').querySelectorAll('[data-tvlan]').forEach(b=>b.onclick=()=>{ui.tVlan=b.dataset.tvlan;renderTable()});
++  $('tableView').querySelectorAll('[data-ttype]').forEach(b=>b.onclick=()=>{ui.tType=b.dataset.ttype;renderTable()});
++  $('tableView').querySelectorAll('[data-tsort]').forEach(b=>b.onclick=()=>{const k=b.dataset.tsort;ui.tSort=ts.k===k?{k,d:-ts.d}:{k,d:1};renderTable()});
+   $('tableView').querySelectorAll('tr[data-fault]').forEach(r=>r.onclick=()=>openFault(r.dataset.fault));
+   bindRepairTable();
+   if($('fCsv'))$('fCsv').onclick=()=>{download(`netmap-faults-${stamp()}.csv`,'text/csv;charset=utf-8',faultCSV());toast('已下載故障紀錄 CSV')};
+@@ -3485,8 +3632,61 @@ function renderLeft(){
+ function renderLayerChips(){$('lchips').innerHTML=OSI.map(([n,zh])=>`<button data-l="${n}" aria-pressed="${ui.layer===n}"><span class="ln">L${n}</span>${zh}</button>`).join('');
+   $('lchips').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const n=+b.dataset.l;ui.layer=ui.layer===n?null:n;renderLayerChips();renderCanvas()})}
+ 
++/* ---------- command palette (Ctrl+K) ---------- */
++function closeCmdPal(){const r=$('cmdRoot');if(r)r.innerHTML=''}
++function openCmdPal(){const root=$('cmdRoot');if(!root)return;if(root.innerHTML){closeCmdPal();return}
++  document.querySelectorAll('.popwrap>.pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-popbtn]').forEach(x=>x.setAttribute('aria-expanded','false'));if($('modalRoot').innerHTML)closeModal();
++  const build=q=>{const qq=q.trim().toLowerCase(),out=[];
++    const add=(k,t,sub,fn,kw='')=>{const hay=(t+' '+sub+' '+k+' '+kw).toLowerCase();if(!qq||hay.includes(qq))out.push({k,t,sub,fn})};
++    add('視圖','拓樸視圖','回到主拓樸畫布',()=>setView('map'),'map topology');
++    add('視圖','機櫃視圖','檢視機櫃 U 位配置',()=>setView('rack'),'rack u');
++    add('視圖','線路表','線路對照與設備清單',()=>setView('table'),'table csv');
++    add('視圖','平面圖','座位、線號與底圖位置',()=>setView('plan'),'plan floor');
++    add('視圖','排障中心','斷線問題、查線與維修單',()=>setView('triage'),'triage fault repair');
++    if(multiPage()){add('頁面','全部總覽','顯示所有樓層與機房',()=>{setView('map');setPage(ALLP)},'all overview');
++      S.pages.forEach(p=>add('頁面',p.name,`切換到 ${p.name}（${S.devices.filter(d=>pageOf(d)===p.id).length} 台設備）`,()=>{setView('map');setPage(p.id)},'page floor'))}
++    add('動作','開始故障查線','點選設備逐段查線到網路入口',()=>{setView('map');ui.fpick=true;ui.fopen=true;ui.sim=null;ui.fault=null;renderAll();toast('查線模式：點選有問題的設備')},'fault trace');
++    add('動作','資料檢查','重複 IP／MAC／線號、VLAN、PoE 健檢',()=>openDataCheck(),'check audit');
++    add('動作','匯入配線表／弱電清冊','從 CSV 或 Excel 貼上匯入',()=>openWireImport(),'import csv excel');
++    add('動作','線標列印（A4 / 標籤機）','產生 Brother P-touch CSV 或 A4 線標',()=>openLabels(),'label print');
++    add('動作','列印現場快速卡','產生貼在機櫃的 QR 快速卡',()=>openQuickCard(),'quickcard qr');
++    add('動作','歷史版本／還原','預覽或還原先前版本',()=>openHistory(),'history rev');
++    add('動作','分享連結 / QR Code','產生唯讀或去識別化分享連結',()=>openShare(null),'share qr');
++    add('動作','下載專案檔（JSON）','立即備份目前專案',()=>{download(`netmap-${stamp()}.json`,'application/json',projectJSON());markBackup();toast('已下載專案檔')},'save backup json');
++    add('動作','切換深色 / 淺色模式','切換介面外觀主題',()=>$('bTheme').click(),'theme dark light');
++    add('動作','回到畫面全景','自動縮放顯示所有設備',()=>{setView('map');goHome()},'fit zoom home');
++    S.devices.forEach(d=>{const sub=[typeName(d),d.ip,d.mac,locText(d),d.user].filter(Boolean).join(' · ');
++      add('設備',d.name,sub||'跳轉並選取這台設備',()=>{setView('map');if(!onPage(d))setPage(pageOf(d),{dev:d.id});else{ui.sel={dev:d.id};renderAll();fitTo(devBox(new Set([d.id])),Math.max(ui.zoom,.9))}},devText(d))});
++    S.cables.forEach(c=>{if(!c.label)return;const da=I.owner[c.a],db=I.owner[c.b];const sub=da&&db?`${da.name} ⇄ ${db.name}`:'線號';
++      add('線號',c.label,sub,()=>{setView('map');if(da&&!onPage(da))setPage(pageOf(da),{cable:c.id});else{ui.sel={cable:c.id};renderAll();if(da)fitTo(devBox(new Set([da.id,db?db.id:da.id])),Math.max(ui.zoom,.85))}},cabText(c))});
++    return out.slice(0,30)};
++  root.innerHTML=`<div class="cmdbg" id="cmdBg"><div class="cmdbox" role="dialog" aria-modal="true" aria-label="快速指令面板">
++    <div class="cmdhd"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="cmdIn" type="search" placeholder="輸入設備名稱、IP、線號、樓層或指令…" autocomplete="off"><kbd>Esc</kbd></div>
++    <div class="cmdlist" id="cmdList"></div>
++    <div class="cmdft"><span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span><span><kbd>Enter</kbd> 執行</span><span><kbd>Esc</kbd> 關閉</span></div>
++  </div></div>`;
++  let items=[],idx0=0;
++  const draw=()=>{const list=$('cmdList');if(!list)return;
++    if(!items.length){list.innerHTML='<div class="cmdempty">找不到符合的設備或指令</div>';return}
++    idx0=Math.max(0,Math.min(idx0,items.length-1));
++    list.innerHTML=items.map((x,i)=>`<button type="button" class="cmditem${i===idx0?' on':''}" data-ci="${i}"><span class="ck">${esc(x.k)}</span><span class="cm"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`).join('');
++    const on=list.querySelector('.cmditem.on');if(on)on.scrollIntoView({block:'nearest'})};
++  const run=i=>{const it=items[i];if(!it)return;closeCmdPal();try{it.fn()}catch(err){console.error(err)}};
++  const inp=$('cmdIn');
++  items=build('');draw();inp.focus();
++  inp.oninput=()=>{items=build(inp.value);idx0=0;draw()};
++  inp.onkeydown=ev=>{if(ev.key==='ArrowDown'){ev.preventDefault();if(items.length){idx0=(idx0+1)%items.length;draw()}}
++    else if(ev.key==='ArrowUp'){ev.preventDefault();if(items.length){idx0=(idx0-1+items.length)%items.length;draw()}}
++    else if(ev.key==='Enter'){ev.preventDefault();run(idx0)}
++    else if(ev.key==='Escape'){ev.preventDefault();closeCmdPal()}};
++  $('cmdBg').onclick=ev=>{if(ev.target.id==='cmdBg'){closeCmdPal();return}const b=ev.target.closest('[data-ci]');if(b)run(+b.dataset.ci)};
++}
++if($('bCmd'))$('bCmd').onclick=e=>{e.preventDefault();e.stopPropagation();openCmdPal()};
++
+ /* ---------- keyboard ---------- */
+ document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
++  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmdPal();return}
++  if(e.key==='Escape'&&$('cmdRoot')&&$('cmdRoot').innerHTML){closeCmdPal();return}
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!typing){e.preventDefault();$('q').focus();return}
+   if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='a'&&ui.view==='map'&&!$('modalRoot').innerHTML){e.preventDefault();openAddMenu(lastPtr);return}
+   if(e.key==='Escape'&&!$('addmenu').hidden){$('addmenu').hidden=true;return}
+@@ -4589,11 +4789,11 @@ function triParent(d,adj){if(d.wifi&&d.wifi.ap)return S.devices.find(x=>x.id===d
+ /* 沒回應的設備：網路設備單獨列；終端依上游交換器分組（一整組都斷，多半是上游的問題），每組可以一次「都不要 Ping」 */
+ function triDownHTML(down,ed){if(!down.length)return'<div class="tri-empty">目前沒有</div>';const adj=runGraph();const net=[],grp=new Map();
+   down.forEach(x=>{const d=S.devices.find(q=>q.id===x.devs[0]);if(!d)return;if(d.type!=='end'){net.push(d);return}const p=triParent(d,adj);const k=p?p.id:'';if(!grp.has(k))grp.set(k,{p,ds:[]});grp.get(k).ds.push(d)});
+-  const row=d=>`<div class="tri-item"><b>${esc(d.name)}</b>${d.ip?` <small class="hint">${esc(d.ip)}</small>`:''}<div class="acts"><button class="btn sm" data-tri="trace" data-id="${d.id}">從這裡查線</button><button class="btn sm" data-tri="repair" data-id="${d.id}">開維修單</button><button class="btn sm" data-tri="see" data-id="${d.id}">在圖上看</button></div></div>`;
++  const row=d=>`<div class="tri-item"><b>${esc(d.name)}</b>${d.ip?` <small class="hint">${esc(d.ip)}</small>`:''}<div class="acts"><button class="btn sm pri-sub" data-tri="trace" data-id="${d.id}">從這裡查線</button><button class="btn sm" data-tri="repair" data-id="${d.id}">開維修單</button><button class="btn sm ghost" data-tri="see" data-id="${d.id}">在圖上看</button></div></div>`;
+   let h=net.length?`<div class="tri-grp net"><div class="tri-gh">網路設備 · ${net.length} 台 <small>先處理這些，底下的設備可能跟著斷</small></div>${net.map(row).join('')}</div>`:'';
+   [...grp.values()].sort((a,b)=>b.ds.length-a.ds.length).forEach(g=>{const ids=g.ds.map(d=>d.id).join(',');const all=g.p&&g.p.ports.filter(pp=>I.cab[pp.id]).length;
+     h+=`<details class="tri-grp"${grp.size<=2||g.ds.length<=3?' open':''}><summary class="tri-gh">${g.p?`${esc(g.p.name)} 底下`:'其他終端'} · ${g.ds.length} 台${g.p&&all&&g.ds.length>=Math.max(3,all*.6)?' <small class="c-bad">幾乎整台都沒回應，先查這台交換器</small>':''}</summary>
+-      <div class="acts">${g.p?`<button class="btn sm" data-tri="trace" data-id="${g.p.id}">從 ${esc(g.p.name)} 查線</button>`:''}<button class="btn sm" data-tri="seeall" data-ids="${ids}">在圖上看這組</button>${ed?`<button class="btn sm" data-tri="noping" data-ids="${ids}" title="會關機的電腦、印表機：以後不 Ping、不列入排障">這組都不要 Ping</button>`:''}</div>
++      <div class="acts">${g.p?`<button class="btn sm pri-sub" data-tri="trace" data-id="${g.p.id}">從 ${esc(g.p.name)} 查線</button>`:''}<button class="btn sm" data-tri="seeall" data-ids="${ids}">在圖上看這組</button>${ed?`<button class="btn sm ghost" data-tri="noping" data-ids="${ids}" title="會關機的電腦、印表機：以後不 Ping、不列入排障">這組都不要 Ping</button>`:''}</div>
+       ${g.ds.slice(0,30).map(row).join('')}${g.ds.length>30?`<div class="tri-empty">…另外還有 ${g.ds.length-30} 台</div>`:''}</details>`});
+   return h}
+ function chkBreak(){let L=[];try{L=dataIssues()}catch(e){}if(!L.length)return'';const m={};L.forEach(x=>m[x.cat]=(m[x.cat]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k} ${v}`).join('、')}
+diff --git a/tests/smoke.js b/tests/smoke.js
+index b594261..0636819 100644
+--- a/tests/smoke.js
++++ b/tests/smoke.js
+@@ -33,6 +33,11 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
+   ok(await p.evaluate(()=>{const d=S.devices.find(x=>x.type==='end');const was=d.ping;setDevOff(d,true);const ok1=d.off&&d.ping===false&&devState(d)==='none'&&quietDown(d);setDevOff(d,false);return ok1&&!d.off&&d.ping===was}),'設備標示停用與恢復');
+   await p.evaluate(()=>setView('map'));
+   ok(await p.evaluate(()=>{const n=S.cables.length;snap();S.cables.pop();renderAll();undo();return S.cables.length===n}),'復原');
++  ok(await p.evaluate(()=>esc("a'b\"<>&")==="a&#39;b&quot;&lt;&gt;&amp;"),'HTML 跳脫含單引號');
++  ok(await p.evaluate(()=>{const d=S.devices[0];ui.sel={dev:d.id};ui.detail=d.id;renderAll();const ir=$('insp').getBoundingClientRect();const ok=[...$('insp').querySelectorAll('.field input,.field select')].every(el=>el.getBoundingClientRect().right<=ir.right-2);ui.sel=null;ui.detail=null;renderAll();return ok}),'右側屬性欄欄位不溢位');
++  ok(await p.evaluate(()=>{const fake='data:image/jpeg;base64,'+'A'.repeat(25000);const keep=S.plans;S.plans=[{id:'pl_bg',name:'1F',w:800,h:600,bg:fake}];const full=JSON.stringify(S).length;snap();const sl=undoS[undoS.length-1].length;S.plans[0].name='2F';undo();const ok=sl<full-15000&&S.plans[0].bg===fake&&S.plans[0].name==='1F';S.plans=keep;return ok}),'底圖 Undo 去重與無損復原');
++  ok(await p.evaluate(()=>{openCmdPal();const open=!!document.querySelector('#cmdRoot .cmdbox');closeCmdPal();return open&&!$('cmdRoot').innerHTML}),'Ctrl+K 快速指令面板');
++  ok(await p.evaluate(()=>document.querySelectorAll('#popFile .msec').length===4),'檔案選單四分組');
+   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
+   console.log('手機');
+   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
+diff --git a/tools/netmap-snmp/netmap_app.py b/tools/netmap-snmp/netmap_app.py
+index f657bde..3338178 100644
+--- a/tools/netmap-snmp/netmap_app.py
++++ b/tools/netmap-snmp/netmap_app.py
+@@ -340,7 +340,8 @@ class App:
+         if how == "replace":
+             if s.store.project.get("devices"):
+                 bk = os.path.join(s.store.dir, "backup"); os.makedirs(bk, exist_ok=True)
+-                json.dump(s.store.project, open(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8"), ensure_ascii=False)
++                with open(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8") as f:
++                    json.dump(s.store.project, f, ensure_ascii=False)
+             s.store.set_project(project); msg = f"已帶入網頁：{len(project['devices'])} 台設備、{len(project['cables'])} 條線"
+         else:
+             proj = json.loads(json.dumps(s.store.project))
+@@ -397,7 +398,8 @@ class App:
+         p = filedialog.asksaveasfilename(title="另存掃描結果", defaultextension=".json", initialfile=f"netmap-scan-{time.strftime('%Y%m%d-%H%M')}.json",
+                                          filetypes=[("netmap 專案檔", "*.json")])
+         if p:
+-            json.dump(s.last_project, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
++            with open(p, "w", encoding="utf-8") as f:
++                json.dump(s.last_project, f, ensure_ascii=False, indent=1)
+             s.write(f"已存成 {p}，可到 {WEB} 匯入。")
+ 
+     # ───────────── 監控服務分頁 ─────────────
+diff --git a/tools/netmap-snmp/netmap_server.py b/tools/netmap-snmp/netmap_server.py
+index b4290d0..ab37da0 100644
+--- a/tools/netmap-snmp/netmap_server.py
++++ b/tools/netmap-snmp/netmap_server.py
+@@ -39,6 +39,27 @@ VERSION = "1.20.23"
+ MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
+ 
+ 
++_ERR_LAST = {}
++
++def _log_err(tag, exc, interval=60):
++    """限流錯誤日誌：避免相同錯誤洗版，同時保留現場除錯線索。"""
++    now = time.time()
++    if now - _ERR_LAST.get(tag, 0) < interval: return
++    _ERR_LAST[tag] = now
++    svc_log(f"[{tag}] {type(exc).__name__}: {exc}")
++
++def _read_text(path):
++    with open(path, encoding="utf-8") as f: return f.read()
++
++def _read_json(path):
++    with open(path, encoding="utf-8") as f: return json.load(f)
++
++def _write_json_atomic(path, obj, indent=None):
++    tmp = path + ".tmp"
++    with open(tmp, "w", encoding="utf-8") as f:
++        json.dump(obj, f, ensure_ascii=False, indent=indent)
++    os.replace(tmp, path)
++
+ def svc_log(m):
+     """背景服務沒有視窗：把重要訊息記在 C:\\ProgramData\\netmap-service.log（不含密碼，一般使用者也能讀）；其他情況照常 print。"""
+     if MACHINE and os.name == "nt":
+@@ -46,7 +67,9 @@ def svc_log(m):
+         try:
+             if os.path.getsize(lf) > 300000: os.replace(lf, lf + ".old")
+         except Exception: pass
+-        try: open(lf, "a", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M:%S ") + m + "\n")
++        try:
++            with open(lf, "a", encoding="utf-8") as f:
++                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + m + "\n")
+         except Exception: pass
+     else: print(m)
+ 
+@@ -78,19 +101,23 @@ def web_override():
+     try:
+         p = os.path.join(data_dir(), "web", "index.html")
+         if not os.path.exists(p): return None
+-        html = open(p, encoding="utf-8").read()
+-        b = web_index(); bh = open(b, encoding="utf-8").read() if b else ""
++        html = _read_text(p)
++        b = web_index(); bh = _read_text(b) if b else ""
+         if _page_ver(html) <= _page_ver(bh): return None
+         m = re.search(r"MIN_EXE='([\d.]+)'", html)
+         if m and _vkey(m.group(1)) > _vkey(VERSION): return None
+         return html
+-    except Exception: return None
++    except Exception as e:
++        _log_err("web_override", e)
++        return None
+ 
+ def served_web_ver():
+     try:
+-        b = web_index(); v = max(_page_ver(open(b, encoding="utf-8").read()) if b else (0,), _page_ver(web_override()))
++        b = web_index(); v = max(_page_ver(_read_text(b)) if b else (0,), _page_ver(web_override()))
+         return ".".join(map(str, v)) if v != (0,) else ""
+-    except Exception: return ""
++    except Exception as e:
++        _log_err("served_web_ver", e)
++        return ""
+ 
+ def web_update(url=None):
+     """下載最新網頁。回傳 (版本字串, 錯誤)。只收 https（測試用的環境變數除外）、大小與內容都要通過檢查。"""
+@@ -103,13 +130,14 @@ def web_update(url=None):
+     if not (300000 < len(raw) < 8 * 1024 * 1024): return None, "下載到的檔案大小不對"
+     html = raw.decode("utf-8", "replace")
+     if "<title>" not in html or "APP_VERSION='" not in html or "window.NETMAP_SERVER" not in html: return None, "下載到的內容不是 RackTrace 網頁"
+-    b = web_index(); cur = max(_page_ver(open(b, encoding="utf-8").read()) if b else (0,), _page_ver(web_override()))
++    b = web_index(); cur = max(_page_ver(_read_text(b)) if b else (0,), _page_ver(web_override()))
+     if _page_ver(html) <= cur: return None, "已經是最新的網頁"
+     m = re.search(r"MIN_EXE='([\d.]+)'", html)
+     if m and _vkey(m.group(1)) > _vkey(VERSION): return None, f"新網頁需要程式 {m.group(1)} 以上（目前 {VERSION}），請先重新安裝新版 RackTrace-Setup.exe"
+     d = os.path.join(data_dir(), "web"); os.makedirs(d, exist_ok=True)
+     tmp = os.path.join(d, "index.html.new")
+-    open(tmp, "wb").write(raw); os.replace(tmp, os.path.join(d, "index.html"))
++    with open(tmp, "wb") as f: f.write(raw)
++    os.replace(tmp, os.path.join(d, "index.html"))
+     return ".".join(map(str, _page_ver(html))), ""
+ 
+ def web_index():
+@@ -583,16 +611,16 @@ class Store:
+         p = os.path.join(s.root, "settings.json")
+         if os.path.exists(p):
+             try:
+-                saved = json.load(open(p, encoding="utf-8"))
++                saved = _read_json(p)
+                 snmp = {**s.settings["snmp"], **saved.get("snmp", {})}
+                 s.settings.update(saved); s.settings["snmp"] = snmp
+                 if int(saved.get("web_detect_ver", 1) or 1) < 2:   # 舊版預設是關的，從沒有人刻意選過：升級後改成預設開（只回本機、只給版本與埠號）
+                     s.settings["web_detect"] = True; s.settings["web_detect_ver"] = 2; s._migrated = True
+-            except Exception: pass
++            except Exception as e: _log_err("load_settings", e)
+         if not s.settings["snmp"].get("community"): s.settings["snmp"]["community"] = protect("public")
+         if getattr(s, "_migrated", False):
+             try: s.save_settings()
+-            except Exception: pass
++            except Exception as e: _log_err("save_settings_migrated", e)
+         s.db = None
+         s.reg = s._load_reg()
+         s._open(s.reg["current"])
+@@ -601,16 +629,17 @@ class Store:
+     def _load_reg(s):
+         reg = {"current": "default", "list": []}
+         try:
+-            o = json.load(open(os.path.join(s.root, "projects.json"), encoding="utf-8"))
+-            if isinstance(o.get("list"), list): reg = {"current": o.get("current") or "default", "list": [x for x in o["list"] if isinstance(x, dict) and x.get("id")]}
+-        except Exception: pass
++            rp = os.path.join(s.root, "projects.json")
++            if os.path.exists(rp):
++                o = _read_json(rp)
++                if isinstance(o.get("list"), list): reg = {"current": o.get("current") or "default", "list": [x for x in o["list"] if isinstance(x, dict) and x.get("id")]}
++        except Exception as e: _log_err("load_reg", e)
+         if not any(x["id"] == "default" for x in reg["list"]): reg["list"].insert(0, {"id": "default", "name": "預設專案", "created": int(time.time())})
+         if not any(x["id"] == reg["current"] for x in reg["list"]): reg["current"] = "default"
+         return reg
+ 
+     def _save_reg(s):
+-        tmp = os.path.join(s.root, "projects.json.tmp")
+-        json.dump(s.reg, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(tmp, os.path.join(s.root, "projects.json"))
++        _write_json_atomic(os.path.join(s.root, "projects.json"), s.reg, indent=1)
+ 
+     def _pdir(s, pid):
+         return s.root if pid == "default" else os.path.join(s.root, "projects", pid)
+@@ -627,8 +656,8 @@ class Store:
+         pp = os.path.join(s.dir, "project.json")
+         if os.path.exists(pp):
+             try:
+-                o = json.load(open(pp, encoding="utf-8")); s.rev = int(o.get("rev", 1)); s.project = o.get("project") or s.project
+-            except Exception: pass
++                o = _read_json(pp); s.rev = int(o.get("rev", 1)); s.project = o.get("project") or s.project
++            except Exception as e: _log_err("load_project", e)
+         dbp = os.path.join(s.dir, "metrics.db")
+         try:
+             s.db = sqlite3.connect(dbp, check_same_thread=False); s.db.execute("PRAGMA journal_mode=WAL")
+@@ -719,8 +748,7 @@ class Store:
+ 
+     def save_settings(s):
+         with s.lock:
+-            tmp = os.path.join(s.root, "settings.json.tmp")
+-            json.dump(s.settings, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(tmp, os.path.join(s.root, "settings.json"))
++            _write_json_atomic(os.path.join(s.root, "settings.json"), s.settings, indent=1)
+ 
+     # ---------- 專案清單 ----------
+     def projects(s):
+@@ -731,7 +759,7 @@ class Store:
+                 if cur: n, rev = len(s.project.get("devices", [])), s.rev
+                 else:
+                     try:
+-                        o = json.load(open(os.path.join(s._pdir(x["id"]), "project.json"), encoding="utf-8"))
++                        o = _read_json(os.path.join(s._pdir(x["id"]), "project.json"))
+                         n, rev = len((o.get("project") or {}).get("devices", [])), o.get("rev")
+                     except Exception: n = 0
+                 out.append({"id": x["id"], "name": x.get("name") or x["id"], "created": x.get("created", 0), "devices": n, "rev": rev, "current": cur})
+@@ -754,12 +782,12 @@ class Store:
+                 if not any(x["id"] == copy_from for x in s.reg["list"]): return None, "找不到要複製的專案"
+                 if copy_from == s.reg["current"]: src = s.project
+                 else:
+-                    try: src = (json.load(open(os.path.join(s._pdir(copy_from), "project.json"), encoding="utf-8")).get("project") or None)
++                    try: src = (_read_json(os.path.join(s._pdir(copy_from), "project.json")).get("project") or None)
+                     except Exception: src = None
+             pid = "p" + secrets.token_hex(4)
+             d = s._pdir(pid); os.makedirs(d, exist_ok=True)
+             proj = {k: (src or {}).get(k, []) for k in PROJECT_KEYS}
+-            json.dump({"rev": 1, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": proj}, open(os.path.join(d, "project.json"), "w", encoding="utf-8"), ensure_ascii=False)
++            _write_json_atomic(os.path.join(d, "project.json"), {"rev": 1, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": proj})
+             s.reg["list"].append({"id": pid, "name": name, "created": int(time.time())}); s._save_reg()
+             return pid, None
+ 
+@@ -793,18 +821,68 @@ class Store:
+                        priv_key=unprotect(c.get("priv_key")) or None, context=c.get("context") or "", port=int(c.get("port") or 161),
+                        timeout=float(c.get("timeout") or 2), retries=int(c.get("retries") if c.get("retries") is not None else 1))
+ 
++    BACKUP_KEEP = 30        # backup/ 最多保留 30 份自動備份，避免長期佔滿磁碟
++
++    def _prune_backups(s, bk):
++        try:
++            files = sorted((f for f in os.listdir(bk) if f.startswith("project-") and f.endswith(".json")), reverse=True)
++            for old in files[s.BACKUP_KEEP:]:
++                try: os.remove(os.path.join(bk, old))
++                except OSError: pass
++        except Exception as e: _log_err("prune_backups", e)
++
++    def _strip_plan_assets(s, project):
++        """將歷史版本中的大型平面圖底圖（data:image/）抽離去重至 assets/，大幅減少 SQLite 膨脹。"""
++        plans = project.get("plans")
++        if not isinstance(plans, list) or not any(isinstance(pl, dict) and isinstance(pl.get("bg"), str) and pl["bg"].startswith("data:image/") and len(pl["bg"]) > 8192 for pl in plans):
++            return project
++        adir = os.path.join(s.dir, "assets"); os.makedirs(adir, exist_ok=True)
++        out = dict(project); new_plans = []
++        for pl in plans:
++            if isinstance(pl, dict) and isinstance(pl.get("bg"), str) and pl["bg"].startswith("data:image/") and len(pl["bg"]) > 8192:
++                bg = pl["bg"]
++                h = hashlib.sha256(bg.encode("utf-8")).hexdigest()[:24]
++                ap = os.path.join(adir, h + ".dat")
++                if not os.path.exists(ap):
++                    tmp = ap + ".tmp"
++                    with open(tmp, "w", encoding="utf-8") as f: f.write(bg)
++                    os.replace(tmp, ap)
++                pl2 = {k: v for k, v in pl.items() if k != "bg"}
++                pl2["bgAsset"] = h
++                new_plans.append(pl2)
++            else:
++                new_plans.append(pl)
++        out["plans"] = new_plans
++        return out
++
++    def _restore_plan_assets(s, project):
++        """從 assets/ 還原歷史版本中的平面圖底圖，確保與舊版 JSON 格式 100% 相容。"""
++        if not isinstance(project, dict): return project
++        plans = project.get("plans")
++        if not isinstance(plans, list): return project
++        adir = os.path.join(s.dir, "assets")
++        for pl in plans:
++            if isinstance(pl, dict) and pl.get("bgAsset") and not pl.get("bg"):
++                h = re.sub(r"[^0-9a-f]", "", str(pl["bgAsset"]))[:24]
++                ap = os.path.join(adir, h + ".dat") if h else ""
++                if ap and os.path.exists(ap):
++                    try:
++                        pl["bg"] = _read_text(ap)
++                        pl.pop("bgAsset", None)
++                    except Exception as e: _log_err("restore_asset", e)
++        return project
++
+     def set_project(s, project, base_rev=None, who="", note=None):
+         with s.lock:
+             if base_rev is not None and int(base_rev) != s.rev: return False
+             project = {k: project.get(k, []) for k in PROJECT_KEYS}
+             before = s.project
+             s.project = project; s.rev += 1
+-            tmp = os.path.join(s.dir, "project.json.tmp")
+-            json.dump({"rev": s.rev, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": project}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+-            os.replace(tmp, os.path.join(s.dir, "project.json"))
+-            if s.rev % 20 == 0:  # 定期留一份備份
++            _write_json_atomic(os.path.join(s.dir, "project.json"), {"rev": s.rev, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": project})
++            if s.rev % 20 == 0:  # 定期留一份備份並清理舊檔
+                 bk = os.path.join(s.dir, "backup"); os.makedirs(bk, exist_ok=True)
+-                json.dump(project, open(os.path.join(bk, f"project-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8"), ensure_ascii=False)
++                _write_json_atomic(os.path.join(bk, f"project-{time.strftime('%Y%m%d-%H%M%S')}-{s.rev}.json"), project)
++                s._prune_backups(bk)
+             s._record_rev(before, project, who, note)
+             return True
+ 
+@@ -813,8 +891,9 @@ class Store:
+     REV_KEEP = 500
+ 
+     def _add_rev(s, rev, project, who, summary, ts, detail=None):
++        slim = s._strip_plan_assets(project)
+         s.db.execute("INSERT OR REPLACE INTO revs VALUES (?,?,?,?,?,?)", (rev, ts, who or "", summary, json.dumps(detail or {}, ensure_ascii=False),
+-                                                                     zlib.compress(json.dumps(project, ensure_ascii=False).encode("utf-8"), 6)))
++                                                                     zlib.compress(json.dumps(slim, ensure_ascii=False).encode("utf-8"), 6)))
+ 
+     def _record_rev(s, before, after, who, note):
+         now = int(time.time())
+@@ -822,7 +901,7 @@ class Store:
+         base = before
+         if last and not note and last[2] == (who or "") and now - last[1] < s.REV_MERGE_SECS:
+             prev = s.db.execute("SELECT data FROM revs WHERE rev < ? ORDER BY rev DESC LIMIT 1", (last[0],)).fetchone()
+-            base = json.loads(zlib.decompress(prev[0])) if prev else {}
++            base = s._restore_plan_assets(json.loads(zlib.decompress(prev[0]))) if prev else {}
+             s.db.execute("DELETE FROM revs WHERE rev=?", (last[0],))
+         detail = diff_projects(base or {}, after)
+         s._add_rev(s.rev, after, who, note or detail["text"], now, detail)
+@@ -838,7 +917,7 @@ class Store:
+     def rev_project(s, rev):
+         with s.lock:
+             r = s.db.execute("SELECT data, ts FROM revs WHERE rev=?", (int(rev),)).fetchone()
+-        return (json.loads(zlib.decompress(r[0])), r[1]) if r else (None, None)
++        return (s._restore_plan_assets(json.loads(zlib.decompress(r[0]))), r[1]) if r else (None, None)
+ 
+     def restore(s, rev, who=""):
+         proj, ts = s.rev_project(rev)
+@@ -1131,7 +1210,7 @@ class Poller:
+         s.audit_t = time.time() - 3600 * 6 + 180   # 啟動 3 分鐘後先比對一次
+         s.audit_force = False; s.audit_busy = False
+         s.dns_t = time.time() - 3600 * 6 + 240; s.dns_force = False; s.dns_busy = False; s.dns_prog = {}   # 啟動 4 分鐘後先對帳一次
+-        try: s.dns_last = json.load(open(os.path.join(s.store.dir, "dnscheck.json"), encoding="utf-8"))
++        try: s.dns_last = _read_json(os.path.join(s.store.dir, "dnscheck.json"))
+         except Exception: s.dns_last = {}
+         s.status = {"ts": 0, "devices": {}, "ports": {}}
+         s.prev = {}          # (host, ifIndex) → (t, in, out, ierr, oerr)
+@@ -1146,7 +1225,7 @@ class Poller:
+         s.ptr_tried = {}; s.arp = {}; s.inv_t = 0; s.status = {"ts": 0, "devices": {}, "ports": {}}; s.prev = {}; s.ifmaps = {}; s.clients = {}
+         s.probe_force = False; s.probe_t = time.time() - PROBE_EVERY + 90; s.probe_last = {"ts": 0, "tried": 0, "found": []}
+         s.audit_t = time.time() - 3600 * 6 + 180; s.dns_t = time.time() - 3600 * 6 + 240; s.dns_prog = {}
+-        try: s.dns_last = json.load(open(os.path.join(s.store.dir, "dnscheck.json"), encoding="utf-8"))
++        try: s.dns_last = _read_json(os.path.join(s.store.dir, "dnscheck.json"))
+         except Exception: s.dns_last = {}
+ 
+     def targets(s):
+@@ -1569,8 +1648,8 @@ class Poller:
+             r.update(ts=int(time.time()), server=server, domain=domain, checked=len(ips))
+             old = {(x["status"], x["name"], x["ip"]) for x in (s.dns_last.get("rows") or []) if x.get("level") == "bad"}
+             s.dns_last = r
+-            try: json.dump(r, open(os.path.join(s.store.dir, "dnscheck.json"), "w", encoding="utf-8"), ensure_ascii=False)
+-            except OSError: pass
++            try: _write_json_atomic(os.path.join(s.store.dir, "dnscheck.json"), r)
++            except OSError as e: _log_err("save_dnscheck", e)
+             if r.get("error"): s.log("DNS 對帳：" + r["error"]); return
+             ig = set(s.store.settings.get("dns_ignore") or [])
+             new = [x for x in r["rows"] if x["level"] == "bad" and (x["status"], x["name"], x["ip"]) not in old and ndc_key(x) not in ig]
+@@ -1787,7 +1866,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
+             if html is None:
+                 p = web_index()
+                 if not p: return s._send(500, "找不到網頁檔（web/index.html）", "text/plain; charset=utf-8")
+-                html = open(p, encoding="utf-8").read()
++                html = _read_text(p)
+             with st.lock: boot = {"rev": st.rev, "pid": st.pid, "pname": next((x.get("name") for x in st.reg["list"] if x["id"] == st.pid), ""), "project": st.project, "interval": st.settings.get("interval", 60), "edit": s.can_edit(), "version": VERSION, "host": socket.gethostname(),
+                                       "self_ips": sorted(self_ips()) if st.settings.get("monitor_self", True) else [],
+                                       "admin": s.is_admin(), "local": s._local(), "auth": bool(st.settings.get("admin_hash")), "login": s.server.auth.valid(s._cookie("nm_a"))}
+@@ -2305,7 +2384,7 @@ class Service:
+         if how == "replace":
+             if st.project.get("devices"):
+                 bk = os.path.join(st.dir, "backup"); os.makedirs(bk, exist_ok=True)
+-                json.dump(st.project, open(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8"), ensure_ascii=False)
++                _write_json_atomic(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), st.project)
+             st.set_project(project); msg = f"已換成這次的結果：{len(project['devices'])} 台設備、{len(project['cables'])} 條線（舊的圖已備份）"
+         else:
+             proj = json.loads(json.dumps(st.project))
+@@ -2496,7 +2575,7 @@ def push_projects_to(st, url):
+         with st.lock:
+             if pid == st.reg["current"]: proj = json.loads(json.dumps(st.project))
+             else:
+-                try: proj = json.load(open(os.path.join(st._pdir(pid), "project.json"), encoding="utf-8")).get("project") or {}
++                try: proj = _read_json(os.path.join(st._pdir(pid), "project.json")).get("project") or {}
+                 except Exception: proj = {}
+         if not proj.get("devices"): out.append((name, "空的，略過")); continue
+         if empty_cur:
+@@ -2544,9 +2623,9 @@ def migrate_user_data():
+             if f.endswith(".json"):
+                 fp = os.path.join(dp, f)
+                 try:
+-                    o = json.load(open(fp, encoding="utf-8")); c = walk(o)
+-                    if c: json.dump(o, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); total += c
+-                except Exception: pass
++                    o = _read_json(fp); c = walk(o)
++                    if c: _write_json_atomic(fp, o, indent=1); total += c
++                except Exception as e: _log_err("migrate_json", e)
+     return "ok", f"已把舊資料複製到 {dst}，並重新加密 {total} 筆密碼"
+ 
+ 
+@@ -2566,7 +2645,9 @@ def main():
+         try: r = migrate_user_data()[1]
+         except Exception as e:
+             import traceback; r = "失敗：" + traceback.format_exc()
+-        try: open(lp, "a", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M:%S ") + r + "\n")
++        try:
++            with open(lp, "a", encoding="utf-8") as f:
++                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + r + "\n")
+         except Exception: pass
+         print(r); return
+     global MACHINE
+@@ -2597,7 +2678,9 @@ def main():
+         st.settings["port"] = alt; st.save_settings(); sv.log(f"改用埠 {alt}"); sv.start()
+     print("網頁：", ", ".join(sv.urls()))
+     if MACHINE and os.name == "nt":   # 給「開啟 RackTrace」的捷徑知道網址（資料夾本身只有管理員能讀，所以另外放一個只含網址的檔案）
+-        try: open(os.path.join(os.environ.get("ProgramData") or r"C:\ProgramData", "netmap.url"), "w", encoding="utf-8").write(f"http://127.0.0.1:{int(st.settings.get('port', 8080))}/")
++        try:
++            with open(os.path.join(os.environ.get("ProgramData") or r"C:\ProgramData", "netmap.url"), "w", encoding="utf-8") as f:
++                f.write(f"http://127.0.0.1:{int(st.settings.get('port', 8080))}/")
+         except Exception: pass
+     try:
+         while True: time.sleep(3600)
+diff --git a/tools/netmap-snmp/selftest_ops.py b/tools/netmap-snmp/selftest_ops.py
+index d998b5e..30d3102 100644
+--- a/tools/netmap-snmp/selftest_ops.py
++++ b/tools/netmap-snmp/selftest_ops.py
+@@ -49,3 +49,25 @@ col = {"A": {"sysName": "CORE", "ifs": {"1": IF("Gi1"), "2": IF("Gi2"), "3": IF(
+              "lldp": [{"lport": "1", "lportId": "Gi1", "sysName": "ACC", "mgmt": "", "chId": "", "pId": "9", "pDesc": ""}], "cdp": [], "fdb": {"AA:BB:CC:00:00:01": "3"}}}
+ f, v = nau.audit(pj, col); kinds = sorted(x["kind"] for x in f); print(kinds, v); assert kinds == ["moved", "port"], kinds
+ print("audit OK")
++
++# 測試平面圖底圖資產去重、歷史版本還原、備份數量上限與 rev 衝突防護
++import os
++st2 = S.Store(tempfile.mkdtemp()); st2.REV_MERGE_SECS = 0; st2.BACKUP_KEEP = 3
++fake_bg = "data:image/jpeg;base64," + ("A" * 12000)
++p_bg = {"devices": [{"id": "d1", "type": "sw", "name": "SW1", "ports": []}], "cables": [], "plans": [{"id": "pl1", "name": "1F", "bg": fake_bg}]}
++assert st2.set_project(p_bg, None, "t1")
++assert not st2.set_project(p_bg, base_rev=999, who="t1")  # rev 衝突必須拒絕
++assert st2.set_project({**p_bg, "devices": p_bg["devices"] + [{"id": "d2", "type": "ap", "name": "AP1", "ports": []}]}, base_rev=1, who="t2")
++adir = os.path.join(st2.dir, "assets")
++assert os.path.isdir(adir) and len(os.listdir(adir)) == 1, os.listdir(adir)  # 同張底圖只存一份
++raw_blob = st2.db.execute("SELECT data FROM revs WHERE rev=2").fetchone()[0]
++assert len(raw_blob) < 2000, f"expected slim rev blob, got {len(raw_blob)}"
++restored, _ = st2.rev_project(2)
++assert restored["plans"][0]["bg"] == fake_bg and "bgAsset" not in restored["plans"][0]
++bk = os.path.join(st2.dir, "backup"); os.makedirs(bk, exist_ok=True)
++for i in range(6):
++    S._write_json_atomic(os.path.join(bk, f"project-20260101-00000{i}-{i}.json"), {})
++st2._prune_backups(bk)
++assert len([x for x in os.listdir(bk) if x.startswith("project-")]) == 3
++print("assets dedup & backup pruning OK")
++
+-- 
+2.56.1
+
+
+From 338fc11ab6ea1c7fd1f7e176145ab56d932045ec Mon Sep 17 00:00:00 2001
+From: Antigravity <noreply@github.com>
+Date: Wed, 2 Dec 2026 10:53:06 +0000
+Subject: [PATCH 2/4] Improve SNMP IP/hostname resolution
+ (NetBIOS/mDNS/TLS/HTTP, RFC 4293 ARP) and unmanaged switch topology inference
+
+---
+ tools/netmap-snmp/netmap_server.py |  41 ++-
+ tools/netmap-snmp/netmap_snmp.py   | 492 ++++++++++++++++++++++++-----
+ tools/netmap-snmp/selftest_ops.py  |  69 ++++
+ 3 files changed, 508 insertions(+), 94 deletions(-)
+
+diff --git a/tools/netmap-snmp/netmap_server.py b/tools/netmap-snmp/netmap_server.py
+index ab37da0..7ec9b5c 100644
+--- a/tools/netmap-snmp/netmap_server.py
++++ b/tools/netmap-snmp/netmap_server.py
+@@ -1378,13 +1378,20 @@ class Poller:
+             if s.store.settings.get("inv_enabled", True) and d.get("type") in ("router", "fw", "sw") and time.time() - s.arp.get(host, 0) > 600:
+                 s.arp[host] = time.time()
+                 try:
+-                    arp = cli.walk(ns.ARP, max_rows=4000); items = []
++                    arp = cli.walk(ns.ARP, max_rows=4000); seen_m = set(); items = []
+                     for o, v in arp.items():
+                         ipx = ".".join(o.split(".")[-4:]); mac = ns.mac_of(v)
+-                        if mac and not ipx.startswith(("224.", "239.", "255.")) and not ipx.endswith(".255"): items.append({"mac": mac, "ip": ipx})
++                        if mac and not ipx.startswith(("224.", "239.", "255.")) and not ipx.endswith(".255"):
++                            seen_m.add(mac); items.append({"mac": mac, "ip": ipx})
++                    try:
++                        p_arp, _ = ns.parse_arp_phys(ns.by_index(cli.walk(ns.ARP_PHYS, max_rows=4000), ns.ARP_PHYS))
++                        for mac, ipx in p_arp.items():
++                            if mac not in seen_m: seen_m.add(mac); items.append({"mac": mac, "ip": ipx})
++                    except Exception:
++                        pass
+                     res["inv"] = items
+-                except Exception:
+-                    pass
++                except Exception as e:
++                    _log_err("poller_arp", e)
+         except Exception as e:
+             res["dev"]["err"] = "沒有回應" if "timeout" in str(e) or "no response" in str(e) else str(e)
+         finally:
+@@ -1505,17 +1512,25 @@ class Poller:
+                     and now - s.ptr_tried.get(it["ip"], 0) > 6 * 3600][:200]
+             for it in todo: s.ptr_tried[it["ip"]] = now
+             if todo:
++                def lookup_seen(it):
++                    ip = it["ip"]
++                    n = s.ptr_lookup(ip)
++                    if n: return it, n
++                    n = ns.mdns_name(ip)
++                    if n: return it, n
++                    n, _ = ns.tls_http_name(ip)
++                    return it, n
+                 with ThreadPoolExecutor(16) as ex:
+-                    res = list(ex.map(lambda it: (it, s.ptr_lookup(it["ip"])), todo))
++                    res = list(ex.map(lookup_seen, todo))
+                 n = 0
+                 for it, name in res:
+                     if name: s.store.seen_set_name(it["mac"], name); n += 1
+-                if n: s.log(f"反向 DNS 補上 {n} 台設備的名稱")
++                if n: s.log(f"反向 DNS／mDNS／憑證補上 {n} 台設備的名稱")
+         except Exception as e:
+-            s.log(f"反向 DNS 查名稱失敗：{e}")
++            s.log(f"反向 DNS／mDNS 查名稱失敗：{e}")
+         try:
+             # 圖上「只知道 IP、名稱還是 IP 或 MAC」的設備（例如固定 IP、從 ARP 表匯入的別的網段）：「網路上的設備」看不到它們，
+-            # 這裡直接用 NetBIOS、再用反向 DNS 問名稱（每個 IP 各 6 小時最多問一次）
++            # 這裡依序用 NetBIOS、反向 DNS、mDNS、TLS/HTTP 問名稱（每個 IP 各 6 小時最多問一次）
+             now = time.time(); mac_re = re.compile(r"^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$")
+             todo = []
+             for d in (s.store.project or {}).get("devices", []):
+@@ -1535,11 +1550,19 @@ class Poller:
+                         n = s.ptr_lookup(ip)
+                         if n: return ip, n, "dns"
+                     except Exception: pass
++                    try:
++                        n = ns.mdns_name(ip)
++                        if n: return ip, n, "mdns"
++                    except Exception: pass
++                    try:
++                        n, src = ns.tls_http_name(ip)
++                        if n: return ip, n, src.lower()
++                    except Exception: pass
+                     return ip, "", ""
+                 with ThreadPoolExecutor(24) as ex: res = list(ex.map(ask, todo))
+                 got = [(ip, n, src) for ip, n, src in res if n]
+                 for ip, n, src in got: s.ip_names[ip] = (n, src)
+-                if got: s.log(f"幫圖上 {len(got)} 台只有 IP 的設備查到名稱（NetBIOS／反向 DNS）")
++                if got: s.log(f"幫圖上 {len(got)} 台只有 IP 的設備查到名稱（NetBIOS／DNS／mDNS／憑證）")
+         except Exception as e:
+             s.log(f"查圖上設備名稱失敗：{e}")
+         finally:
+diff --git a/tools/netmap-snmp/netmap_snmp.py b/tools/netmap-snmp/netmap_snmp.py
+index 75fdcbb..7554e7c 100755
+--- a/tools/netmap-snmp/netmap_snmp.py
++++ b/tools/netmap-snmp/netmap_snmp.py
+@@ -17,7 +17,7 @@ https://coloplay1.github.io/netmap/
+ 
+ SNMP v1 / v2c 只用 Python 標準函式庫；SNMP v3 需要 `pip install pysnmp`。
+ """
+-import argparse, concurrent.futures as cf, datetime as dt, ipaddress, json, os, random, re, socket, sys, time
++import argparse, concurrent.futures as cf, datetime as dt, html, ipaddress, json, os, random, re, socket, ssl, struct, sys, time
+ 
+ VERSION = "1.2.0"
+ # 主控台不是 UTF-8 時（英文版 Windows、輸出導到檔案）也不要因為中文訊息當掉
+@@ -210,6 +210,7 @@ IF_DESCR, IF_TYPE, IF_SPEED, IF_MAC, IF_OPER = ("1.3.6.1.2.1.2.2.1." + x for x i
+ IF_NAME, IF_HSPEED, IF_ALIAS = ("1.3.6.1.2.1.31.1.1.1." + x for x in ("1", "15", "18"))
+ IP_ADDR_IF = "1.3.6.1.2.1.4.20.1.2"
+ ARP = "1.3.6.1.2.1.4.22.1.2"
++ARP_PHYS = "1.3.6.1.2.1.4.35.1.4"   # IP-MIB ipNetToPhysicalPhysAddress（新版 Cisco IOS-XE / FortiOS / Linux 常用）
+ ENT_CLASS, ENT_SERIAL, ENT_MFG, ENT_MODEL = ("1.3.6.1.2.1.47.1.1.1.1." + x for x in ("5", "11", "12", "13"))
+ LLDP_LOC_PORTID, LLDP_LOC_PORTDESC = "1.0.8802.1.1.2.1.3.7.1.3", "1.0.8802.1.1.2.1.3.7.1.4"
+ LLDP_LOC_CAP = "1.0.8802.1.1.2.1.3.6.0"
+@@ -367,10 +368,34 @@ def collect(cli, host, want_fdb=True, log=print):
+         p = k.split(".")
+         if len(p) >= 5:
+             m = mac_of(v)
+-            if m: arp[m] = ".".join(p[-4:]); arp_if[m] = p[0]
++            ip_s = ".".join(p[-4:])
++            if m and not ip_s.startswith(("224.", "239.", "255.")) and not ip_s.endswith(".255"):
++                arp[m] = ip_s; arp_if[m] = p[0]
++    p_arp, p_if = parse_arp_phys(W(ARP_PHYS))
++    for m, ip_s in p_arp.items():
++        arp.setdefault(m, ip_s)
++        if m in p_if: arp_if.setdefault(m, p_if[m])
+     d["arp"] = arp; d["arp_if"] = arp_if
+     return d
+ 
++def parse_arp_phys(rows):
++    """解析 RFC 4293 ipNetToPhysicalPhysAddress（索引為 <ifIndex>.1.4.<a.b.c.d> 或 <ifIndex>.1.<a.b.c.d>）。"""
++    arp, arp_if = {}, {}
++    for k, v in (rows or {}).items():
++        p = k.split(".")
++        if len(p) == 7 and p[1] == "1" and p[2] == "4":
++            octs = p[3:7]
++        elif len(p) == 6 and p[1] == "1":
++            octs = p[2:6]
++        else:
++            continue
++        if not all(x.isdigit() and 0 <= int(x) <= 255 for x in octs): continue
++        ip_s = ".".join(octs)
++        if ip_s in ("0.0.0.0", "255.255.255.255") or ip_s.startswith(("224.", "239.", "255.")) or ip_s.endswith(".255"): continue
++        m = mac_of(v)
++        if m: arp[m] = ip_s; arp_if[m] = p[0]
++    return arp, arp_if
++
+ # ───────────────────────── build netmap project ─────────────────────────
+ _ids = 0
+ def nid(p):
+@@ -484,6 +509,224 @@ def infer_lags(project, infra=("fw", "router", "sw", "hub", "ap")):
+             for x, y in un: x["lagHint"] = y["lagHint"] = f"H{n}"
+     return filled, hinted
+ 
++_GENERIC_HOST_RE = re.compile(
++    r"^(localhost|localdomain|default|unknown|unassigned|router|gateway|switch|admin|login|sign\s*in|welcome|index(\s+of)?|home|dashboard|web\s*(ui|admin|management|interface)|40[0-9]|403|404|50[0-9]|error|redirect(ing)?|untitled|document|nginx|apache|iis|self[- ]?signed|ca|root\s*ca)$",
++    re.I,
++)
++
++def _valid_host_label(s):
++    """清理並驗證候選主機名稱（排除 IP、純數字、通用網頁標題、控制字元）。"""
++    s = html.unescape(str(s or "")).strip()
++    s = re.sub(r"[\x00-\x1f\x7f]+", " ", s).strip(" ._-:/\\")
++    if not s or len(s) < 2 or len(s) > 40: return ""
++    if s.startswith("*.") or re.fullmatch(r"[\d.\-:]+", s): return ""
++    if _GENERIC_HOST_RE.fullmatch(s): return ""
++    return s
++
++def _skip_dns_name(buf, off):
++    n = len(buf); steps = 0
++    while off < n and steps < 64:
++        ln = buf[off]; steps += 1
++        if ln == 0: return off + 1
++        if (ln & 0xC0) == 0xC0: return off + 2 if off + 2 <= n else n
++        off += 1 + ln
++    return n
++
++def _decode_dns_name(buf, off):
++    labels, n, cur, jumped, end_off, steps = [], len(buf), off, False, off, 0
++    while cur < n and steps < 64:
++        ln = buf[cur]; steps += 1
++        if ln == 0:
++            if not jumped: end_off = cur + 1
++            break
++        if (ln & 0xC0) == 0xC0:
++            if cur + 2 > n: return "", n
++            if not jumped: end_off = cur + 2
++            cur = ((ln & 0x3F) << 8) | buf[cur + 1]; jumped = True; continue
++        cur += 1
++        if cur + ln > n: return "", n
++        labels.append(buf[cur:cur + ln].decode("utf-8", "ignore"))
++        cur += ln
++        if not jumped: end_off = cur
++    return ".".join(labels), end_off
++
++def _parse_nbstat(data):
++    """解析 NetBIOS Node Status (UDP 137 NBSTAT) 回應，優先取唯一工作站名稱 (<00>) 或檔案伺服器 (<20>)。"""
++    if not data or len(data) < 57: return ""
++    qd, an = struct.unpack("!HH", data[4:8])
++    if an < 1: return ""
++    off = 12
++    for _ in range(qd):
++        off = _skip_dns_name(data, off) + 4
++    off = _skip_dns_name(data, off)
++    if off + 11 > len(data): return ""
++    rtype, _rcls, _ttl, rdlen = struct.unpack("!HHIH", data[off:off + 10])
++    off += 10
++    if rtype != 0x0021 or off >= len(data): return ""
++    num = data[off]; off += 1
++    best00, best20 = "", ""
++    for _ in range(num):
++        if off + 18 > len(data): break
++        raw_name = data[off:off + 15].decode("latin1", "ignore").strip()
++        suffix = data[off + 15]
++        flags = struct.unpack("!H", data[off + 16:off + 18])[0]
++        off += 18
++        if flags & 0x8000: continue   # 跳過群組名稱（Workgroup / Domain）
++        if raw_name.startswith(("__MSBROWSE__", "IS~")): continue
++        cand = _valid_host_label(raw_name)
++        if not cand: continue
++        if suffix == 0x00 and not best00: best00 = cand
++        elif suffix == 0x20 and not best20: best20 = cand
++    return best00 or best20
++
++def netbios_name(ip, timeout=0.55):
++    """向目標 UDP 137 送出 NetBIOS NBSTAT 查詢（Windows / 印表機 / Samba / NAS 常用）。"""
++    tx = random.randint(1, 65534)
++    pkt = struct.pack("!HHHHHH", tx, 0, 1, 0, 0, 0) + b"\x20CK" + b"A" * 30 + b"\x00" + struct.pack("!HH", 0x0021, 0x0001)
++    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
++    try:
++        s.settimeout(timeout)
++        s.sendto(pkt, (ip, 137))
++        data, _ = s.recvfrom(2048)
++        if len(data) >= 2 and struct.unpack("!H", data[:2])[0] == tx:
++            return _parse_nbstat(data)
++    except Exception: pass
++    finally: s.close()
++    return ""
++
++def _parse_mdns_ptr(data):
++    """解析 mDNS (UDP 5353) 單播反查 PTR 回應，回傳去除 .local 後的主機名稱。"""
++    if not data or len(data) < 12: return ""
++    qd, an = struct.unpack("!HH", data[4:8])
++    if an < 1: return ""
++    off = 12
++    for _ in range(qd):
++        off = _skip_dns_name(data, off) + 4
++    for _ in range(an):
++        off = _skip_dns_name(data, off)
++        if off + 10 > len(data): break
++        rtype, _rcls, _ttl, rdlen = struct.unpack("!HHIH", data[off:off + 10])
++        off += 10
++        if off + rdlen > len(data): break
++        if rtype == 12:   # PTR
++            nm, _ = _decode_dns_name(data, off)
++            short = re.sub(r"\.local\.?$", "", nm.rstrip("."), flags=re.I).split(".")[0]
++            cand = _valid_host_label(short)
++            if cand: return cand
++        off += rdlen
++    return ""
++
++def mdns_name(ip, timeout=0.55):
++    """向目標 UDP 5353 送出單播 mDNS PTR 反查（Mac / iOS / AirPrint / Linux Avahi / NAS 常用）。"""
++    parts = ip.split(".")
++    if len(parts) != 4: return ""
++    qname = b"".join(bytes([len(x)]) + x.encode("ascii") for x in (*reversed(parts), "in-addr", "arpa")) + b"\x00"
++    pkt = struct.pack("!HHHHHH", 0, 0, 1, 0, 0, 0) + qname + struct.pack("!HH", 12, 0x8001)
++    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
++    try:
++        s.settimeout(timeout)
++        s.sendto(pkt, (ip, 5353))
++        data, _ = s.recvfrom(2048)
++        return _parse_mdns_ptr(data)
++    except Exception: pass
++    finally: s.close()
++    return ""
++
++def _extract_cert_cn(der):
++    """從 X.509 DER 憑證擷取 Subject CN（略過前面 CA Issuer CN），純標準函式庫實作。"""
++    if not der: return ""
++    oid = b"\x06\x03\x55\x04\x03"   # id-at-commonName (2.5.4.3)
++    cns, pos = [], 0
++    while True:
++        i = der.find(oid, pos)
++        if i < 0: break
++        pos = i + len(oid)
++        if pos + 2 > len(der): break
++        tag = der[pos]
++        if tag not in (0x0C, 0x13, 0x16, 0x14): continue
++        ln = der[pos + 1]; vstart = pos + 2
++        if ln & 0x80:
++            nb = ln & 0x7F
++            if nb == 0 or nb > 2 or vstart + nb > len(der): continue
++            ln = int.from_bytes(der[vstart:vstart + nb], "big"); vstart += nb
++        if vstart + ln > len(der): continue
++        raw = der[vstart:vstart + ln].decode("utf-8", "ignore").split(".")[0]
++        cand = _valid_host_label(raw)
++        if cand: cns.append(cand)
++    return cns[-1] if cns else ""
++
++def _parse_http_title(raw_bytes):
++    if not raw_bytes: return ""
++    txt = raw_bytes.decode("utf-8", "ignore")
++    m = re.search(r"<title[^>]*>([^<]{2,80})</title>", txt, re.I)
++    if not m: return ""
++    t = re.sub(r"\s+", " ", m.group(1)).strip()
++    t = re.sub(r"\s*[-|–—:]\s*(login|sign\s*in|web\s*management|admin|home|dashboard).*$", "", t, flags=re.I).strip()
++    return _valid_host_label(t)
++
++def tls_http_name(ip, ports=None, timeout=0.6):
++    """最後備援：從 HTTPS 憑證 Subject CN 或 HTTP <title> 抓取設備名稱／型號。"""
++    https_ports = [p for p in (ports if ports is not None else (443, 8443, 5001)) if p in (443, 8443, 5001)]
++    for port in https_ports[:2]:
++        try:
++            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
++            ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
++            with socket.create_connection((ip, port), timeout=timeout) as raw_s:
++                raw_s.settimeout(timeout)
++                with ctx.wrap_socket(raw_s, server_hostname=ip) as ss:
++                    cn = _extract_cert_cn(ss.getpeercert(binary_form=True))
++                    if cn: return cn, "TLS"
++        except Exception: pass
++    http_ports = [p for p in (ports if ports is not None else (80, 8080)) if p in (80, 8080)]
++    for port in http_ports[:1]:
++        try:
++            with socket.create_connection((ip, port), timeout=timeout) as raw_s:
++                raw_s.settimeout(timeout)
++                raw_s.sendall(f"GET / HTTP/1.0\r\nHost: {ip}\r\nUser-Agent: RackTrace\r\nConnection: close\r\n\r\n".encode("ascii"))
++                buf = raw_s.recv(4096)
++                t = _parse_http_title(buf)
++                if t: return t, "HTTP"
++        except Exception: pass
++    return "", ""
++
++def resolve_names(ips, timeout=6.0, ports_map=None):
++    """多協定主機名稱解析管線：DNS（正反一致）→ NetBIOS (UDP 137) → mDNS (UDP 5353) → DNS PTR → TLS/HTTP。
++    回傳 {ip: (短名稱, 來源標籤)}。"""
++    ips = [i for i in dict.fromkeys(ips) if i]
++    out = {}
++    if not ips: return out
++    def one(ip):
++        ptr_short = ""
++        try:
++            n = socket.gethostbyaddr(ip)[0]
++            short = _valid_host_label(n.split(".")[0])
++            if short:
++                try: back = socket.gethostbyname_ex(n)[2]
++                except Exception: back = []
++                if ip in back: return ip, short, "DNS"
++                ptr_short = short
++        except Exception: pass
++        nb = netbios_name(ip)
++        if nb: return ip, nb, "NetBIOS"
++        md = mdns_name(ip)
++        if md: return ip, md, "mDNS"
++        if ptr_short: return ip, ptr_short, "DNS-PTR"
++        p_hint = ports_map.get(ip) if ports_map is not None else None
++        if ports_map is None or p_hint:
++            bn, src = tls_http_name(ip, ports=p_hint)
++            if bn: return ip, bn, src
++        return ip, "", ""
++    ex = cf.ThreadPoolExecutor(32)
++    futs = [ex.submit(one, ip) for ip in ips]
++    done, _ = cf.wait(futs, timeout=timeout)
++    for f in done:
++        try:
++            ip, nm, src = f.result()
++            if nm: out[ip] = (nm, src)
++        except Exception: pass
++    ex.shutdown(wait=False)
++    return out
++
+ def dns_confirm(ips, timeout=6.0):
+     """反向 DNS 查名稱、再正向查回來確認：IP → 名稱 → 同一個 IP 才算「DNS 與 IP 一致」。回傳 {ip: 短名稱}。"""
+     ips = [i for i in dict.fromkeys(ips) if i]
+@@ -510,7 +753,7 @@ def dns_confirm(ips, timeout=6.0):
+     ex.shutdown(wait=False)
+     return out
+ 
+-def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4):
++def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4, resolve=True, resolver=None):
+     project = {"app": "netmap", "version": 3, "source": f"netmap-snmp {VERSION}", "savedAt": dt.datetime.now().isoformat(timespec="seconds"),
+                "layout": "auto", "devices": [], "cables": [], "racks": [], "faults": []}
+     D = project["devices"]; C = project["cables"]
+@@ -670,11 +913,20 @@ def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4):
+                     if best is None or len(ms) < best[0]: best = (len(ms), pid)
+                 if best and best[0] <= 8:
+                     add_cable(best[1], rpid)
+-    # 3) MAC table → end devices on access ports
++    # 3) MAC table → end devices on access ports（合併本機 ARP 並一次批次多協定解析主機名稱）
+     if fdb:
+         arp = {}
+-        for dv in devs: arp.update(dv.get("arp", {}))
+-        known_macs = {m for m in names if re.fullmatch(r"[0-9A-F:]{17}", m)}
++        for dv in devs:
++            for mk, ip_v in (dv.get("arp") or {}).items():
++                if mk and ip_v: arp[mk.upper()] = ip_v
++        if resolve and resolver is None:
++            try:
++                for ip_l, m_l in arp_table().items(): arp.setdefault(m_l.upper(), ip_l)
++            except Exception: pass
++        known_macs = {m.upper() for m in names if re.fullmatch(r"[0-9A-Fa-f:]{17}", m)}
++        # 先蒐集所有將建入的終端 IP，統一做一次平行多協定解析（含單埠與未管理交換器後方設備）
++        cand_ips = set()
++        sw_jobs = []
+         for dv in devs:
+             dev = node[dv["host"]]
+             if dev["type"] not in ("sw", "hub"): continue
+@@ -683,89 +935,115 @@ def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4):
+             for mac, bp in dv.get("fdb", {}).items():
+                 ifi = bif.get(bp, bp)
+                 pid = portmap.get((dv["host"], ifi))
+-                if pid: per.setdefault(pid, []).append(mac)
++                if pid: per.setdefault(pid, []).append(mac.upper())
+             for pid, ms in per.items():
+                 if pid in used: continue
+                 p = next(x for x in dev["ports"] if x["id"] == pid)
+                 if p["mode"] == "trunk" or p["lag"]: continue
+-                ms = [m for m in ms if m not in known_macs]
++                ms = list(dict.fromkeys(m for m in ms if m not in known_macs))
+                 if not ms: continue
+-                if len(ms) > max_macs_per_port:
+-                    hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
+-                           "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC，推測接了一台未管理交換器或 Hub", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+-                           "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(min(len(ms), 24) + 1)]}
+-                    D.append(hub); add_cable(pid, hub["ports"][0]["id"])
+-                    targets = list(zip(hub["ports"][1:], ms[:24]))
+-                else:
+-                    targets = [(None, m) for m in ms[:1]] if len(ms) == 1 else [(None, m) for m in ms]
+-                    if len(ms) > 1:
+-                        hub = {"id": nid("d"), "type": "hub", "name": f"小型交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
+-                               "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+-                               "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(len(ms) + 1)]}
+-                        D.append(hub); add_cable(pid, hub["ports"][0]["id"])
+-                        targets = list(zip(hub["ports"][1:], ms))
+-                # 一個埠後面有好幾個 MAC＝接了未管理交換器／Hub：它不會告訴我們哪個 MAC 在哪個孔，所以不幫它們接線（以前依序排上去，
+-                # 孔位全是猜的，現場確認後改名反而對不上 MAC）。只把查得到 IP 的設備放在它旁邊、標成「待接線」，讓人現場確認後自己拉線；
+-                # 只有 MAC、查不到 IP 的不放進圖裡，記在 Hub 的備註。
+-                hub_d = D[-1] if targets and targets[0][0] is not None else None
+-                skipped = []
+-                dn = dns_confirm([arp.get(m, "") for _, m in targets]) if hub_d is not None else {}
+-                for hp, mac in targets:
+-                    ip = arp.get(mac, "")
+-                    # 未管理交換器後面：要 IP 和 DNS 名稱對得起來（反查、正查都是這個 IP）才放進圖；MAC→IP 來自 ARP，三者一致
+-                    if hub_d is not None and not (ip and dn.get(ip)): skipped.append(mac + (f"（{ip}）" if ip else "")); continue
+-                    e = {"id": nid("d"), "type": "end", "kind": "其他", "name": dn.get(ip) or ip or mac, "brand": "", "model": "", "ip": ip, "mac": mac, "gw": "", "loc": "",
+-                         "note": "由 MAC 表推斷" if hub_d is None else f"在 {hub_d['name']} 後面；DNS 名稱、IP、MAC 一致（MAC 來自 {dev['name']} {p['label']}），接在哪個孔要現場確認後自己拉線",
+-                         "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+-                         "ports": [{"id": nid("p"), "label": "LAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": p["vlan"], "tagged": "", "lag": "", "note": ""}]}
+-                    if hub_d is not None: e["behind"] = hub_d["id"]; D.append(e)
+-                    else: D.append(e); add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
+-                if hub_d is not None and skipped:
+-                    hub_d["note"] += f"；另有 {len(skipped)} 台查不到 DNS 名稱（或名稱和 IP 對不起來）的設備沒有放進圖裡，可以用「網路上的設備」或匯入 IP／MAC 對照補上：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
+-    # 3.5) 防火牆／路由器的空埠後面接了無網管交換器（例如 D-Link 直接接防火牆）：
+-    #      看它的 ARP 表是從哪個介面學到的，交換器 MAC 表裡都沒出現過的 MAC 就掛在那個埠後面
+-    if fdb:
++                sw_jobs.append((dev, p, pid, ms))
++                for m in ms[:24]:
++                    if arp.get(m): cand_ips.add(arp[m])
+         seen_fdb = set(known_macs)
+-        for dv in devs: seen_fdb |= set(dv.get("fdb", {}))
++        for dv in devs: seen_fdb |= {m.upper() for m in dv.get("fdb", {})}
+         for e in D:
+             if e.get("mac"): seen_fdb.add(e["mac"].upper())
++        fw_jobs = []
+         for rdv in devs:
+             R = node[rdv["host"]]
+             if R["type"] not in ("fw", "router") or not rdv.get("arp_if"): continue
++            r_arp = {mk.upper(): ip_v for mk, ip_v in (rdv.get("arp") or {}).items() if mk and ip_v}
+             groups = {}
+             for mac, ifi in rdv["arp_if"].items():
+-                if mac.upper() in seen_fdb: continue
++                mu = mac.upper()
++                if mu in seen_fdb: continue
+                 pid = portmap.get((rdv["host"], ifi))
+                 if not pid:   # VLAN 子介面（X0:V10、eth1.20）→ 對到實體埠
+                     nm = rdv["ifs"].get(ifi, {}).get("name", "")
+                     base = re.split(r"[:.\s]", nm)[0].lower() if nm else ""
+                     pid = next((portmap[(rdv["host"], k)] for k, i in rdv["ifs"].items() if base and i["name"].lower() == base and (rdv["host"], k) in portmap), None)
+-                if pid and pid not in used: groups.setdefault(pid, []).append(mac.upper())
++                if pid and pid not in used: groups.setdefault(pid, []).append(mu)
+             for pid, ms in groups.items():
+                 p = next(x for x in R["ports"] if x["id"] == pid)
+                 ms = sorted(set(ms))[:48]
++                fw_jobs.append((R, r_arp, p, pid, ms))
++                for m in ms:
++                    ip_v = r_arp.get(m) or arp.get(m, "")
++                    if ip_v: cand_ips.add(ip_v)
++
++        res_fn = resolver or (resolve_names if resolve else (lambda _ips: {}))
++        resolved = res_fn(sorted(cand_ips)) if cand_ips else {}
++        SRC_LBL = {"DNS": "DNS 正反一致", "NetBIOS": "NetBIOS", "mDNS": "mDNS", "DNS-PTR": "DNS 反查", "TLS": "TLS 憑證", "HTTP": "網頁標題"}
++
++        def make_endpoint(mac, ip, vlan, origin_note, behind_hub=None):
++            nm_info = resolved.get(ip) if ip else None
++            host_nm, nm_src = (nm_info[0], nm_info[1]) if isinstance(nm_info, tuple) else ((nm_info or ""), ("DNS" if nm_info else ""))
++            vendor = oui_vendor(mac)
++            brand = brand_from_vendor(vendor) if vendor and vendor != "隨機 MAC" else ""
++            etyp, ekind = guess_kind([], brand, vendor, False, host_nm)
++            if etyp not in ("end", "ap"): etyp, ekind = "end", "其他"
++            label = host_nm or (f"{ekind} {ip}" if ekind and ekind != "其他" and ip else (f"{brand} {ip}" if brand and ip else (ip or mac)))
++            notes = [origin_note]
++            if nm_src: notes.append(f"名稱來源：{SRC_LBL.get(nm_src, nm_src)}")
++            elif ip: notes.append("僅由 ARP 取得 IP（無主機名稱）")
++            if vendor and vendor != "隨機 MAC": notes.append(f"MAC 廠商：{vendor}")
++            e = {"id": nid("d"), "type": etyp, "name": label[:40], "brand": brand, "model": "", "ip": ip, "mac": mac, "gw": "", "loc": "",
++                 "note": "；".join(notes), "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
++                 "ports": [{"id": nid("p"), "label": "ETH1" if etyp == "ap" else "LAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": vlan, "tagged": "", "lag": "", "note": ""}]}
++            if etyp == "end": e["kind"] = ekind or "其他"
++            if behind_hub is not None: e["behind"] = behind_hub["id"]
++            return e
++
++        for dev, p, pid, ms in sw_jobs:
++            if len(ms) > max_macs_per_port:
++                hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
++                       "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC，推測接了一台未管理交換器或 Hub", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
++                       "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(min(len(ms), 24) + 1)]}
++                D.append(hub); add_cable(pid, hub["ports"][0]["id"])
++                targets = list(zip(hub["ports"][1:], ms[:24]))
++            else:
++                targets = [(None, m) for m in ms[:1]] if len(ms) == 1 else [(None, m) for m in ms]
+                 if len(ms) > 1:
+-                    hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{R['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
+-                           "loc": "", "note": f"{R['name']} 的 {p['label']} 介面 ARP 表有 {len(ms)} 台設備、交換器 MAC 表都沒看到，推測接了一台無網管交換器", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
++                    hub = {"id": nid("d"), "type": "hub", "name": f"小型交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
++                           "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+                            "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(len(ms) + 1)]}
+-                    D.append(hub); add_cable(pid, hub["ports"][0]["id"]); targets = list(zip(hub["ports"][1:], ms))
+-                else:
+-                    targets = [(None, ms[0])]
+-                hub_d = D[-1] if targets and targets[0][0] is not None else None
+-                ipof = lambda m: rdv["arp"].get(m, "") or rdv["arp"].get(m.lower(), "")
+-                dn = dns_confirm([ipof(m) for _, m in targets]) if hub_d is not None else {}
+-                skipped = []
+-                for hp, mac in targets:
+-                    ip = ipof(mac)
+-                    if hub_d is not None and not (ip and dn.get(ip)): skipped.append(mac + (f"（{ip}）" if ip else "")); continue
+-                    e = {"id": nid("d"), "type": "end", "kind": "其他", "name": dn.get(ip) or ip or mac, "brand": "", "model": "", "ip": ip, "mac": mac, "gw": "", "loc": "",
+-                         "note": f"由 {R['name']} 的 ARP 表推斷" + ("，接在哪個孔要現場確認後自己拉線" if hub_d is not None else ""), "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+-                         "ports": [{"id": nid("p"), "label": "LAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}]}
+-                    D.append(e)
+-                    if hub_d is not None: e["behind"] = hub_d["id"]
+-                    else: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
+-                if hub_d is not None and skipped:
+-                    hub_d["note"] += f"；另有 {len(skipped)} 台查不到 DNS 名稱（或名稱和 IP 對不起來）的設備沒有放進圖裡：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
++                    D.append(hub); add_cable(pid, hub["ports"][0]["id"])
++                    targets = list(zip(hub["ports"][1:], ms))
++            # 一個埠後面有多個 MAC＝未管理交換器／Hub：無法遠端得知孔位，因此將所有查得到 IP 的設備以「待接線」掛在它旁邊，
++            # 並透過多協定（DNS / NetBIOS / mDNS / TLS / HTTP）補上真實名稱；完全查無 IP 的純 MAC 則留在備註。
++            hub_d = D[-1] if targets and targets[0][0] is not None else None
++            skipped = []
++            for hp, mac in targets:
++                ip = arp.get(mac, "")
++                if hub_d is not None and not ip: skipped.append(mac); continue
++                onote = "由 MAC 表推斷" if hub_d is None else f"在 {hub_d['name']} 後面（MAC 來自 {dev['name']} {p['label']}），接在哪個孔請現場確認後拉線"
++                e = make_endpoint(mac, ip, p["vlan"], onote, behind_hub=hub_d)
++                D.append(e)
++                if hub_d is None: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
++            if hub_d is not None and skipped:
++                hub_d["note"] += f"；另有 {len(skipped)} 個查不到 IP（ARP 無紀錄）的 MAC 未放入圖中：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
++
++        # 3.5) 防火牆／路由器的空埠後面接了無網管交換器（例如 D-Link 直接接防火牆）
++        for R, r_arp, p, pid, ms in fw_jobs:
++            if len(ms) > 1:
++                hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{R['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
++                       "loc": "", "note": f"{R['name']} 的 {p['label']} 介面 ARP 表有 {len(ms)} 台設備、交換器 MAC 表都沒看到，推測接了一台無網管交換器", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
++                       "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(len(ms) + 1)]}
++                D.append(hub); add_cable(pid, hub["ports"][0]["id"]); targets = list(zip(hub["ports"][1:], ms))
++            else:
++                targets = [(None, ms[0])]
++            hub_d = D[-1] if targets and targets[0][0] is not None else None
++            skipped = []
++            for hp, mac in targets:
++                ip = r_arp.get(mac) or arp.get(mac, "")
++                if hub_d is not None and not ip: skipped.append(mac); continue
++                onote = f"由 {R['name']} 的 ARP 表推斷" + ("，接在哪個孔請現場確認後拉線" if hub_d is not None else "")
++                e = make_endpoint(mac, ip, "", onote, behind_hub=hub_d)
++                D.append(e)
++                if hub_d is None: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
++            if hub_d is not None and skipped:
++                hub_d["note"] += f"；另有 {len(skipped)} 個查不到 IP 的 MAC 未放入圖中：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
+     return project
+ 
+ # ───────────────────────── driver ─────────────────────────
+@@ -852,7 +1130,8 @@ def parse_arp(text):
+ 
+ def arp_table():
+     if os.name == "nt": return parse_arp(_run(["arp", "-a"])[1])
+-    try: txt = open("/proc/net/arp").read()
++    try:
++        with open("/proc/net/arp", encoding="utf-8", errors="ignore") as f: txt = f.read()
+     except OSError: txt = ""
+     return parse_arp(txt + "\n" + _run(["ip", "neigh"])[1])
+ 
+@@ -884,7 +1163,9 @@ def oui_vendor(mac):
+             p = os.path.join(d, "oui.json.gz")
+             if d and os.path.exists(p):
+                 import gzip
+-                try: _OUI = json.load(gzip.open(p, "rt", encoding="utf-8")); break
++                try:
++                    with gzip.open(p, "rt", encoding="utf-8") as gf: _OUI = json.load(gf)
++                    break
+                 except Exception: _OUI = {}
+     return _OUI.get(mac.replace(":", "")[:6].upper(), "")
+ 
+@@ -955,6 +1236,37 @@ def diagnose(target, log=print):
+     log(f"  ✕ {ip}：連不到這台設備（ping 與常見埠都沒有回應）。請確認 IP 正確、這台電腦和設備在同一個網路。")
+     return "down"
+ 
++def _link_discovered_wired(project, gwdev, others, direct_limit=4):
++    """將探索到的有線設備接到閘道路由器；若超過常見路由器 LAN 埠數（預設 4 台），自動插入一台「未管理交換器（推斷）」。"""
++    if not gwdev or not others: return False
++    if len(others) <= direct_limit:
++        for i, d in enumerate(others):
++            p = {"id": nid("p"), "label": f"LAN{i + 1}", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}
++            gwdev["ports"].append(p)
++            project["cables"].append({"id": nid("c"), "a": p["id"], "b": d["ports"][0]["id"], "label": f"N-{i + 1:03d}", "type": "Cat6", "speed": "",
++                                      "color": "#7D8794", "len": "", "dir": "none", "wps": []})
++        return False
++    # 超過 4 台有線設備：在路由器後方自動建立一台「推斷的未管理交換器」，比硬塞 20 個 LAN 埠在路由器更貼近實際架構
++    lan1 = {"id": nid("p"), "label": "LAN1", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}
++    gwdev["ports"].append(lan1)
++    nports = min(max(len(others) + 1, 8), 48)
++    sw_unm = {
++        "id": nid("d"), "type": "hub", "name": "未管理交換器（推斷）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "", "loc": "",
++        "note": f"網段探索發現 {len(others)} 台有線設備，推測路由器後方接有未管理交換器；若現場有多台交換器，可在線上按右鍵「在中間插入傻瓜交換器」再拆分。",
++        "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
++        "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(nports)],
++    }
++    project["devices"].append(sw_unm)
++    project["cables"].append({"id": nid("c"), "a": lan1["id"], "b": sw_unm["ports"][0]["id"], "label": "UP-01", "type": "Cat6", "speed": "",
++                              "color": "#2C6FB7", "len": "", "dir": "none", "wps": []})
++    for i, d in enumerate(others):
++        if i + 1 < len(sw_unm["ports"]):
++            project["cables"].append({"id": nid("c"), "a": sw_unm["ports"][i + 1]["id"], "b": d["ports"][0]["id"], "label": f"N-{i + 1:03d}", "type": "Cat6", "speed": "",
++                                      "color": "#7D8794", "len": "", "dir": "none", "wps": []})
++        else:
++            d["behind"] = sw_unm["id"]
++    return True
++
+ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway=True, workers=64):
+     """不需要 SNMP：找出網段裡在線的設備，回傳可匯入的專案。"""
+     targets = targets or [local_subnet()]
+@@ -978,20 +1290,24 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
+     for ip in arp:
+         if ip in hostset and ip not in found: found[ip] = {"ports": []}
+     if me in hostset: found.setdefault(me, {"ports": []})
+-    log(f"在線設備：{len(found)} 台，讀取名稱與服務…")
+-    def detail(ip):
+-        alive, opened = tcp_probe(ip, PROBE_PORTS, 0.3)
+-        return ip, sorted(set(found[ip]["ports"]) | set(opened)), reverse_name(ip)
+-    infos = {}
++    log(f"在線設備：{len(found)} 台，讀取服務與多協定名稱（DNS／NetBIOS／mDNS／TLS）…")
++    ports_map = {}
++    def probe_detail(ip):
++        _alive, opened = tcp_probe(ip, PROBE_PORTS, 0.3)
++        return ip, sorted(set(found[ip]["ports"]) | set(opened))
+     with cf.ThreadPoolExecutor(max_workers=32) as ex:
+-        for i, (ip, ports, name) in enumerate(ex.map(detail, list(found))):
+-            infos[ip] = (ports, name)
+-            if progress: progress(i + 1, len(found), "detail")
++        for i, (ip, ports) in enumerate(ex.map(probe_detail, list(found))):
++            ports_map[ip] = ports
++            if progress: progress(i + 1, len(found) * 2, "detail")
++    name_map = resolve_names(list(found), timeout=min(10.0, max(4.0, len(found) * 0.25)), ports_map=ports_map)
++    if progress: progress(len(found) * 2, len(found) * 2, "detail")
++    SRC_LBL = {"DNS": "DNS", "NetBIOS": "NetBIOS", "mDNS": "mDNS", "DNS-PTR": "DNS 反查", "TLS": "TLS 憑證", "HTTP": "網頁標題"}
+     project = {"app": "netmap", "version": 3, "source": f"netmap-discover {VERSION}", "savedAt": dt.datetime.now().isoformat(timespec="seconds"),
+                "layout": "auto", "devices": [], "cables": [], "racks": [], "faults": []}
+     D = project["devices"]; gwdev = None
+     for ip in sorted(found, key=lambda x: tuple(int(p) for p in x.split("."))):
+-        ports, name = infos.get(ip, ([], ""))
++        ports = ports_map.get(ip, [])
++        name, nm_src = name_map.get(ip, ("", ""))
+         mac = arp.get(ip, "")
+         vendor = oui_vendor(mac); brand = brand_from_vendor(vendor) if vendor != "隨機 MAC" else ""
+         wifi_guess = vendor == "隨機 MAC" or any(k in vendor.lower() for k in WIFI_MODULE_MAKERS)
+@@ -1004,8 +1320,13 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
+              "Ubiquiti", "Cisco", "Fortinet", "Zyxel", "D-Link", "Netgear", "MikroTik", "DrayTek", "Huawei", "Brother", "Epson", "Canon", "Ricoh", "Kyocera",
+              "FUJIFILM", "HP", "Dell", "Lenovo", "Samsung", "Yealink", "Grandstream", "Aruba (HPE)", "Ruckus") else "", "model": "",
+              "ip": ip, "mac": mac, "gw": gw if ip != gw else "", "loc": "",
+-             "note": " · ".join(x for x in [(("網卡廠商：" + vendor + "（做網路卡的廠商，不是設備品牌）") if nic_maker(vendor) else ("MAC 廠商：" + vendor)) if vendor and vendor != "隨機 MAC" else ("隨機 MAC（手機、筆電用 Wi-Fi 時常見）" if vendor else ""), "開放：" + "、".join(dict.fromkeys(svc[p] for p in ports if p in svc)) if ports else "",
+-                                            "這台電腦" if ip == me and name else "", "由網段探索建立，接法請自行確認"] if x),
++             "note": " · ".join(x for x in [
++                 f"名稱來源：{SRC_LBL.get(nm_src, nm_src)}" if nm_src else "",
++                 (("網卡廠商：" + vendor + "（做網路卡的廠商，不是設備品牌）") if nic_maker(vendor) else ("MAC 廠商：" + vendor)) if vendor and vendor != "隨機 MAC" else ("隨機 MAC（手機、筆電用 Wi-Fi 時常見）" if vendor else ""),
++                 "開放：" + "、".join(dict.fromkeys(svc[p] for p in ports if p in svc)) if ports else "",
++                 "這台電腦" if ip == me and name else "",
++                 "由網段探索建立，接法請自行確認",
++             ] if x),
+              "rack": "", "u": "", "uh": "", "x": 0, "y": 0, "ports": []}
+         d["monitor"] = False   # 網段探索找到的設備多半沒有 SNMP，預設不讓監控服務去輪詢
+         if wifi_guess and ip != gw: d["_wifi"] = True
+@@ -1023,16 +1344,17 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
+         for d in D:
+             if d.pop("_wifi", False) and d is not gwdev:
+                 d["wifi"] = {"ap": gwdev["id"], "band": "", "guess": True}; nwifi += 1
++    inferred_hub = False
+     if link_gateway and gwdev:
+         others = [d for d in D if d is not gwdev and not d.get("wifi")]
+-        for i, d in enumerate(others):
+-            p = {"id": nid("p"), "label": f"LAN{i + 1}", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}
+-            gwdev["ports"].append(p)
+-            project["cables"].append({"id": nid("c"), "a": p["id"], "b": d["ports"][0]["id"], "label": f"N-{i + 1:03d}", "type": "Cat6", "speed": "",
+-                                      "color": "#7D8794", "len": "", "dir": "none", "wps": []})
++        inferred_hub = _link_discovered_wired(project, gwdev, others)
+     if progress: progress(1, 1, "done")
+     for d in D: d.pop("_wifi", None)
+-    log(f"完成：{len(D)} 台設備" + (f"，{nwifi} 台看起來是 Wi‑Fi（隨機 MAC 或 Wi‑Fi 網卡）" if nwifi else "") + ("，其他先接到路由器（實際接法請確認；有路由器 SSH 時會自動修正）" if link_gateway and gwdev else ""))
++    link_msg = (
++        "，其餘有線設備已集中掛在「未管理交換器（推斷）」下（可用右鍵細拆多台交換器）" if inferred_hub
++        else ("，其他先接到路由器（實際接法請確認；有路由器 SSH 時會自動修正）" if link_gateway and gwdev else "")
++    )
++    log(f"完成：{len(D)} 台設備" + (f"，{nwifi} 台看起來是 Wi‑Fi（隨機 MAC 或 Wi‑Fi 網卡）" if nwifi else "") + link_msg)
+     return project
+ 
+ DEFAULTS = dict(community="public", version="2c", user=None, auth_proto="SHA", auth_key=None, priv_proto="AES", priv_key=None, context="",
+diff --git a/tools/netmap-snmp/selftest_ops.py b/tools/netmap-snmp/selftest_ops.py
+index 30d3102..ee35db1 100644
+--- a/tools/netmap-snmp/selftest_ops.py
++++ b/tools/netmap-snmp/selftest_ops.py
+@@ -71,3 +71,72 @@ st2._prune_backups(bk)
+ assert len([x for x in os.listdir(bk) if x.startswith("project-")]) == 3
+ print("assets dedup & backup pruning OK")
+ 
++# 測試新版 ARP OID、多協定名稱解析封包解碼、單埠與未管理交換器推斷、無網管探索拓樸
++import struct
++p_arp, p_if = ns.parse_arp_phys({
++    "12.1.4.192.168.10.25": b"\xaa\xbb\xcc\x11\x22\x33",
++    "12.1.4.224.0.0.22": b"\x01\x00\x5e\x00\x00\x16",     # multicast 應略過
++    "12.2.16." + ".".join(["0"] * 16): b"\xaa\xbb\xcc\x11\x22\x44",  # IPv6 應略過
++})
++assert p_arp == {"AA:BB:CC:11:22:33": "192.168.10.25"} and p_if == {"AA:BB:CC:11:22:33": "12"}, (p_arp, p_if)
++
++# NetBIOS NBSTAT 解碼（略過群組名稱 WORKGROUP，取出唯一工作站名稱 PC-FIN-01）
++nb_entries = (
++    b"WORKGROUP      " + b"\x00" + struct.pack("!H", 0x8400) +
++    b"PC-FIN-01      " + b"\x00" + struct.pack("!H", 0x0400)
++)
++nb_pkt = struct.pack("!HHHHHH", 0x1234, 0x8400, 0, 1, 0, 0) + b"\x20CK" + b"A" * 30 + b"\x00" + struct.pack("!HHIH", 0x0021, 0x0001, 0, 1 + len(nb_entries)) + bytes([2]) + nb_entries
++assert ns._parse_nbstat(nb_pkt) == "PC-FIN-01", ns._parse_nbstat(nb_pkt)
++
++# mDNS PTR 解碼（含壓縮指標與 .local 去除）
++ptr_target = b"\x0aMacBookPro\x05local\x00"
++qname = b"\x0225\x0210\x03168\x03192\x07in-addr\x04arpa\x00"
++mdns_pkt = struct.pack("!HHHHHH", 0, 0x8400, 1, 1, 0, 0) + qname + struct.pack("!HH", 12, 1) + b"\xc0\x0c" + struct.pack("!HHIH", 12, 1, 120, len(ptr_target)) + ptr_target
++assert ns._parse_mdns_ptr(mdns_pkt) == "MacBookPro", ns._parse_mdns_ptr(mdns_pkt)
++
++# TLS Subject CN（跳過前面的 CA Issuer CN）與 HTTP <title> 過濾
++fake_der = b"\x30\x20\x06\x03\x55\x04\x03\x13\x07Root CA\x30\x20\x06\x03\x55\x04\x03\x0c\x11NAS-HQ.corp.local"
++assert ns._extract_cert_cn(fake_der) == "NAS-HQ", ns._extract_cert_cn(fake_der)
++assert ns._parse_http_title(b"<html><head><title>HP LaserJet M479 - Login</title></head></html>") == "HP LaserJet M479"
++assert ns._parse_http_title(b"<html><head><title>Login</title></head></html>") == ""
++
++# build()：單埠終端補查名稱 + 未管理交換器後方保留 NetBIOS/mDNS/純 ARP 設備
++fake_sw = {
++    "host": "10.0.0.2", "sysDescr": "Cisco Catalyst 2960", "sysName": "SW-EDGE", "sysOid": "1.3.6.1.4.1.9.1.1", "sysLoc": "2F",
++    "model": "C2960", "serial": "", "caps": b"\x20", "ips": {"10.0.0.2": "1"},
++    "ifs": {
++        "1": {"name": "Gi0/1", "descr": "Gi0/1", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:44:01"},
++        "2": {"name": "Gi0/2", "descr": "Gi0/2", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:44:02"},
++    },
++    "lldp": [], "cdp": [], "bridge_if": {"1": "1", "2": "2"}, "pvid": {"1": 10, "2": 10}, "tagged": {}, "poe": {}, "lag": {}, "ifstack": [],
++    "fdb": {
++        "AA:AA:AA:00:00:01": "1",  # 單埠直連電腦
++        "BB:BB:BB:00:00:01": "2",  # 未管理交換器後方（NetBIOS 有名）
++        "BB:BB:BB:00:00:02": "2",  # 未管理交換器後方（僅有 ARP IP，無 DNS）
++        "BB:BB:BB:00:00:03": "2",  # 未管理交換器後方（無 IP → 進備註）
++    },
++    "arp": {"AA:AA:AA:00:00:01": "10.0.0.51", "BB:BB:BB:00:00:01": "10.0.0.61", "BB:BB:BB:00:00:02": "10.0.0.62"},
++    "arp_if": {},
++}
++fake_res = lambda ips: {"10.0.0.51": ("PC-SINGLE", "NetBIOS"), "10.0.0.61": ("MAC-BOOK", "mDNS")}
++pj_b = ns.build([fake_sw], resolver=fake_res)
++by_ip = {d["ip"]: d for d in pj_b["devices"] if d.get("ip")}
++assert by_ip["10.0.0.51"]["name"] == "PC-SINGLE" and "NetBIOS" in by_ip["10.0.0.51"]["note"], by_ip["10.0.0.51"]
++assert by_ip["10.0.0.61"]["name"] == "MAC-BOOK" and by_ip["10.0.0.61"].get("behind"), by_ip["10.0.0.61"]
++assert "10.0.0.62" in by_ip and by_ip["10.0.0.62"].get("behind"), by_ip["10.0.0.62"]  # 沒有反向 DNS 也不再被丟掉
++hub_u = next(d for d in pj_b["devices"] if d["type"] == "hub")
++assert "BB:BB:BB:00:00:03" in hub_u["note"]
++
++# discover() 無網管拓樸推斷：>4 台有線設備自動建立「未管理交換器（推斷）」
++pj_d = {"devices": [], "cables": []}
++gw_d = {"id": "gw1", "type": "router", "name": "GW", "ports": [{"id": "gw_wan", "label": "WAN"}]}
++pj_d["devices"].append(gw_d)
++wired = [{"id": f"e{i}", "type": "end", "name": f"PC-{i}", "ports": [{"id": f"ep{i}", "label": "LAN"}]} for i in range(7)]
++pj_d["devices"].extend(wired)
++assert ns._link_discovered_wired(pj_d, gw_d, wired) is True
++assert len(gw_d["ports"]) == 2  # WAN + LAN1（不再硬塞 7 個 LAN 埠）
++assert any(d["type"] == "hub" and "未管理交換器" in d["name"] for d in pj_d["devices"])
++assert len(pj_d["cables"]) == 8  # 1 條上行 + 7 條終端
++print("SNMP multi-protocol naming & unmanaged topology OK")
++
++
+-- 
+2.56.1
+
+
+From d0f896d086e60be01af94b52a32925ca3480c6e5 Mon Sep 17 00:00:00 2001
+From: Antigravity <noreply@github.com>
+Date: Wed, 2 Dec 2026 13:17:55 +0000
+Subject: [PATCH 3/4] Add Link Watch field unplug/replug port identification
+ mode for unmanaged switches
+
+---
+ index.html                         | 140 +++++++++++++++++++++++++++-
+ tests/smoke.js                     |   1 +
+ tools/netmap-snmp/netmap_server.py | 145 ++++++++++++++++++++++++++++-
+ tools/netmap-snmp/selftest_ops.py  |  25 +++++
+ 4 files changed, 308 insertions(+), 3 deletions(-)
+
+diff --git a/index.html b/index.html
+index 5c8ee9c..bca2b36 100644
+--- a/index.html
++++ b/index.html
+@@ -1375,6 +1375,30 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light
+ .rack .rcompact-list{display:flex;flex-direction:column;gap:6px;padding:10px;width:360px;max-width:100%;box-sizing:border-box}
+ .rack .rcompact-list .rdev{position:static;height:auto!important;min-height:36px;padding:6px 10px}
+ .rtools .rcomp{margin-left:auto}
++/* 10. 現場拔插認線模式（Link Watch） */
++.lw-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
++.lw-bar .field{flex:1 1 170px}
++.lw-stat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:10px;background:var(--soft);font-size:12.5px;margin-bottom:10px}
++.lw-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
++.lw-dot.on{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.22);animation:lwpulse 1.4s ease-in-out infinite}
++@keyframes lwpulse{0%,100%{opacity:1}50%{opacity:.4}}
++.lw-list{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto;padding-right:2px}
++.lw-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--panel);transition:border-color .15s,background .15s}
++.lw-row.replugged,.lw-row.appeared{border-color:#22c55e;background:color-mix(in srgb,#22c55e 11%,var(--panel));box-shadow:0 0 0 1px color-mix(in srgb,#22c55e 30%,transparent)}
++.lw-row.dropped{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 11%,var(--panel))}
++.lw-info{flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:2px}
++.lw-info b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
++.lw-info small{font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
++.lw-badge{flex:none;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--muted)}
++.lw-badge.replugged{background:rgba(34,197,94,.22);color:#22c55e}
++.lw-badge.appeared{background:var(--accent-soft);color:var(--accent)}
++.lw-badge.dropped{background:rgba(245,158,11,.22);color:#f59e0b}
++.lw-badge.up{background:rgba(34,197,94,.12);color:#4ade80}
++.lw-bind{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
++.lw-bind select,.lw-bind input{height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);font:inherit;font-size:12px;box-sizing:border-box}
++.lw-bind input{width:94px;font-family:var(--f-mono)}
++.lw-done{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
++.lw-done b{color:#22c55e}
+ </style>
+ </head>
+ <body>
+@@ -1503,6 +1527,7 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light
+             <button data-file="share">分享連結 / QR Code…</button>
+           </div>
+           <div class="msec"><span class="mtitle">現場工具</span>
++            <button data-file="linkwatch">拔插認線（傻瓜交換器對孔）…</button>
+             <button data-file="labels">線標列印（A4 / 標籤機）…</button>
+             <button data-file="qcard">列印現場快速卡（貼機櫃）…</button>
+             <button data-file="pend">待接線清單…</button>
+@@ -3422,7 +3447,7 @@ async function openScan(){
+     $$('scGo').hidden=true;$$('scStop').hidden=false;$$('scLog').hidden=false;$$('scPb').hidden=false;st.poll=setInterval(poll,1000);poll()};
+   $$('scStop').onclick=async()=>{$$('scStop').disabled=true;try{await api('/api/scan/stop',{body:{}})}catch(e){}};
+   $$('mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-close]'))stop()})}
+-function closeModal(){$('modalRoot').innerHTML='';if(ui.mrtg){ui.mrtg=null;setMgHash(null)}}
++function closeModal(){if(typeof stopLinkWatch==='function')stopLinkWatch();$('modalRoot').innerHTML='';if(ui.mrtg){ui.mrtg=null;setMgHash(null)}}
+ 
+ /* ---------- pointer interactions ---------- */
+ let lastDev={};
+@@ -3610,6 +3635,7 @@ $('popFile').addEventListener('click',e=>{const b=e.target.closest('[data-file]'
+   if(a==='qcard')openQuickCard();
+   if(a==='planexp')planExport();
+   if(a==='pend')openPendList();
++  if(a==='linkwatch')openLinkWatch();
+   if(a==='history')openHistory();if(a==='check')openDataCheck();if(a==='audit')openAudit();if(a==='dnscheck')openDnsCheck();if(a==='page')addPage();if(a==='labels')openLabels();if(a==='seen')openSeen();if(a==='events')openEvents();if(a==='settings')openSettings();
+   if(a==='jsonText')openJsonText()});
+ function openJsonText(){let old=null,bk=null;try{old=localStorage.getItem(OLDKEY);bk=BKC||localStorage.getItem(KEY+'-backup')}catch(e){}
+@@ -3645,6 +3671,7 @@ function openCmdPal(){const root=$('cmdRoot');if(!root)return;if(root.innerHTML)
+     add('視圖','排障中心','斷線問題、查線與維修單',()=>setView('triage'),'triage fault repair');
+     if(multiPage()){add('頁面','全部總覽','顯示所有樓層與機房',()=>{setView('map');setPage(ALLP)},'all overview');
+       S.pages.forEach(p=>add('頁面',p.name,`切換到 ${p.name}（${S.devices.filter(d=>pageOf(d)===p.id).length} 台設備）`,()=>{setView('map');setPage(p.id)},'page floor'))}
++    add('動作','拔插認線（傻瓜交換器對孔）','現場拔線 3 秒再插回，自動辨識對應設備並綁定孔位',()=>openLinkWatch(),'linkwatch blink hub unmanaged');
+     add('動作','開始故障查線','點選設備逐段查線到網路入口',()=>{setView('map');ui.fpick=true;ui.fopen=true;ui.sim=null;ui.fault=null;renderAll();toast('查線模式：點選有問題的設備')},'fault trace');
+     add('動作','資料檢查','重複 IP／MAC／線號、VLAN、PoE 健檢',()=>openDataCheck(),'check audit');
+     add('動作','匯入配線表／弱電清冊','從 CSV 或 Excel 貼上匯入',()=>openWireImport(),'import csv excel');
+@@ -4778,13 +4805,120 @@ function pendDevs(){I=idx();return S.devices.filter(d=>(d.behind||d.pending)&&!d
+ function openPendList(){const L=pendDevs();const G=new Map();L.forEach(d=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);const k=h?h.id:'';if(!G.has(k))G.set(k,{h,ds:[]});G.get(k).ds.push(d)});const ed=canEdit()&&!ui.ro;
+   modal(`<h2>待接線的設備 <small class="hint">${L.length} 台</small></h2><p class="hint">這些設備知道在網路上，但不知道接在哪一個孔（通常在不受管交換器後面，或是從 IP／MAC 表匯入的）。到現場確認後按「接線…」選它接的埠；接好就會從清單消失。</p>
+   ${L.length?`<div class="evlist">${[...G.values()].sort((a,b)=>b.ds.length-a.ds.length).map(g=>`<details class="dgrp" open><summary class="dcat">${g.h?`${esc(g.h.name)} 後面`:'位置不明'} · ${g.ds.length}${g.h?`<button class="btn sm" data-pseeh="${g.h.id}">看這台交換器</button>`:''}</summary>${g.ds.map(d=>`<div class="evrow prow" data-pdev="${d.id}"><span><b>${esc(d.name)}</b> <small class="hint">${esc([d.ip,d.mac,d.loc].filter(Boolean).join(' · '))}</small></span>${ed?'<button class="btn sm primary" data-plink>接線…</button>':''}<button class="btn sm" data-psee>在圖上看</button></div>`).join('')}</details>`).join('')}</div>`:'<p class="hint" style="padding:10px 0"><b class="c-ok">沒有待接線的設備。</b></p>'}
+-  <div class="actions"><button class="btn" id="pPrint"${L.length?'':' disabled'}>列印清單（帶去現場）</button><button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true);
++  <div class="actions"><button class="btn" id="pPrint"${L.length?'':' disabled'}>列印清單（帶去現場）</button>${ed?'<button class="btn primary" id="pLw">⚡ 拔插認線…</button>':''}<button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true);
+   const go=(id,sel)=>{const d=S.devices.find(x=>x.id===id);if(!d)return null;closeModal();setView('map');if(!onPage(d))setPage(pageOf(d),{dev:d.id});else{ui.sel=sel||{dev:d.id};renderAll();fitTo(devBox(new Set([d.id])),Math.max(ui.zoom,.9))}return d};
+   $('mod').addEventListener('click',e=>{const h=e.target.closest('[data-pseeh]');if(h){e.preventDefault();go(h.dataset.pseeh);return}const r=e.target.closest('[data-pdev]');if(!r)return;
+     if(e.target.closest('[data-plink]')){const d=go(r.dataset.pdev);if(d)setTimeout(()=>openLinkPick(d),80);return}if(e.target.closest('[data-psee]'))go(r.dataset.pdev)});
++  if($('pLw'))$('pLw').onclick=()=>{const firstHub=L.find(d=>d.behind);openLinkWatch(firstHub?firstHub.behind:null)};
+   $('pPrint').onclick=()=>{const rows=[...G.values()].map(g=>`<h3>${g.h?esc(g.h.name)+' 後面':'位置不明'}（${g.ds.length}）</h3><table><tr><th>設備</th><th>IP</th><th>MAC</th><th>位置</th><th>接在哪個孔</th></tr>${g.ds.map(d=>`<tr><td>${esc(d.name)}</td><td>${esc(d.ip||'')}</td><td>${esc(d.mac||'')}</td><td>${esc(d.loc||'')}</td><td></td></tr>`).join('')}</table>`).join('');
+     const html=`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>待接線清單</title><style>@page{size:A4;margin:12mm}body{font-family:system-ui,"Microsoft JhengHei",sans-serif;font-size:10.5pt}h1{font-size:16pt}h3{margin:14px 0 4px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:4px 6px;text-align:left}td:last-child{width:28%}</style></head><body><h1>待接線清單 · ${esc(projLabel())} · ${new Date().toLocaleDateString('zh-TW')}</h1>${rows}</body></html>`;
+     const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)}else download(`待接線清單-${stamp()}.html`,'text/html',html)}}
++
++/* ---------- 現場拔插認線模式（Link Watch：傻瓜交換器現場對孔） ---------- */
++let lwState=null;
++function stopLinkWatch(silent){
++  if(!lwState)return;
++  if(lwState.timer){clearInterval(lwState.timer);lwState.timer=null}
++  if(lwState.simT){clearTimeout(lwState.simT);lwState.simT=null}
++  const wasRun=lwState.running&&SRV;
++  lwState.running=false;lwState=null;
++  if(wasRun&&!silent){api('/api/linkwatch/stop',{body:{}}).catch(()=>{})}
++}
++function openLinkWatch(preSwId){
++  stopLinkWatch();
++  I=idx();
++  const switches=S.devices.filter(d=>['hub','sw','router','fw'].includes(d.type));
++  if(!switches.length){toast('圖上還沒有交換器或路由器，請先加入一台交換器');return}
++  const defSw=(preSwId&&switches.find(d=>d.id===preSwId))||switches.find(d=>d.type==='hub')||switches.find(d=>d.type==='sw')||switches[0];
++  const ipRe=/^\d{1,3}(?:\.\d{1,3}){3}$/;
++  const cleanIp=d=>String(d.ip||'').split('/')[0].trim();
++  const candsFor=(swId,scope)=>{I=idx();
++    const all=S.devices.filter(d=>d.id!==swId&&ipRe.test(cleanIp(d))&&!d.off);
++    if(scope==='all')return all.slice(0,100);
++    const smart=all.filter(d=>d.behind===swId||d.pending||!d.ports.some(p=>I.cab[p.id]));
++    return(smart.length?smart:all).slice(0,100)};
++  const initItems=candsFor(defSw.id,'smart').map(d=>({id:d.id,name:d.name,ip:cleanIp(d),state:'up',rtt:null,down_secs:0}));
++  lwState={swId:defSw.id,scope:'smart',running:false,tick:0,timer:null,simT:null,items:initItems,bound:[],err:''};
++  const ed=canEdit()&&!ui.ro;
++  modal(`<h2>⚡ 拔插認線（傻瓜交換器對孔）</h2>
++    <p class="hint">站在交換器前把某條線<b>拔掉 3 秒再插回</b>，系統會立刻標出剛斷線又恢復的設備；確認孔位後按「綁定」就自動畫好線並支援 Ctrl+Z 復原。</p>
++    ${SRV?'':'<p class="hint" style="color:var(--warn)">目前為純網頁版（未連接本地 <code>netmap.exe</code> 監控服務），無法直接從瀏覽器發 Ping。你可以先點「模擬一次拔插」體驗現場對孔流程，或在安裝 <code>netmap.exe</code> 後使用即時偵測。</p>'}
++    <div class="lw-bar">
++      <div class="field"><label class="label" for="lwSw">目標交換器</label><select id="lwSw">${switches.map(d=>`<option value="${esc(d.id)}"${d.id===defSw.id?' selected':''}>${esc(d.name)}（${esc(typeName(d))}）</option>`).join('')}</select></div>
++      <div class="field"><label class="label" for="lwScope">監看對象</label><select id="lwScope"><option value="smart">待接線／未接線設備（優先）</option><option value="all">全部有 IP 的設備</option></select></div>
++      <button class="btn primary" id="lwGo"${ed?'':' disabled'}>${SRV?'開始偵測':'模擬一次拔插'}</button>
++    </div>
++    <div class="lw-stat" id="lwStat"></div>
++    <div class="lw-list" id="lwList"></div>
++    <div class="lw-done" id="lwDone" hidden></div>
++    <div class="actions"><button class="btn" id="lwStop" hidden>停止偵測</button><button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true);
++  const freePorts=sw=>{I=idx();return(TYPES[sw.type].pass?sw.ports.filter(p=>p.side===0):sw.ports).filter(p=>!I.cab[p.id])};
++  const draw=()=>{const st=lwState;if(!st||!$('lwList'))return;
++    const sw=S.devices.find(d=>d.id===st.swId)||switches[0];
++    const fps=sw?freePorts(sw):[];
++    const actCnt=st.items.filter(x=>x.state==='replugged'||x.state==='appeared'||x.state==='dropped').length;
++    $('lwStat').innerHTML=`<span class="lw-dot${st.running?' on':''}"></span><span>${st.err?`<b style="color:var(--bad)">${esc(st.err)}</b>`:st.running?`偵測中（第 ${st.tick} 輪 · 每 2 秒 Ping ${st.items.length} 台）${actCnt?` · <b>偵測到 ${actCnt} 台異動！</b>`:' · 請拔掉目標線 3 秒再插回'}`:`待命中：將監看 ${st.items.length} 台設備 · 目標「${esc(sw?sw.name:'')}」剩餘 ${fps.length} 個空埠`}</span>`;
++    if($('lwStop'))$('lwStop').hidden=!st.running;
++    if($('lwGo')){if(SRV)$('lwGo').textContent=st.running?'重新偵測':'開始偵測';else $('lwGo').textContent='模擬一次拔插'}
++    const bTxt={replugged:x=>`⚡ 剛拔插完成（斷 ${x.down_secs||3}s）`,appeared:()=>'⚡ 剛插上線',dropped:x=>`🔌 已拔線（${x.down_secs||1}s）`,up:x=>x.rtt!=null?`在線 ${x.rtt}ms`:'在線',down:()=>'目前離線',init:()=>'初始化…'};
++    const portOpts=fps.length?fps.map(p=>`<option value="${esc(p.id)}">埠 ${esc(p.label)}</option>`).join(''):'<option value="">無空埠</option>';
++    $('lwList').innerHTML=st.items.length?st.items.map(it=>{
++      const hot=it.state==='replugged'||it.state==='appeared'||it.state==='dropped';
++      const stL=(bTxt[it.state]||bTxt.up)(it);
++      return`<div class="lw-row ${it.state}" data-lwdev="${esc(it.id)}">
++        <div class="lw-info"><b>${esc(it.name)}</b><small>${esc(it.ip)}</small></div>
++        <span class="lw-badge ${it.state}">${esc(stL)}</span>
++        ${ed&&(hot||!st.running)?`<div class="lw-bind"><select data-lwp aria-label="接到哪個埠"${fps.length?'':' disabled'}>${portOpts}</select><input data-lwl placeholder="線號(選填)" aria-label="線號"><button type="button" class="btn sm${hot?' primary':''}" data-lwbind="${esc(it.id)}"${fps.length?'':' disabled'}>確認綁定</button></div>`:''}
++      </div>`}).join(''):'<p class="hint" style="padding:12px 2px">目前沒有可監看的有 IP 設備（或已全部完成綁定）。</p>';
++    const done=$('lwDone');
++    if(st.bound.length){done.hidden=false;done.innerHTML=`<b>已完成綁定（${st.bound.length}）：</b>`+st.bound.map(b=>`${esc(b.dev)} → ${esc(b.sw)} 埠 ${esc(b.port)}${b.label?'（'+esc(b.label)+'）':''}`).join('、')}
++    else done.hidden=true};
++  const refreshLocal=()=>{const st=lwState;if(!st)return;st.items=candsFor(st.swId,st.scope).map(d=>({id:d.id,name:d.name,ip:cleanIp(d),state:'up',rtt:null,down_secs:0}));st.err='';draw()};
++  const poll=async()=>{const st=lwState;if(!st||!st.running||!SRV)return;
++    try{const j=await api('/api/linkwatch');if(!lwState||!lwState.running)return;
++      lwState.running=!!j.running;lwState.tick=j.tick||0;lwState.items=j.items||[];lwState.err='';draw();
++      if(!lwState.running&&lwState.timer){clearInterval(lwState.timer);lwState.timer=null}
++    }catch(e){if(lwState){lwState.err='無法讀取偵測狀態：'+e.message;draw()}}};
++  const startWatch=async()=>{const st=lwState;if(!st)return;
++    const cands=candsFor(st.swId,st.scope).map(d=>({id:d.id,name:d.name,ip:cleanIp(d)}));
++    if(!cands.length){st.err='沒有可偵測的有 IPv4 設備';draw();return}
++    if(!SRV){
++      const pick=st.items.find(x=>x.state==='up')||st.items[0];if(!pick)return;
++      st.running=true;st.tick++;st.err='';pick.state='dropped';pick.down_secs=1.5;
++      st.items=[pick,...st.items.filter(x=>x!==pick)];draw();
++      if(st.simT)clearTimeout(st.simT);
++      st.simT=setTimeout(()=>{if(!lwState)return;pick.state='replugged';pick.down_secs=3.2;lwState.tick++;lwState.running=false;draw()},700);
++      return}
++    try{const j=await api('/api/linkwatch/start',{body:{targets:cands}});
++      if(!lwState)return;
++      lwState.running=!!j.running;lwState.tick=j.tick||0;lwState.items=j.items||[];lwState.err='';
++      if(lwState.timer)clearInterval(lwState.timer);
++      lwState.timer=setInterval(poll,1500);draw();
++    }catch(e){if(lwState){lwState.err=e.message||'啟動偵測失敗';draw()}}};
++  const bindDev=(devId,portId,lbl)=>{if(!canEdit()||!lwState)return;
++    I=idx();const sw=S.devices.find(d=>d.id===lwState.swId),dev=S.devices.find(d=>d.id===devId);
++    if(!sw||!dev){toast('找不到設備');return}
++    const sp=sw.ports.find(p=>p.id===portId&&!I.cab[p.id])||freePorts(sw)[0];
++    if(!sp){toast(`${sw.name} 已經沒有空埠了`);return}
++    snap();
++    let dp=dev.ports.find(p=>!I.cab[p.id]);
++    if(!dp){dp=dev.ports[0];if(dp&&I.cab[dp.id])S.cables=S.cables.filter(c=>c.id!==I.cab[dp.id].id)}
++    if(!dp){dp={id:uid('p'),label:'LAN',kind:'rj45',poe:false,mode:'access',vlan:'',tagged:'',lag:'',note:''};dev.ports.push(dp)}
++    delete dev.behind;delete dev.pending;
++    S.cables.push({id:uid('c'),a:sp.id,b:dp.id,label:(lbl||'').trim(),color:ui.lastColor||'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]});
++    save();I=idx();renderAll();
++    lwState.items=lwState.items.filter(x=>x.id!==devId);
++    lwState.bound.push({dev:dev.name,sw:sw.name,port:sp.label,label:(lbl||'').trim()});
++    if(SRV)api('/api/linkwatch/ack',{body:{id:devId}}).catch(()=>{});
++    toast(`已綁定：${dev.name} → ${sw.name} 埠 ${sp.label}`,true);
++    draw()};
++  $('lwSw').onchange=e=>{if(!lwState)return;lwState.swId=e.target.value;if(!lwState.running)refreshLocal();else draw()};
++  $('lwScope').onchange=e=>{if(!lwState)return;lwState.scope=e.target.value;if(!lwState.running)refreshLocal();else startWatch()};
++  $('lwGo').onclick=startWatch;
++  $('lwStop').onclick=()=>{if(!lwState)return;if(lwState.timer){clearInterval(lwState.timer);lwState.timer=null}lwState.running=false;if(SRV)api('/api/linkwatch/stop',{body:{}}).catch(()=>{});draw()};
++  $('lwList').onclick=e=>{const b=e.target.closest('[data-lwbind]');if(!b)return;const row=b.closest('.lw-row');const pid=row.querySelector('[data-lwp]')?.value||'';const lbl=row.querySelector('[data-lwl]')?.value||'';bindDev(b.dataset.lwbind,pid,lbl)};
++  draw();
++}
+ function triParent(d,adj){if(d.wifi&&d.wifi.ap)return S.devices.find(x=>x.id===d.wifi.ap)||null;try{for(const x of upstream(d,adj)){if(x.k!=='port')continue;const o=I.owner[x.p];if(o&&o.id!==d.id&&!TYPES[o.type].pass)return o}}catch(e){}return null}
+ /* 沒回應的設備：網路設備單獨列；終端依上游交換器分組（一整組都斷，多半是上游的問題），每組可以一次「都不要 Ping」 */
+ function triDownHTML(down,ed){if(!down.length)return'<div class="tri-empty">目前沒有</div>';const adj=runGraph();const net=[],grp=new Map();
+@@ -5034,6 +5168,7 @@ function openDevMenu(e,d){if(ui.ro||ui.view!=='map')return;const m=$('devmenu'),
+    <button role="menuitem" data-dm="near" ${nb.size<2?'disabled':''}>只選取直接連到這台的設備<small>${nb.size} 台</small></button><hr>
+    <div class="dmzoom" role="group" aria-label="設備大小"><span>大小</span><button role="menuitem" data-dm="z1" title="還原成預設大小（100%）" ${(+d.scale||1)===1?'disabled':''}>還原</button><i></i><button role="menuitem" data-dm="zout" title="縮小 10%">－</button><b class="zv">${Math.round((+d.scale||1)*100)}%</b><button role="menuitem" data-dm="zin" title="放大 10%">＋</button></div>
+    <button role="menuitem" data-dm="link" title="不用拖曳：選另一台設備，再選兩邊的埠，就接上一條線">連線到其他設備…</button>
++   ${['hub','sw','router','fw'].includes(d.type)?'<button role="menuitem" data-dm="linkwatch" title="站在這台交換器前拔線 3 秒再插回，自動辨識對應設備並綁定孔位">⚡ 拔插認線（現場對孔）…</button>':''}
+    <button role="menuitem" data-dm="edit">開啟設備屬性</button>
+    ${multiPage()&&pageOf(d)!==pageList()[0].id?`<button role="menuitem" data-dm="home" title="把這台從「${esc(pageName(pageOf(d)))}」移回「${esc(pageList()[0].name)}」，樓層框線就會取消">移回「${esc(pageList()[0].name)}」（取消樓層）</button>`:''}
+    <button role="menuitem" data-dm="dup">複製這台</button>
+@@ -5048,6 +5183,7 @@ $('devmenu').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');
+   else if(a==='near'){I=idx();const ids=new Set([d.id]);S.cables.forEach(c=>{const x=I.owner[c.a],y=I.owner[c.b];if(x===d&&y&&onPage(y))ids.add(y.id);if(y===d&&x&&onPage(x))ids.add(x.id)});selectGroup(ids,d.id,`已選取「${d.name}」和直接連到它的 ${ids.size-1} 台設備`)}
+   else if(a==='edit'){ui.sel={dev:d.id};ui.grp.clear();renderAll()}
+   else if(a==='link')openLinkPick(d,$('devmenu').dataset.port);
++  else if(a==='linkwatch')openLinkWatch(d.id);
+   else if(a==='dup')dupDev(d);
+   else if(a==='del')delDev(d.id)});
+ document.addEventListener('pointerdown',e=>{const m=$('devmenu');if(m&&!m.hidden&&!m.contains(e.target))m.hidden=true},true);
+diff --git a/tests/smoke.js b/tests/smoke.js
+index 0636819..682bda0 100644
+--- a/tests/smoke.js
++++ b/tests/smoke.js
+@@ -38,6 +38,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
+   ok(await p.evaluate(()=>{const fake='data:image/jpeg;base64,'+'A'.repeat(25000);const keep=S.plans;S.plans=[{id:'pl_bg',name:'1F',w:800,h:600,bg:fake}];const full=JSON.stringify(S).length;snap();const sl=undoS[undoS.length-1].length;S.plans[0].name='2F';undo();const ok=sl<full-15000&&S.plans[0].bg===fake&&S.plans[0].name==='1F';S.plans=keep;return ok}),'底圖 Undo 去重與無損復原');
+   ok(await p.evaluate(()=>{openCmdPal();const open=!!document.querySelector('#cmdRoot .cmdbox');closeCmdPal();return open&&!$('cmdRoot').innerHTML}),'Ctrl+K 快速指令面板');
+   ok(await p.evaluate(()=>document.querySelectorAll('#popFile .msec').length===4),'檔案選單四分組');
++  ok(await p.evaluate(()=>{openLinkWatch();const ok1=!!$('lwSw')&&!!$('lwList');closeModal();return ok1&&!lwState}),'拔插認線視窗開啟與關閉清理');
+   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
+   console.log('手機');
+   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
+diff --git a/tools/netmap-snmp/netmap_server.py b/tools/netmap-snmp/netmap_server.py
+index 7ec9b5c..de4742d 100644
+--- a/tools/netmap-snmp/netmap_server.py
++++ b/tools/netmap-snmp/netmap_server.py
+@@ -1965,6 +1965,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
+             return s._send(200, r if r is not None else {"conns": [], "nopsutil": True})
+         if u.path == "/api/mrtg/summary":
+             return s._send(200, {"ports": st.mrtg_summary()})
++        if u.path == "/api/linkwatch":
++            if not sv: return s._send(500, {"error": "no service"})
++            return s._send(200, sv.linkwatch.status())
+         s._send(404, {"error": "not found"})
+ 
+     def _mutating(s):
+@@ -2072,6 +2075,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
+         if path == "/api/ping/now":
+             if sv: sv.pinger.wake.set()
+             return s._send(200, {"ok": True})
++        if path.startswith("/api/linkwatch/"):
++            if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
++            if not sv: return s._send(500, {"error": "no service"})
++            act = path[len("/api/linkwatch/"):]
++            if act == "start":
++                ok, err = sv.linkwatch.start(body.get("targets") or [])
++                return s._send(200 if ok else 400, sv.linkwatch.status() if ok else {"error": err})
++            if act == "stop":
++                sv.linkwatch.stop()
++                return s._send(200, {"ok": True})
++            if act == "ack":
++                sv.linkwatch.ack(str(body.get("id") or ""))
++                return s._send(200, sv.linkwatch.status())
++            return s._send(404, {"error": "not found"})
+         s._send(404, {"error": "not found"})
+ 
+     def do_PUT(s):
+@@ -2113,6 +2130,130 @@ def _guard(fn):
+     return w
+ for _m in ("do_GET", "do_POST", "do_PUT"): setattr(Handler, _m, _guard(getattr(Handler, _m)))
+ 
++class LinkWatch:
++    """現場拔插認線模式：每 2 秒對目標清單做平行快速 Ping，偵測「剛拔線（dropped）→ 剛插回（replugged）」或「剛插上線（appeared）」。"""
++    INTERVAL = 2.0
++    IDLE_SECS = 600   # 10 分鐘無前端查詢即自動停止，避免背景白耗資源
++
++    def __init__(s, ping_fn=None):
++        s.ping_fn = ping_fn or (lambda ip: na.ping(ip, 0.8))
++        s.lock = threading.Lock()
++        s.running = False
++        s.started = 0
++        s.last_poll = 0
++        s.tick = 0
++        s.items = {}      # id → {id, name, ip, state, rtt, dropped_at, replugged_at, down_secs}
++        s.order = []
++        s.stop_ev = threading.Event()
++        s.thread = None
++
++    def start(s, targets):
++        clean = []
++        seen = set()
++        for t in (targets or [])[:100]:
++            if not isinstance(t, dict): continue
++            did = str(t.get("id") or "").strip()[:64]
++            ip = str(t.get("ip") or "").split("/")[0].strip()
++            if not did or did in seen or not re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", ip): continue
++            try:
++                if any(int(x) > 255 for x in ip.split(".")): continue
++            except ValueError: continue
++            seen.add(did)
++            clean.append({"id": did, "name": str(t.get("name") or ip)[:60], "ip": ip})
++        if not clean:
++            return False, "沒有可偵測的有效 IPv4 設備（請確認目標設備已填 IP）"
++        s.stop()
++        now = time.time()
++        with s.lock:
++            s.items = {c["id"]: {**c, "state": "init", "rtt": None, "dropped_at": 0, "replugged_at": 0, "down_secs": 0} for c in clean}
++            s.order = [c["id"] for c in clean]
++            s.started = now; s.last_poll = now; s.tick = 0; s.running = True
++            s.stop_ev.clear()
++        s.thread = threading.Thread(target=s._loop, daemon=True, name="linkwatch")
++        s.thread.start()
++        return True, ""
++
++    def stop(s):
++        s.stop_ev.set()
++        th = s.thread
++        if th and th.is_alive() and th is not threading.current_thread():
++            th.join(timeout=3.0)
++        with s.lock:
++            s.running = False
++            s.thread = None
++
++    def ack(s, did):
++        """現場已確認並綁定到孔位：移出本輪偵測清單，避免重複跳出。"""
++        with s.lock:
++            s.items.pop(did, None)
++            s.order = [x for x in s.order if x != did]
++
++    def probe_once(s):
++        with s.lock:
++            if not s.running: return
++            snap = [(it["id"], it["ip"]) for it in s.items.values()]
++        if not snap: return
++        res = {}
++        with ThreadPoolExecutor(max_workers=min(32, max(1, len(snap)))) as ex:
++            futs = {ex.submit(s.ping_fn, ip): did for did, ip in snap}
++            for f in futs:
++                try: res[futs[f]] = f.result()
++                except Exception: res[futs[f]] = None
++        now = time.time()
++        with s.lock:
++            if not s.running: return
++            s.tick += 1
++            for did, rtt in res.items():
++                it = s.items.get(did)
++                if not it: continue
++                alive = rtt is not None
++                it["rtt"] = round(rtt * 1000, 1) if alive else None
++                st = it["state"]
++                if st == "init":
++                    it["state"] = "up" if alive else "down"
++                elif st in ("up", "replugged", "appeared"):
++                    if not alive:
++                        it["state"] = "dropped"; it["dropped_at"] = now; it["down_secs"] = 0
++                elif st == "dropped":
++                    if alive:
++                        it["state"] = "replugged"; it["replugged_at"] = now
++                        it["down_secs"] = round(max(0.5, now - (it["dropped_at"] or now)), 1)
++                    else:
++                        it["down_secs"] = round(max(0.0, now - (it["dropped_at"] or now)), 1)
++                elif st == "down":
++                    if alive:
++                        it["state"] = "appeared"; it["replugged_at"] = now; it["down_secs"] = 0
++
++    def _loop(s):
++        while not s.stop_ev.is_set():
++            t0 = time.time()
++            with s.lock:
++                idle = time.time() - s.last_poll > s.IDLE_SECS or not s.items
++            if idle:
++                with s.lock: s.running = False
++                return
++            try: s.probe_once()
++            except Exception as e: _log_err("linkwatch", e)
++            wait = max(0.2, s.INTERVAL - (time.time() - t0))
++            s.stop_ev.wait(wait)
++
++    def status(s):
++        now = time.time()
++        prio = {"replugged": 0, "appeared": 1, "dropped": 2, "up": 3, "down": 4, "init": 5}
++        with s.lock:
++            s.last_poll = now
++            rows = []
++            for did in s.order:
++                it = s.items.get(did)
++                if not it: continue
++                row = dict(it)
++                if row["state"] == "dropped" and row["dropped_at"]:
++                    row["down_secs"] = round(max(0.0, now - row["dropped_at"]), 1)
++                rows.append(row)
++            rows.sort(key=lambda r: (prio.get(r["state"], 9), -(r["replugged_at"] or r["dropped_at"] or 0)))
++            return {"running": s.running, "started": s.started, "tick": s.tick, "items": rows}
++
++
+ class Service:
+     """監控服務：HTTP + 輪詢 + 心跳 + 告警。GUI 與命令列共用。"""
+     def __init__(s, store=None, log=print):
+@@ -2121,12 +2262,14 @@ class Service:
+         s.auth = Auth()
+         s.notifier = na.Notifier(lambda: s.store.settings.get("alerts"), s.resolve_channel, log)
+         s.pinger = na.Pinger(lambda: [d for d in s.store.project.get("devices", []) if not d.get("demo")], lambda: s.store.settings, s.emit, log, alive=s.alive_hint, resolve=s.resolve_target)
++        s.linkwatch = LinkWatch()
+         s._macip = (0, {}); s._dnsc = {}
+ 
+     # ---------- 事件與告警 ----------
+     def switch_project(s, pid):
+         ok = s.store.project_switch(pid)
+         if ok:
++            s.linkwatch.stop()
+             s.poller.reset(); s.pinger.reset(); s._macip = (0, {}); s._dnsc = {}
+             try: s.poller.poke()
+             except Exception: pass
+@@ -2424,7 +2567,7 @@ class Service:
+         return msg, ""
+ 
+     def stop(s):
+-        s.poller.stop(); s.pinger.stop(); s.stop_flow()
++        s.linkwatch.stop(); s.poller.stop(); s.pinger.stop(); s.stop_flow()
+         if s.httpd:
+             s.httpd.shutdown(); s.httpd.server_close(); s.httpd = None
+         s.log("服務已停止")
+diff --git a/tools/netmap-snmp/selftest_ops.py b/tools/netmap-snmp/selftest_ops.py
+index ee35db1..7f13812 100644
+--- a/tools/netmap-snmp/selftest_ops.py
++++ b/tools/netmap-snmp/selftest_ops.py
+@@ -139,4 +139,29 @@ assert any(d["type"] == "hub" and "未管理交換器" in d["name"] for d in pj_
+ assert len(pj_d["cables"]) == 8  # 1 條上行 + 7 條終端
+ print("SNMP multi-protocol naming & unmanaged topology OK")
+ 
++# 測試現場拔插認線（LinkWatch）狀態機：up → dropped → replugged、down → appeared、ack、stop
++sim_alive = {"10.0.0.11": 0.002, "10.0.0.12": None}
++lw = S.LinkWatch(ping_fn=lambda ip: sim_alive.get(ip))
++ok_lw, _ = lw.start([{"id": "d11", "name": "PC-11", "ip": "10.0.0.11"}, {"id": "d12", "name": "PC-12", "ip": "10.0.0.12"}, {"id": "bad", "name": "X", "ip": "999.1.1.1"}])
++assert ok_lw
++lw.stop_ev.set()  # 手動步進 probe_once，確保測試精準無時間競爭
++with lw.lock: lw.running = True
++lw.probe_once()
++st_m = {x["id"]: x["state"] for x in lw.status()["items"]}
++assert st_m == {"d11": "up", "d12": "down"}, st_m
++sim_alive["10.0.0.11"] = None   # 模擬拔線
++sim_alive["10.0.0.12"] = 0.003  # 模擬插上線
++lw.probe_once()
++st_m = {x["id"]: x["state"] for x in lw.status()["items"]}
++assert st_m == {"d11": "dropped", "d12": "appeared"}, st_m
++sim_alive["10.0.0.11"] = 0.002  # 模擬插回
++lw.probe_once()
++rows = lw.status()["items"]
++assert rows[0]["id"] == "d11" and rows[0]["state"] == "replugged", rows
++lw.ack("d11")
++assert [x["id"] for x in lw.status()["items"]] == ["d12"]
++lw.stop()
++print("LinkWatch state machine OK")
++
++
+ 
+-- 
+2.56.1
+
+
+From 24707b7369f4c28c034b59fc004565a29b669699 Mon Sep 17 00:00:00 2001
+From: Antigravity <noreply@github.com>
+Date: Wed, 2 Dec 2026 13:24:23 +0000
+Subject: [PATCH 4/4] =?UTF-8?q?3.41.0=EF=BC=9A=E6=8B=94=E6=8F=92=E8=AA=8D?=
+ =?UTF-8?q?=E7=B7=9A=E6=A8=A1=E5=BC=8F=E3=80=81Ctrl+K=20=E6=8C=87=E4=BB=A4?=
+ =?UTF-8?q?=E9=9D=A2=E6=9D=BF=E3=80=81SNMP=20=E5=A4=9A=E5=8D=94=E5=AE=9A?=
+ =?UTF-8?q?=E5=90=8D=E7=A8=B1=E8=BE=A8=E8=AD=98=E8=88=87=E4=BB=8B=E9=9D=A2?=
+ =?UTF-8?q?=E5=8D=87=E7=B4=9A?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ index.html   | 3 ++-
+ version.json | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/index.html b/index.html
+index bca2b36..aa96a73 100644
+--- a/index.html
++++ b/index.html
+@@ -1833,8 +1833,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
+ /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
+ const MANUAL_URL=PUBLIC_URL+'manual.html';
+ /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
+-const APP_VERSION='3.40.1',MIN_EXE='1.18.0';let EXE_VERSION='1.20.23';
++const APP_VERSION='3.41.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.23';
+ const CHANGELOG=[
++ {v:'3.41.0',exe:'1.20.23',d:'2026-12-02',t:'拔插認線模式、Ctrl+K 指令面板、SNMP 多協定名稱辨識與介面升級',i:['新增「現場拔插認線模式（Link Watch）」：站在傻瓜交換器前拔線 3 秒再插回，自動辨識剛斷線又恢復的設備並一鍵綁定孔位（檔案 ▸ 現場工具、Ctrl+K、待接線清單、交換器右鍵皆可開啟）。','SNMP 與網段探索改為多協定名稱解析（DNS 正反驗證 → NetBIOS → mDNS → TLS 憑證／HTTP 標題），補齊新版 ARP MIB（ipNetToPhysical）並修復單埠終端漏查名稱；無網管網段探索超過 4 台有線設備會自動建立「未管理交換器（推斷）」。','新增 Ctrl+K 快速指令面板、檔案選單改為 4 分組雙欄、左側設備欄加上簡短標籤、線路表支援表頭排序與 VLAN 篩選、機櫃視圖新增「隱藏空 U 位」精簡模式與埠位使用率。','修正右側屬性面板輸入框溢位與多樓層底部工具列／手機版重疊；平面圖底圖加入 Undo 與歷史版本去重、備份自動清理與原子寫檔安全補強。']},
+  {v:'3.40.1',exe:'1.20.23',d:'2026-11-24',t:'在線中間插入傻瓜交換器',i:['線上按右鍵新增「在中間插入傻瓜交換器」：掃描看不到沒有 IP 的不受管交換器，交換器後面只有一台電腦開機時，會被畫成電腦直接接在上層埠。現場確認中間有交換器時，一步改成「上層埠 →（原本的線號）→ 傻瓜交換器 → 電腦」，不用把電腦改成交換器（那樣會掛著電腦的 IP、MAC，圖面比對會一直不符）。']},
+  {v:'3.40.0',exe:'1.20.23',d:'2026-11-23',t:'匯入配線表／弱電清冊、對外交付去識別化、大專案改存 IndexedDB',i:['檔案選單新增「匯入配線表／弱電清冊」：從 Excel 複製貼上或選 CSV，自動辨認樓層、配線架、埠、線號、座位、網路／電話、使用人，建出配線架、預留線號、平面圖座位和孔；本工具匯出的配線表 CSV 也能原樣讀回。匯入前先預覽，可以整批復原。','分享連結、匯出拓樸圖、匯出平面圖、列印現場快速卡多了「對外交付：遮掉 IP／MAC／備註／使用人」，交給弱電商或原廠查修時用；維修單、查線紀錄、SNMP 帳密一律不帶出去。','網頁版：專案大（平面圖底圖多）時自動改存瀏覽器的 IndexedDB，歷史版本也搬到 IndexedDB，不再受 localStorage 5～10MB 上限影響；舊資料自動搬家。','「縮小時收合終端」沒自己設定過時，同一頁 80 台以上預設開啟。','使用手冊：資料夾位置分安裝版（C:\\ProgramData\\netmap）和免安裝版（%APPDATA%\\netmap）說明；PDF 版手冊改由 GitHub Actions 每次自動重做。']},
+  {v:'3.39.1',exe:'1.20.23',d:'2026-11-20',t:'掃描匯入後自動排開疊在一起的設備',i:['SNMP 掃描「用這次的結果建立圖」或「取代」後，如果設備疊在一起（大台交換器蓋住旁邊的設備），重新載入時會自動排列一次，沒接到交換器的設備也會集中到虛線框。','選「保留目前的圖」時只把疊到別人的設備挪到空位，原本排好的不動。']},
+diff --git a/version.json b/version.json
+index b0d9117..77e18aa 100644
+--- a/version.json
++++ b/version.json
+@@ -1,5 +1,5 @@
+ {
+- "web": "3.40.1",
++ "web": "3.41.0",
+  "exe": "1.20.23",
+  "date": "2026-11-12",
+  "title": "安裝程式改用資料夾版，避免 Python DLL 載入失敗",
+-- 
+2.56.1
+
