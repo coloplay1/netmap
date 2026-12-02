@@ -17,7 +17,7 @@ https://coloplay1.github.io/netmap/
 
 SNMP v1 / v2c 只用 Python 標準函式庫；SNMP v3 需要 `pip install pysnmp`。
 """
-import argparse, concurrent.futures as cf, datetime as dt, ipaddress, json, os, random, re, socket, sys, time
+import argparse, concurrent.futures as cf, datetime as dt, html, ipaddress, json, os, random, re, socket, ssl, struct, sys, time
 
 VERSION = "1.2.0"
 # 主控台不是 UTF-8 時（英文版 Windows、輸出導到檔案）也不要因為中文訊息當掉
@@ -210,6 +210,7 @@ IF_DESCR, IF_TYPE, IF_SPEED, IF_MAC, IF_OPER = ("1.3.6.1.2.1.2.2.1." + x for x i
 IF_NAME, IF_HSPEED, IF_ALIAS = ("1.3.6.1.2.1.31.1.1.1." + x for x in ("1", "15", "18"))
 IP_ADDR_IF = "1.3.6.1.2.1.4.20.1.2"
 ARP = "1.3.6.1.2.1.4.22.1.2"
+ARP_PHYS = "1.3.6.1.2.1.4.35.1.4"   # IP-MIB ipNetToPhysicalPhysAddress（新版 Cisco IOS-XE / FortiOS / Linux 常用）
 ENT_CLASS, ENT_SERIAL, ENT_MFG, ENT_MODEL = ("1.3.6.1.2.1.47.1.1.1.1." + x for x in ("5", "11", "12", "13"))
 LLDP_LOC_PORTID, LLDP_LOC_PORTDESC = "1.0.8802.1.1.2.1.3.7.1.3", "1.0.8802.1.1.2.1.3.7.1.4"
 LLDP_LOC_CAP = "1.0.8802.1.1.2.1.3.6.0"
@@ -367,9 +368,33 @@ def collect(cli, host, want_fdb=True, log=print):
         p = k.split(".")
         if len(p) >= 5:
             m = mac_of(v)
-            if m: arp[m] = ".".join(p[-4:]); arp_if[m] = p[0]
+            ip_s = ".".join(p[-4:])
+            if m and not ip_s.startswith(("224.", "239.", "255.")) and not ip_s.endswith(".255"):
+                arp[m] = ip_s; arp_if[m] = p[0]
+    p_arp, p_if = parse_arp_phys(W(ARP_PHYS))
+    for m, ip_s in p_arp.items():
+        arp.setdefault(m, ip_s)
+        if m in p_if: arp_if.setdefault(m, p_if[m])
     d["arp"] = arp; d["arp_if"] = arp_if
     return d
+
+def parse_arp_phys(rows):
+    """解析 RFC 4293 ipNetToPhysicalPhysAddress（索引為 <ifIndex>.1.4.<a.b.c.d> 或 <ifIndex>.1.<a.b.c.d>）。"""
+    arp, arp_if = {}, {}
+    for k, v in (rows or {}).items():
+        p = k.split(".")
+        if len(p) == 7 and p[1] == "1" and p[2] == "4":
+            octs = p[3:7]
+        elif len(p) == 6 and p[1] == "1":
+            octs = p[2:6]
+        else:
+            continue
+        if not all(x.isdigit() and 0 <= int(x) <= 255 for x in octs): continue
+        ip_s = ".".join(octs)
+        if ip_s in ("0.0.0.0", "255.255.255.255") or ip_s.startswith(("224.", "239.", "255.")) or ip_s.endswith(".255"): continue
+        m = mac_of(v)
+        if m: arp[m] = ip_s; arp_if[m] = p[0]
+    return arp, arp_if
 
 # ───────────────────────── build netmap project ─────────────────────────
 _ids = 0
@@ -484,6 +509,224 @@ def infer_lags(project, infra=("fw", "router", "sw", "hub", "ap")):
             for x, y in un: x["lagHint"] = y["lagHint"] = f"H{n}"
     return filled, hinted
 
+_GENERIC_HOST_RE = re.compile(
+    r"^(localhost|localdomain|default|unknown|unassigned|router|gateway|switch|admin|login|sign\s*in|welcome|index(\s+of)?|home|dashboard|web\s*(ui|admin|management|interface)|40[0-9]|403|404|50[0-9]|error|redirect(ing)?|untitled|document|nginx|apache|iis|self[- ]?signed|ca|root\s*ca)$",
+    re.I,
+)
+
+def _valid_host_label(s):
+    """清理並驗證候選主機名稱（排除 IP、純數字、通用網頁標題、控制字元）。"""
+    s = html.unescape(str(s or "")).strip()
+    s = re.sub(r"[\x00-\x1f\x7f]+", " ", s).strip(" ._-:/\\")
+    if not s or len(s) < 2 or len(s) > 40: return ""
+    if s.startswith("*.") or re.fullmatch(r"[\d.\-:]+", s): return ""
+    if _GENERIC_HOST_RE.fullmatch(s): return ""
+    return s
+
+def _skip_dns_name(buf, off):
+    n = len(buf); steps = 0
+    while off < n and steps < 64:
+        ln = buf[off]; steps += 1
+        if ln == 0: return off + 1
+        if (ln & 0xC0) == 0xC0: return off + 2 if off + 2 <= n else n
+        off += 1 + ln
+    return n
+
+def _decode_dns_name(buf, off):
+    labels, n, cur, jumped, end_off, steps = [], len(buf), off, False, off, 0
+    while cur < n and steps < 64:
+        ln = buf[cur]; steps += 1
+        if ln == 0:
+            if not jumped: end_off = cur + 1
+            break
+        if (ln & 0xC0) == 0xC0:
+            if cur + 2 > n: return "", n
+            if not jumped: end_off = cur + 2
+            cur = ((ln & 0x3F) << 8) | buf[cur + 1]; jumped = True; continue
+        cur += 1
+        if cur + ln > n: return "", n
+        labels.append(buf[cur:cur + ln].decode("utf-8", "ignore"))
+        cur += ln
+        if not jumped: end_off = cur
+    return ".".join(labels), end_off
+
+def _parse_nbstat(data):
+    """解析 NetBIOS Node Status (UDP 137 NBSTAT) 回應，優先取唯一工作站名稱 (<00>) 或檔案伺服器 (<20>)。"""
+    if not data or len(data) < 57: return ""
+    qd, an = struct.unpack("!HH", data[4:8])
+    if an < 1: return ""
+    off = 12
+    for _ in range(qd):
+        off = _skip_dns_name(data, off) + 4
+    off = _skip_dns_name(data, off)
+    if off + 11 > len(data): return ""
+    rtype, _rcls, _ttl, rdlen = struct.unpack("!HHIH", data[off:off + 10])
+    off += 10
+    if rtype != 0x0021 or off >= len(data): return ""
+    num = data[off]; off += 1
+    best00, best20 = "", ""
+    for _ in range(num):
+        if off + 18 > len(data): break
+        raw_name = data[off:off + 15].decode("latin1", "ignore").strip()
+        suffix = data[off + 15]
+        flags = struct.unpack("!H", data[off + 16:off + 18])[0]
+        off += 18
+        if flags & 0x8000: continue   # 跳過群組名稱（Workgroup / Domain）
+        if raw_name.startswith(("__MSBROWSE__", "IS~")): continue
+        cand = _valid_host_label(raw_name)
+        if not cand: continue
+        if suffix == 0x00 and not best00: best00 = cand
+        elif suffix == 0x20 and not best20: best20 = cand
+    return best00 or best20
+
+def netbios_name(ip, timeout=0.55):
+    """向目標 UDP 137 送出 NetBIOS NBSTAT 查詢（Windows / 印表機 / Samba / NAS 常用）。"""
+    tx = random.randint(1, 65534)
+    pkt = struct.pack("!HHHHHH", tx, 0, 1, 0, 0, 0) + b"\x20CK" + b"A" * 30 + b"\x00" + struct.pack("!HH", 0x0021, 0x0001)
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.settimeout(timeout)
+        s.sendto(pkt, (ip, 137))
+        data, _ = s.recvfrom(2048)
+        if len(data) >= 2 and struct.unpack("!H", data[:2])[0] == tx:
+            return _parse_nbstat(data)
+    except Exception: pass
+    finally: s.close()
+    return ""
+
+def _parse_mdns_ptr(data):
+    """解析 mDNS (UDP 5353) 單播反查 PTR 回應，回傳去除 .local 後的主機名稱。"""
+    if not data or len(data) < 12: return ""
+    qd, an = struct.unpack("!HH", data[4:8])
+    if an < 1: return ""
+    off = 12
+    for _ in range(qd):
+        off = _skip_dns_name(data, off) + 4
+    for _ in range(an):
+        off = _skip_dns_name(data, off)
+        if off + 10 > len(data): break
+        rtype, _rcls, _ttl, rdlen = struct.unpack("!HHIH", data[off:off + 10])
+        off += 10
+        if off + rdlen > len(data): break
+        if rtype == 12:   # PTR
+            nm, _ = _decode_dns_name(data, off)
+            short = re.sub(r"\.local\.?$", "", nm.rstrip("."), flags=re.I).split(".")[0]
+            cand = _valid_host_label(short)
+            if cand: return cand
+        off += rdlen
+    return ""
+
+def mdns_name(ip, timeout=0.55):
+    """向目標 UDP 5353 送出單播 mDNS PTR 反查（Mac / iOS / AirPrint / Linux Avahi / NAS 常用）。"""
+    parts = ip.split(".")
+    if len(parts) != 4: return ""
+    qname = b"".join(bytes([len(x)]) + x.encode("ascii") for x in (*reversed(parts), "in-addr", "arpa")) + b"\x00"
+    pkt = struct.pack("!HHHHHH", 0, 0, 1, 0, 0, 0) + qname + struct.pack("!HH", 12, 0x8001)
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.settimeout(timeout)
+        s.sendto(pkt, (ip, 5353))
+        data, _ = s.recvfrom(2048)
+        return _parse_mdns_ptr(data)
+    except Exception: pass
+    finally: s.close()
+    return ""
+
+def _extract_cert_cn(der):
+    """從 X.509 DER 憑證擷取 Subject CN（略過前面 CA Issuer CN），純標準函式庫實作。"""
+    if not der: return ""
+    oid = b"\x06\x03\x55\x04\x03"   # id-at-commonName (2.5.4.3)
+    cns, pos = [], 0
+    while True:
+        i = der.find(oid, pos)
+        if i < 0: break
+        pos = i + len(oid)
+        if pos + 2 > len(der): break
+        tag = der[pos]
+        if tag not in (0x0C, 0x13, 0x16, 0x14): continue
+        ln = der[pos + 1]; vstart = pos + 2
+        if ln & 0x80:
+            nb = ln & 0x7F
+            if nb == 0 or nb > 2 or vstart + nb > len(der): continue
+            ln = int.from_bytes(der[vstart:vstart + nb], "big"); vstart += nb
+        if vstart + ln > len(der): continue
+        raw = der[vstart:vstart + ln].decode("utf-8", "ignore").split(".")[0]
+        cand = _valid_host_label(raw)
+        if cand: cns.append(cand)
+    return cns[-1] if cns else ""
+
+def _parse_http_title(raw_bytes):
+    if not raw_bytes: return ""
+    txt = raw_bytes.decode("utf-8", "ignore")
+    m = re.search(r"<title[^>]*>([^<]{2,80})</title>", txt, re.I)
+    if not m: return ""
+    t = re.sub(r"\s+", " ", m.group(1)).strip()
+    t = re.sub(r"\s*[-|–—:]\s*(login|sign\s*in|web\s*management|admin|home|dashboard).*$", "", t, flags=re.I).strip()
+    return _valid_host_label(t)
+
+def tls_http_name(ip, ports=None, timeout=0.6):
+    """最後備援：從 HTTPS 憑證 Subject CN 或 HTTP <title> 抓取設備名稱／型號。"""
+    https_ports = [p for p in (ports if ports is not None else (443, 8443, 5001)) if p in (443, 8443, 5001)]
+    for port in https_ports[:2]:
+        try:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+            with socket.create_connection((ip, port), timeout=timeout) as raw_s:
+                raw_s.settimeout(timeout)
+                with ctx.wrap_socket(raw_s, server_hostname=ip) as ss:
+                    cn = _extract_cert_cn(ss.getpeercert(binary_form=True))
+                    if cn: return cn, "TLS"
+        except Exception: pass
+    http_ports = [p for p in (ports if ports is not None else (80, 8080)) if p in (80, 8080)]
+    for port in http_ports[:1]:
+        try:
+            with socket.create_connection((ip, port), timeout=timeout) as raw_s:
+                raw_s.settimeout(timeout)
+                raw_s.sendall(f"GET / HTTP/1.0\r\nHost: {ip}\r\nUser-Agent: RackTrace\r\nConnection: close\r\n\r\n".encode("ascii"))
+                buf = raw_s.recv(4096)
+                t = _parse_http_title(buf)
+                if t: return t, "HTTP"
+        except Exception: pass
+    return "", ""
+
+def resolve_names(ips, timeout=6.0, ports_map=None):
+    """多協定主機名稱解析管線：DNS（正反一致）→ NetBIOS (UDP 137) → mDNS (UDP 5353) → DNS PTR → TLS/HTTP。
+    回傳 {ip: (短名稱, 來源標籤)}。"""
+    ips = [i for i in dict.fromkeys(ips) if i]
+    out = {}
+    if not ips: return out
+    def one(ip):
+        ptr_short = ""
+        try:
+            n = socket.gethostbyaddr(ip)[0]
+            short = _valid_host_label(n.split(".")[0])
+            if short:
+                try: back = socket.gethostbyname_ex(n)[2]
+                except Exception: back = []
+                if ip in back: return ip, short, "DNS"
+                ptr_short = short
+        except Exception: pass
+        nb = netbios_name(ip)
+        if nb: return ip, nb, "NetBIOS"
+        md = mdns_name(ip)
+        if md: return ip, md, "mDNS"
+        if ptr_short: return ip, ptr_short, "DNS-PTR"
+        p_hint = ports_map.get(ip) if ports_map is not None else None
+        if ports_map is None or p_hint:
+            bn, src = tls_http_name(ip, ports=p_hint)
+            if bn: return ip, bn, src
+        return ip, "", ""
+    ex = cf.ThreadPoolExecutor(32)
+    futs = [ex.submit(one, ip) for ip in ips]
+    done, _ = cf.wait(futs, timeout=timeout)
+    for f in done:
+        try:
+            ip, nm, src = f.result()
+            if nm: out[ip] = (nm, src)
+        except Exception: pass
+    ex.shutdown(wait=False)
+    return out
+
 def dns_confirm(ips, timeout=6.0):
     """反向 DNS 查名稱、再正向查回來確認：IP → 名稱 → 同一個 IP 才算「DNS 與 IP 一致」。回傳 {ip: 短名稱}。"""
     ips = [i for i in dict.fromkeys(ips) if i]
@@ -510,7 +753,7 @@ def dns_confirm(ips, timeout=6.0):
     ex.shutdown(wait=False)
     return out
 
-def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4):
+def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4, resolve=True, resolver=None):
     project = {"app": "netmap", "version": 3, "source": f"netmap-snmp {VERSION}", "savedAt": dt.datetime.now().isoformat(timespec="seconds"),
                "layout": "auto", "devices": [], "cables": [], "racks": [], "faults": []}
     D = project["devices"]; C = project["cables"]
@@ -670,11 +913,20 @@ def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4):
                     if best is None or len(ms) < best[0]: best = (len(ms), pid)
                 if best and best[0] <= 8:
                     add_cable(best[1], rpid)
-    # 3) MAC table → end devices on access ports
+    # 3) MAC table → end devices on access ports（合併本機 ARP 並一次批次多協定解析主機名稱）
     if fdb:
         arp = {}
-        for dv in devs: arp.update(dv.get("arp", {}))
-        known_macs = {m for m in names if re.fullmatch(r"[0-9A-F:]{17}", m)}
+        for dv in devs:
+            for mk, ip_v in (dv.get("arp") or {}).items():
+                if mk and ip_v: arp[mk.upper()] = ip_v
+        if resolve and resolver is None:
+            try:
+                for ip_l, m_l in arp_table().items(): arp.setdefault(m_l.upper(), ip_l)
+            except Exception: pass
+        known_macs = {m.upper() for m in names if re.fullmatch(r"[0-9A-Fa-f:]{17}", m)}
+        # 先蒐集所有將建入的終端 IP，統一做一次平行多協定解析（含單埠與未管理交換器後方設備）
+        cand_ips = set()
+        sw_jobs = []
         for dv in devs:
             dev = node[dv["host"]]
             if dev["type"] not in ("sw", "hub"): continue
@@ -683,89 +935,115 @@ def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4):
             for mac, bp in dv.get("fdb", {}).items():
                 ifi = bif.get(bp, bp)
                 pid = portmap.get((dv["host"], ifi))
-                if pid: per.setdefault(pid, []).append(mac)
+                if pid: per.setdefault(pid, []).append(mac.upper())
             for pid, ms in per.items():
                 if pid in used: continue
                 p = next(x for x in dev["ports"] if x["id"] == pid)
                 if p["mode"] == "trunk" or p["lag"]: continue
-                ms = [m for m in ms if m not in known_macs]
+                ms = list(dict.fromkeys(m for m in ms if m not in known_macs))
                 if not ms: continue
-                if len(ms) > max_macs_per_port:
-                    hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
-                           "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC，推測接了一台未管理交換器或 Hub", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
-                           "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(min(len(ms), 24) + 1)]}
-                    D.append(hub); add_cable(pid, hub["ports"][0]["id"])
-                    targets = list(zip(hub["ports"][1:], ms[:24]))
-                else:
-                    targets = [(None, m) for m in ms[:1]] if len(ms) == 1 else [(None, m) for m in ms]
-                    if len(ms) > 1:
-                        hub = {"id": nid("d"), "type": "hub", "name": f"小型交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
-                               "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
-                               "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(len(ms) + 1)]}
-                        D.append(hub); add_cable(pid, hub["ports"][0]["id"])
-                        targets = list(zip(hub["ports"][1:], ms))
-                # 一個埠後面有好幾個 MAC＝接了未管理交換器／Hub：它不會告訴我們哪個 MAC 在哪個孔，所以不幫它們接線（以前依序排上去，
-                # 孔位全是猜的，現場確認後改名反而對不上 MAC）。只把查得到 IP 的設備放在它旁邊、標成「待接線」，讓人現場確認後自己拉線；
-                # 只有 MAC、查不到 IP 的不放進圖裡，記在 Hub 的備註。
-                hub_d = D[-1] if targets and targets[0][0] is not None else None
-                skipped = []
-                dn = dns_confirm([arp.get(m, "") for _, m in targets]) if hub_d is not None else {}
-                for hp, mac in targets:
-                    ip = arp.get(mac, "")
-                    # 未管理交換器後面：要 IP 和 DNS 名稱對得起來（反查、正查都是這個 IP）才放進圖；MAC→IP 來自 ARP，三者一致
-                    if hub_d is not None and not (ip and dn.get(ip)): skipped.append(mac + (f"（{ip}）" if ip else "")); continue
-                    e = {"id": nid("d"), "type": "end", "kind": "其他", "name": dn.get(ip) or ip or mac, "brand": "", "model": "", "ip": ip, "mac": mac, "gw": "", "loc": "",
-                         "note": "由 MAC 表推斷" if hub_d is None else f"在 {hub_d['name']} 後面；DNS 名稱、IP、MAC 一致（MAC 來自 {dev['name']} {p['label']}），接在哪個孔要現場確認後自己拉線",
-                         "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
-                         "ports": [{"id": nid("p"), "label": "LAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": p["vlan"], "tagged": "", "lag": "", "note": ""}]}
-                    if hub_d is not None: e["behind"] = hub_d["id"]; D.append(e)
-                    else: D.append(e); add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
-                if hub_d is not None and skipped:
-                    hub_d["note"] += f"；另有 {len(skipped)} 台查不到 DNS 名稱（或名稱和 IP 對不起來）的設備沒有放進圖裡，可以用「網路上的設備」或匯入 IP／MAC 對照補上：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
-    # 3.5) 防火牆／路由器的空埠後面接了無網管交換器（例如 D-Link 直接接防火牆）：
-    #      看它的 ARP 表是從哪個介面學到的，交換器 MAC 表裡都沒出現過的 MAC 就掛在那個埠後面
-    if fdb:
+                sw_jobs.append((dev, p, pid, ms))
+                for m in ms[:24]:
+                    if arp.get(m): cand_ips.add(arp[m])
         seen_fdb = set(known_macs)
-        for dv in devs: seen_fdb |= set(dv.get("fdb", {}))
+        for dv in devs: seen_fdb |= {m.upper() for m in dv.get("fdb", {})}
         for e in D:
             if e.get("mac"): seen_fdb.add(e["mac"].upper())
+        fw_jobs = []
         for rdv in devs:
             R = node[rdv["host"]]
             if R["type"] not in ("fw", "router") or not rdv.get("arp_if"): continue
+            r_arp = {mk.upper(): ip_v for mk, ip_v in (rdv.get("arp") or {}).items() if mk and ip_v}
             groups = {}
             for mac, ifi in rdv["arp_if"].items():
-                if mac.upper() in seen_fdb: continue
+                mu = mac.upper()
+                if mu in seen_fdb: continue
                 pid = portmap.get((rdv["host"], ifi))
                 if not pid:   # VLAN 子介面（X0:V10、eth1.20）→ 對到實體埠
                     nm = rdv["ifs"].get(ifi, {}).get("name", "")
                     base = re.split(r"[:.\s]", nm)[0].lower() if nm else ""
                     pid = next((portmap[(rdv["host"], k)] for k, i in rdv["ifs"].items() if base and i["name"].lower() == base and (rdv["host"], k) in portmap), None)
-                if pid and pid not in used: groups.setdefault(pid, []).append(mac.upper())
+                if pid and pid not in used: groups.setdefault(pid, []).append(mu)
             for pid, ms in groups.items():
                 p = next(x for x in R["ports"] if x["id"] == pid)
                 ms = sorted(set(ms))[:48]
+                fw_jobs.append((R, r_arp, p, pid, ms))
+                for m in ms:
+                    ip_v = r_arp.get(m) or arp.get(m, "")
+                    if ip_v: cand_ips.add(ip_v)
+
+        res_fn = resolver or (resolve_names if resolve else (lambda _ips: {}))
+        resolved = res_fn(sorted(cand_ips)) if cand_ips else {}
+        SRC_LBL = {"DNS": "DNS 正反一致", "NetBIOS": "NetBIOS", "mDNS": "mDNS", "DNS-PTR": "DNS 反查", "TLS": "TLS 憑證", "HTTP": "網頁標題"}
+
+        def make_endpoint(mac, ip, vlan, origin_note, behind_hub=None):
+            nm_info = resolved.get(ip) if ip else None
+            host_nm, nm_src = (nm_info[0], nm_info[1]) if isinstance(nm_info, tuple) else ((nm_info or ""), ("DNS" if nm_info else ""))
+            vendor = oui_vendor(mac)
+            brand = brand_from_vendor(vendor) if vendor and vendor != "隨機 MAC" else ""
+            etyp, ekind = guess_kind([], brand, vendor, False, host_nm)
+            if etyp not in ("end", "ap"): etyp, ekind = "end", "其他"
+            label = host_nm or (f"{ekind} {ip}" if ekind and ekind != "其他" and ip else (f"{brand} {ip}" if brand and ip else (ip or mac)))
+            notes = [origin_note]
+            if nm_src: notes.append(f"名稱來源：{SRC_LBL.get(nm_src, nm_src)}")
+            elif ip: notes.append("僅由 ARP 取得 IP（無主機名稱）")
+            if vendor and vendor != "隨機 MAC": notes.append(f"MAC 廠商：{vendor}")
+            e = {"id": nid("d"), "type": etyp, "name": label[:40], "brand": brand, "model": "", "ip": ip, "mac": mac, "gw": "", "loc": "",
+                 "note": "；".join(notes), "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+                 "ports": [{"id": nid("p"), "label": "ETH1" if etyp == "ap" else "LAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": vlan, "tagged": "", "lag": "", "note": ""}]}
+            if etyp == "end": e["kind"] = ekind or "其他"
+            if behind_hub is not None: e["behind"] = behind_hub["id"]
+            return e
+
+        for dev, p, pid, ms in sw_jobs:
+            if len(ms) > max_macs_per_port:
+                hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
+                       "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC，推測接了一台未管理交換器或 Hub", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+                       "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(min(len(ms), 24) + 1)]}
+                D.append(hub); add_cable(pid, hub["ports"][0]["id"])
+                targets = list(zip(hub["ports"][1:], ms[:24]))
+            else:
+                targets = [(None, m) for m in ms[:1]] if len(ms) == 1 else [(None, m) for m in ms]
                 if len(ms) > 1:
-                    hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{R['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
-                           "loc": "", "note": f"{R['name']} 的 {p['label']} 介面 ARP 表有 {len(ms)} 台設備、交換器 MAC 表都沒看到，推測接了一台無網管交換器", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+                    hub = {"id": nid("d"), "type": "hub", "name": f"小型交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
+                           "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
                            "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(len(ms) + 1)]}
-                    D.append(hub); add_cable(pid, hub["ports"][0]["id"]); targets = list(zip(hub["ports"][1:], ms))
-                else:
-                    targets = [(None, ms[0])]
-                hub_d = D[-1] if targets and targets[0][0] is not None else None
-                ipof = lambda m: rdv["arp"].get(m, "") or rdv["arp"].get(m.lower(), "")
-                dn = dns_confirm([ipof(m) for _, m in targets]) if hub_d is not None else {}
-                skipped = []
-                for hp, mac in targets:
-                    ip = ipof(mac)
-                    if hub_d is not None and not (ip and dn.get(ip)): skipped.append(mac + (f"（{ip}）" if ip else "")); continue
-                    e = {"id": nid("d"), "type": "end", "kind": "其他", "name": dn.get(ip) or ip or mac, "brand": "", "model": "", "ip": ip, "mac": mac, "gw": "", "loc": "",
-                         "note": f"由 {R['name']} 的 ARP 表推斷" + ("，接在哪個孔要現場確認後自己拉線" if hub_d is not None else ""), "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
-                         "ports": [{"id": nid("p"), "label": "LAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}]}
-                    D.append(e)
-                    if hub_d is not None: e["behind"] = hub_d["id"]
-                    else: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
-                if hub_d is not None and skipped:
-                    hub_d["note"] += f"；另有 {len(skipped)} 台查不到 DNS 名稱（或名稱和 IP 對不起來）的設備沒有放進圖裡：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
+                    D.append(hub); add_cable(pid, hub["ports"][0]["id"])
+                    targets = list(zip(hub["ports"][1:], ms))
+            # 一個埠後面有多個 MAC＝未管理交換器／Hub：無法遠端得知孔位，因此將所有查得到 IP 的設備以「待接線」掛在它旁邊，
+            # 並透過多協定（DNS / NetBIOS / mDNS / TLS / HTTP）補上真實名稱；完全查無 IP 的純 MAC 則留在備註。
+            hub_d = D[-1] if targets and targets[0][0] is not None else None
+            skipped = []
+            for hp, mac in targets:
+                ip = arp.get(mac, "")
+                if hub_d is not None and not ip: skipped.append(mac); continue
+                onote = "由 MAC 表推斷" if hub_d is None else f"在 {hub_d['name']} 後面（MAC 來自 {dev['name']} {p['label']}），接在哪個孔請現場確認後拉線"
+                e = make_endpoint(mac, ip, p["vlan"], onote, behind_hub=hub_d)
+                D.append(e)
+                if hub_d is None: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
+            if hub_d is not None and skipped:
+                hub_d["note"] += f"；另有 {len(skipped)} 個查不到 IP（ARP 無紀錄）的 MAC 未放入圖中：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
+
+        # 3.5) 防火牆／路由器的空埠後面接了無網管交換器（例如 D-Link 直接接防火牆）
+        for R, r_arp, p, pid, ms in fw_jobs:
+            if len(ms) > 1:
+                hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{R['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
+                       "loc": "", "note": f"{R['name']} 的 {p['label']} 介面 ARP 表有 {len(ms)} 台設備、交換器 MAC 表都沒看到，推測接了一台無網管交換器", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+                       "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(len(ms) + 1)]}
+                D.append(hub); add_cable(pid, hub["ports"][0]["id"]); targets = list(zip(hub["ports"][1:], ms))
+            else:
+                targets = [(None, ms[0])]
+            hub_d = D[-1] if targets and targets[0][0] is not None else None
+            skipped = []
+            for hp, mac in targets:
+                ip = r_arp.get(mac) or arp.get(mac, "")
+                if hub_d is not None and not ip: skipped.append(mac); continue
+                onote = f"由 {R['name']} 的 ARP 表推斷" + ("，接在哪個孔請現場確認後拉線" if hub_d is not None else "")
+                e = make_endpoint(mac, ip, "", onote, behind_hub=hub_d)
+                D.append(e)
+                if hub_d is None: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
+            if hub_d is not None and skipped:
+                hub_d["note"] += f"；另有 {len(skipped)} 個查不到 IP 的 MAC 未放入圖中：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
     return project
 
 # ───────────────────────── driver ─────────────────────────
@@ -852,7 +1130,8 @@ def parse_arp(text):
 
 def arp_table():
     if os.name == "nt": return parse_arp(_run(["arp", "-a"])[1])
-    try: txt = open("/proc/net/arp").read()
+    try:
+        with open("/proc/net/arp", encoding="utf-8", errors="ignore") as f: txt = f.read()
     except OSError: txt = ""
     return parse_arp(txt + "\n" + _run(["ip", "neigh"])[1])
 
@@ -884,7 +1163,9 @@ def oui_vendor(mac):
             p = os.path.join(d, "oui.json.gz")
             if d and os.path.exists(p):
                 import gzip
-                try: _OUI = json.load(gzip.open(p, "rt", encoding="utf-8")); break
+                try:
+                    with gzip.open(p, "rt", encoding="utf-8") as gf: _OUI = json.load(gf)
+                    break
                 except Exception: _OUI = {}
     return _OUI.get(mac.replace(":", "")[:6].upper(), "")
 
@@ -955,6 +1236,37 @@ def diagnose(target, log=print):
     log(f"  ✕ {ip}：連不到這台設備（ping 與常見埠都沒有回應）。請確認 IP 正確、這台電腦和設備在同一個網路。")
     return "down"
 
+def _link_discovered_wired(project, gwdev, others, direct_limit=4):
+    """將探索到的有線設備接到閘道路由器；若超過常見路由器 LAN 埠數（預設 4 台），自動插入一台「未管理交換器（推斷）」。"""
+    if not gwdev or not others: return False
+    if len(others) <= direct_limit:
+        for i, d in enumerate(others):
+            p = {"id": nid("p"), "label": f"LAN{i + 1}", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}
+            gwdev["ports"].append(p)
+            project["cables"].append({"id": nid("c"), "a": p["id"], "b": d["ports"][0]["id"], "label": f"N-{i + 1:03d}", "type": "Cat6", "speed": "",
+                                      "color": "#7D8794", "len": "", "dir": "none", "wps": []})
+        return False
+    # 超過 4 台有線設備：在路由器後方自動建立一台「推斷的未管理交換器」，比硬塞 20 個 LAN 埠在路由器更貼近實際架構
+    lan1 = {"id": nid("p"), "label": "LAN1", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}
+    gwdev["ports"].append(lan1)
+    nports = min(max(len(others) + 1, 8), 48)
+    sw_unm = {
+        "id": nid("d"), "type": "hub", "name": "未管理交換器（推斷）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "", "loc": "",
+        "note": f"網段探索發現 {len(others)} 台有線設備，推測路由器後方接有未管理交換器；若現場有多台交換器，可在線上按右鍵「在中間插入傻瓜交換器」再拆分。",
+        "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
+        "ports": [{"id": nid("p"), "label": str(i + 1), "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""} for i in range(nports)],
+    }
+    project["devices"].append(sw_unm)
+    project["cables"].append({"id": nid("c"), "a": lan1["id"], "b": sw_unm["ports"][0]["id"], "label": "UP-01", "type": "Cat6", "speed": "",
+                              "color": "#2C6FB7", "len": "", "dir": "none", "wps": []})
+    for i, d in enumerate(others):
+        if i + 1 < len(sw_unm["ports"]):
+            project["cables"].append({"id": nid("c"), "a": sw_unm["ports"][i + 1]["id"], "b": d["ports"][0]["id"], "label": f"N-{i + 1:03d}", "type": "Cat6", "speed": "",
+                                      "color": "#7D8794", "len": "", "dir": "none", "wps": []})
+        else:
+            d["behind"] = sw_unm["id"]
+    return True
+
 def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway=True, workers=64):
     """不需要 SNMP：找出網段裡在線的設備，回傳可匯入的專案。"""
     targets = targets or [local_subnet()]
@@ -978,20 +1290,24 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
     for ip in arp:
         if ip in hostset and ip not in found: found[ip] = {"ports": []}
     if me in hostset: found.setdefault(me, {"ports": []})
-    log(f"在線設備：{len(found)} 台，讀取名稱與服務…")
-    def detail(ip):
-        alive, opened = tcp_probe(ip, PROBE_PORTS, 0.3)
-        return ip, sorted(set(found[ip]["ports"]) | set(opened)), reverse_name(ip)
-    infos = {}
+    log(f"在線設備：{len(found)} 台，讀取服務與多協定名稱（DNS／NetBIOS／mDNS／TLS）…")
+    ports_map = {}
+    def probe_detail(ip):
+        _alive, opened = tcp_probe(ip, PROBE_PORTS, 0.3)
+        return ip, sorted(set(found[ip]["ports"]) | set(opened))
     with cf.ThreadPoolExecutor(max_workers=32) as ex:
-        for i, (ip, ports, name) in enumerate(ex.map(detail, list(found))):
-            infos[ip] = (ports, name)
-            if progress: progress(i + 1, len(found), "detail")
+        for i, (ip, ports) in enumerate(ex.map(probe_detail, list(found))):
+            ports_map[ip] = ports
+            if progress: progress(i + 1, len(found) * 2, "detail")
+    name_map = resolve_names(list(found), timeout=min(10.0, max(4.0, len(found) * 0.25)), ports_map=ports_map)
+    if progress: progress(len(found) * 2, len(found) * 2, "detail")
+    SRC_LBL = {"DNS": "DNS", "NetBIOS": "NetBIOS", "mDNS": "mDNS", "DNS-PTR": "DNS 反查", "TLS": "TLS 憑證", "HTTP": "網頁標題"}
     project = {"app": "netmap", "version": 3, "source": f"netmap-discover {VERSION}", "savedAt": dt.datetime.now().isoformat(timespec="seconds"),
                "layout": "auto", "devices": [], "cables": [], "racks": [], "faults": []}
     D = project["devices"]; gwdev = None
     for ip in sorted(found, key=lambda x: tuple(int(p) for p in x.split("."))):
-        ports, name = infos.get(ip, ([], ""))
+        ports = ports_map.get(ip, [])
+        name, nm_src = name_map.get(ip, ("", ""))
         mac = arp.get(ip, "")
         vendor = oui_vendor(mac); brand = brand_from_vendor(vendor) if vendor != "隨機 MAC" else ""
         wifi_guess = vendor == "隨機 MAC" or any(k in vendor.lower() for k in WIFI_MODULE_MAKERS)
@@ -1004,8 +1320,13 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
              "Ubiquiti", "Cisco", "Fortinet", "Zyxel", "D-Link", "Netgear", "MikroTik", "DrayTek", "Huawei", "Brother", "Epson", "Canon", "Ricoh", "Kyocera",
              "FUJIFILM", "HP", "Dell", "Lenovo", "Samsung", "Yealink", "Grandstream", "Aruba (HPE)", "Ruckus") else "", "model": "",
              "ip": ip, "mac": mac, "gw": gw if ip != gw else "", "loc": "",
-             "note": " · ".join(x for x in [(("網卡廠商：" + vendor + "（做網路卡的廠商，不是設備品牌）") if nic_maker(vendor) else ("MAC 廠商：" + vendor)) if vendor and vendor != "隨機 MAC" else ("隨機 MAC（手機、筆電用 Wi-Fi 時常見）" if vendor else ""), "開放：" + "、".join(dict.fromkeys(svc[p] for p in ports if p in svc)) if ports else "",
-                                            "這台電腦" if ip == me and name else "", "由網段探索建立，接法請自行確認"] if x),
+             "note": " · ".join(x for x in [
+                 f"名稱來源：{SRC_LBL.get(nm_src, nm_src)}" if nm_src else "",
+                 (("網卡廠商：" + vendor + "（做網路卡的廠商，不是設備品牌）") if nic_maker(vendor) else ("MAC 廠商：" + vendor)) if vendor and vendor != "隨機 MAC" else ("隨機 MAC（手機、筆電用 Wi-Fi 時常見）" if vendor else ""),
+                 "開放：" + "、".join(dict.fromkeys(svc[p] for p in ports if p in svc)) if ports else "",
+                 "這台電腦" if ip == me and name else "",
+                 "由網段探索建立，接法請自行確認",
+             ] if x),
              "rack": "", "u": "", "uh": "", "x": 0, "y": 0, "ports": []}
         d["monitor"] = False   # 網段探索找到的設備多半沒有 SNMP，預設不讓監控服務去輪詢
         if wifi_guess and ip != gw: d["_wifi"] = True
@@ -1023,16 +1344,17 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
         for d in D:
             if d.pop("_wifi", False) and d is not gwdev:
                 d["wifi"] = {"ap": gwdev["id"], "band": "", "guess": True}; nwifi += 1
+    inferred_hub = False
     if link_gateway and gwdev:
         others = [d for d in D if d is not gwdev and not d.get("wifi")]
-        for i, d in enumerate(others):
-            p = {"id": nid("p"), "label": f"LAN{i + 1}", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}
-            gwdev["ports"].append(p)
-            project["cables"].append({"id": nid("c"), "a": p["id"], "b": d["ports"][0]["id"], "label": f"N-{i + 1:03d}", "type": "Cat6", "speed": "",
-                                      "color": "#7D8794", "len": "", "dir": "none", "wps": []})
+        inferred_hub = _link_discovered_wired(project, gwdev, others)
     if progress: progress(1, 1, "done")
     for d in D: d.pop("_wifi", None)
-    log(f"完成：{len(D)} 台設備" + (f"，{nwifi} 台看起來是 Wi‑Fi（隨機 MAC 或 Wi‑Fi 網卡）" if nwifi else "") + ("，其他先接到路由器（實際接法請確認；有路由器 SSH 時會自動修正）" if link_gateway and gwdev else ""))
+    link_msg = (
+        "，其餘有線設備已集中掛在「未管理交換器（推斷）」下（可用右鍵細拆多台交換器）" if inferred_hub
+        else ("，其他先接到路由器（實際接法請確認；有路由器 SSH 時會自動修正）" if link_gateway and gwdev else "")
+    )
+    log(f"完成：{len(D)} 台設備" + (f"，{nwifi} 台看起來是 Wi‑Fi（隨機 MAC 或 Wi‑Fi 網卡）" if nwifi else "") + link_msg)
     return project
 
 DEFAULTS = dict(community="public", version="2c", user=None, auth_proto="SHA", auth_key=None, priv_proto="AES", priv_key=None, context="",

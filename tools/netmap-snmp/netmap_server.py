@@ -39,6 +39,27 @@ VERSION = "1.20.23"
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
 
 
+_ERR_LAST = {}
+
+def _log_err(tag, exc, interval=60):
+    """限流錯誤日誌：避免相同錯誤洗版，同時保留現場除錯線索。"""
+    now = time.time()
+    if now - _ERR_LAST.get(tag, 0) < interval: return
+    _ERR_LAST[tag] = now
+    svc_log(f"[{tag}] {type(exc).__name__}: {exc}")
+
+def _read_text(path):
+    with open(path, encoding="utf-8") as f: return f.read()
+
+def _read_json(path):
+    with open(path, encoding="utf-8") as f: return json.load(f)
+
+def _write_json_atomic(path, obj, indent=None):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=indent)
+    os.replace(tmp, path)
+
 def svc_log(m):
     """背景服務沒有視窗：把重要訊息記在 C:\\ProgramData\\netmap-service.log（不含密碼，一般使用者也能讀）；其他情況照常 print。"""
     if MACHINE and os.name == "nt":
@@ -46,7 +67,9 @@ def svc_log(m):
         try:
             if os.path.getsize(lf) > 300000: os.replace(lf, lf + ".old")
         except Exception: pass
-        try: open(lf, "a", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M:%S ") + m + "\n")
+        try:
+            with open(lf, "a", encoding="utf-8") as f:
+                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + m + "\n")
         except Exception: pass
     else: print(m)
 
@@ -78,19 +101,23 @@ def web_override():
     try:
         p = os.path.join(data_dir(), "web", "index.html")
         if not os.path.exists(p): return None
-        html = open(p, encoding="utf-8").read()
-        b = web_index(); bh = open(b, encoding="utf-8").read() if b else ""
+        html = _read_text(p)
+        b = web_index(); bh = _read_text(b) if b else ""
         if _page_ver(html) <= _page_ver(bh): return None
         m = re.search(r"MIN_EXE='([\d.]+)'", html)
         if m and _vkey(m.group(1)) > _vkey(VERSION): return None
         return html
-    except Exception: return None
+    except Exception as e:
+        _log_err("web_override", e)
+        return None
 
 def served_web_ver():
     try:
-        b = web_index(); v = max(_page_ver(open(b, encoding="utf-8").read()) if b else (0,), _page_ver(web_override()))
+        b = web_index(); v = max(_page_ver(_read_text(b)) if b else (0,), _page_ver(web_override()))
         return ".".join(map(str, v)) if v != (0,) else ""
-    except Exception: return ""
+    except Exception as e:
+        _log_err("served_web_ver", e)
+        return ""
 
 def web_update(url=None):
     """下載最新網頁。回傳 (版本字串, 錯誤)。只收 https（測試用的環境變數除外）、大小與內容都要通過檢查。"""
@@ -103,13 +130,14 @@ def web_update(url=None):
     if not (300000 < len(raw) < 8 * 1024 * 1024): return None, "下載到的檔案大小不對"
     html = raw.decode("utf-8", "replace")
     if "<title>" not in html or "APP_VERSION='" not in html or "window.NETMAP_SERVER" not in html: return None, "下載到的內容不是 RackTrace 網頁"
-    b = web_index(); cur = max(_page_ver(open(b, encoding="utf-8").read()) if b else (0,), _page_ver(web_override()))
+    b = web_index(); cur = max(_page_ver(_read_text(b)) if b else (0,), _page_ver(web_override()))
     if _page_ver(html) <= cur: return None, "已經是最新的網頁"
     m = re.search(r"MIN_EXE='([\d.]+)'", html)
     if m and _vkey(m.group(1)) > _vkey(VERSION): return None, f"新網頁需要程式 {m.group(1)} 以上（目前 {VERSION}），請先重新安裝新版 RackTrace-Setup.exe"
     d = os.path.join(data_dir(), "web"); os.makedirs(d, exist_ok=True)
     tmp = os.path.join(d, "index.html.new")
-    open(tmp, "wb").write(raw); os.replace(tmp, os.path.join(d, "index.html"))
+    with open(tmp, "wb") as f: f.write(raw)
+    os.replace(tmp, os.path.join(d, "index.html"))
     return ".".join(map(str, _page_ver(html))), ""
 
 def web_index():
@@ -583,16 +611,16 @@ class Store:
         p = os.path.join(s.root, "settings.json")
         if os.path.exists(p):
             try:
-                saved = json.load(open(p, encoding="utf-8"))
+                saved = _read_json(p)
                 snmp = {**s.settings["snmp"], **saved.get("snmp", {})}
                 s.settings.update(saved); s.settings["snmp"] = snmp
                 if int(saved.get("web_detect_ver", 1) or 1) < 2:   # 舊版預設是關的，從沒有人刻意選過：升級後改成預設開（只回本機、只給版本與埠號）
                     s.settings["web_detect"] = True; s.settings["web_detect_ver"] = 2; s._migrated = True
-            except Exception: pass
+            except Exception as e: _log_err("load_settings", e)
         if not s.settings["snmp"].get("community"): s.settings["snmp"]["community"] = protect("public")
         if getattr(s, "_migrated", False):
             try: s.save_settings()
-            except Exception: pass
+            except Exception as e: _log_err("save_settings_migrated", e)
         s.db = None
         s.reg = s._load_reg()
         s._open(s.reg["current"])
@@ -601,16 +629,17 @@ class Store:
     def _load_reg(s):
         reg = {"current": "default", "list": []}
         try:
-            o = json.load(open(os.path.join(s.root, "projects.json"), encoding="utf-8"))
-            if isinstance(o.get("list"), list): reg = {"current": o.get("current") or "default", "list": [x for x in o["list"] if isinstance(x, dict) and x.get("id")]}
-        except Exception: pass
+            rp = os.path.join(s.root, "projects.json")
+            if os.path.exists(rp):
+                o = _read_json(rp)
+                if isinstance(o.get("list"), list): reg = {"current": o.get("current") or "default", "list": [x for x in o["list"] if isinstance(x, dict) and x.get("id")]}
+        except Exception as e: _log_err("load_reg", e)
         if not any(x["id"] == "default" for x in reg["list"]): reg["list"].insert(0, {"id": "default", "name": "預設專案", "created": int(time.time())})
         if not any(x["id"] == reg["current"] for x in reg["list"]): reg["current"] = "default"
         return reg
 
     def _save_reg(s):
-        tmp = os.path.join(s.root, "projects.json.tmp")
-        json.dump(s.reg, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(tmp, os.path.join(s.root, "projects.json"))
+        _write_json_atomic(os.path.join(s.root, "projects.json"), s.reg, indent=1)
 
     def _pdir(s, pid):
         return s.root if pid == "default" else os.path.join(s.root, "projects", pid)
@@ -627,8 +656,8 @@ class Store:
         pp = os.path.join(s.dir, "project.json")
         if os.path.exists(pp):
             try:
-                o = json.load(open(pp, encoding="utf-8")); s.rev = int(o.get("rev", 1)); s.project = o.get("project") or s.project
-            except Exception: pass
+                o = _read_json(pp); s.rev = int(o.get("rev", 1)); s.project = o.get("project") or s.project
+            except Exception as e: _log_err("load_project", e)
         dbp = os.path.join(s.dir, "metrics.db")
         try:
             s.db = sqlite3.connect(dbp, check_same_thread=False); s.db.execute("PRAGMA journal_mode=WAL")
@@ -719,8 +748,7 @@ class Store:
 
     def save_settings(s):
         with s.lock:
-            tmp = os.path.join(s.root, "settings.json.tmp")
-            json.dump(s.settings, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(tmp, os.path.join(s.root, "settings.json"))
+            _write_json_atomic(os.path.join(s.root, "settings.json"), s.settings, indent=1)
 
     # ---------- 專案清單 ----------
     def projects(s):
@@ -731,7 +759,7 @@ class Store:
                 if cur: n, rev = len(s.project.get("devices", [])), s.rev
                 else:
                     try:
-                        o = json.load(open(os.path.join(s._pdir(x["id"]), "project.json"), encoding="utf-8"))
+                        o = _read_json(os.path.join(s._pdir(x["id"]), "project.json"))
                         n, rev = len((o.get("project") or {}).get("devices", [])), o.get("rev")
                     except Exception: n = 0
                 out.append({"id": x["id"], "name": x.get("name") or x["id"], "created": x.get("created", 0), "devices": n, "rev": rev, "current": cur})
@@ -754,12 +782,12 @@ class Store:
                 if not any(x["id"] == copy_from for x in s.reg["list"]): return None, "找不到要複製的專案"
                 if copy_from == s.reg["current"]: src = s.project
                 else:
-                    try: src = (json.load(open(os.path.join(s._pdir(copy_from), "project.json"), encoding="utf-8")).get("project") or None)
+                    try: src = (_read_json(os.path.join(s._pdir(copy_from), "project.json")).get("project") or None)
                     except Exception: src = None
             pid = "p" + secrets.token_hex(4)
             d = s._pdir(pid); os.makedirs(d, exist_ok=True)
             proj = {k: (src or {}).get(k, []) for k in PROJECT_KEYS}
-            json.dump({"rev": 1, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": proj}, open(os.path.join(d, "project.json"), "w", encoding="utf-8"), ensure_ascii=False)
+            _write_json_atomic(os.path.join(d, "project.json"), {"rev": 1, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": proj})
             s.reg["list"].append({"id": pid, "name": name, "created": int(time.time())}); s._save_reg()
             return pid, None
 
@@ -793,18 +821,68 @@ class Store:
                        priv_key=unprotect(c.get("priv_key")) or None, context=c.get("context") or "", port=int(c.get("port") or 161),
                        timeout=float(c.get("timeout") or 2), retries=int(c.get("retries") if c.get("retries") is not None else 1))
 
+    BACKUP_KEEP = 30        # backup/ 最多保留 30 份自動備份，避免長期佔滿磁碟
+
+    def _prune_backups(s, bk):
+        try:
+            files = sorted((f for f in os.listdir(bk) if f.startswith("project-") and f.endswith(".json")), reverse=True)
+            for old in files[s.BACKUP_KEEP:]:
+                try: os.remove(os.path.join(bk, old))
+                except OSError: pass
+        except Exception as e: _log_err("prune_backups", e)
+
+    def _strip_plan_assets(s, project):
+        """將歷史版本中的大型平面圖底圖（data:image/）抽離去重至 assets/，大幅減少 SQLite 膨脹。"""
+        plans = project.get("plans")
+        if not isinstance(plans, list) or not any(isinstance(pl, dict) and isinstance(pl.get("bg"), str) and pl["bg"].startswith("data:image/") and len(pl["bg"]) > 8192 for pl in plans):
+            return project
+        adir = os.path.join(s.dir, "assets"); os.makedirs(adir, exist_ok=True)
+        out = dict(project); new_plans = []
+        for pl in plans:
+            if isinstance(pl, dict) and isinstance(pl.get("bg"), str) and pl["bg"].startswith("data:image/") and len(pl["bg"]) > 8192:
+                bg = pl["bg"]
+                h = hashlib.sha256(bg.encode("utf-8")).hexdigest()[:24]
+                ap = os.path.join(adir, h + ".dat")
+                if not os.path.exists(ap):
+                    tmp = ap + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as f: f.write(bg)
+                    os.replace(tmp, ap)
+                pl2 = {k: v for k, v in pl.items() if k != "bg"}
+                pl2["bgAsset"] = h
+                new_plans.append(pl2)
+            else:
+                new_plans.append(pl)
+        out["plans"] = new_plans
+        return out
+
+    def _restore_plan_assets(s, project):
+        """從 assets/ 還原歷史版本中的平面圖底圖，確保與舊版 JSON 格式 100% 相容。"""
+        if not isinstance(project, dict): return project
+        plans = project.get("plans")
+        if not isinstance(plans, list): return project
+        adir = os.path.join(s.dir, "assets")
+        for pl in plans:
+            if isinstance(pl, dict) and pl.get("bgAsset") and not pl.get("bg"):
+                h = re.sub(r"[^0-9a-f]", "", str(pl["bgAsset"]))[:24]
+                ap = os.path.join(adir, h + ".dat") if h else ""
+                if ap and os.path.exists(ap):
+                    try:
+                        pl["bg"] = _read_text(ap)
+                        pl.pop("bgAsset", None)
+                    except Exception as e: _log_err("restore_asset", e)
+        return project
+
     def set_project(s, project, base_rev=None, who="", note=None):
         with s.lock:
             if base_rev is not None and int(base_rev) != s.rev: return False
             project = {k: project.get(k, []) for k in PROJECT_KEYS}
             before = s.project
             s.project = project; s.rev += 1
-            tmp = os.path.join(s.dir, "project.json.tmp")
-            json.dump({"rev": s.rev, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": project}, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
-            os.replace(tmp, os.path.join(s.dir, "project.json"))
-            if s.rev % 20 == 0:  # 定期留一份備份
+            _write_json_atomic(os.path.join(s.dir, "project.json"), {"rev": s.rev, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": project})
+            if s.rev % 20 == 0:  # 定期留一份備份並清理舊檔
                 bk = os.path.join(s.dir, "backup"); os.makedirs(bk, exist_ok=True)
-                json.dump(project, open(os.path.join(bk, f"project-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8"), ensure_ascii=False)
+                _write_json_atomic(os.path.join(bk, f"project-{time.strftime('%Y%m%d-%H%M%S')}-{s.rev}.json"), project)
+                s._prune_backups(bk)
             s._record_rev(before, project, who, note)
             return True
 
@@ -813,8 +891,9 @@ class Store:
     REV_KEEP = 500
 
     def _add_rev(s, rev, project, who, summary, ts, detail=None):
+        slim = s._strip_plan_assets(project)
         s.db.execute("INSERT OR REPLACE INTO revs VALUES (?,?,?,?,?,?)", (rev, ts, who or "", summary, json.dumps(detail or {}, ensure_ascii=False),
-                                                                     zlib.compress(json.dumps(project, ensure_ascii=False).encode("utf-8"), 6)))
+                                                                     zlib.compress(json.dumps(slim, ensure_ascii=False).encode("utf-8"), 6)))
 
     def _record_rev(s, before, after, who, note):
         now = int(time.time())
@@ -822,7 +901,7 @@ class Store:
         base = before
         if last and not note and last[2] == (who or "") and now - last[1] < s.REV_MERGE_SECS:
             prev = s.db.execute("SELECT data FROM revs WHERE rev < ? ORDER BY rev DESC LIMIT 1", (last[0],)).fetchone()
-            base = json.loads(zlib.decompress(prev[0])) if prev else {}
+            base = s._restore_plan_assets(json.loads(zlib.decompress(prev[0]))) if prev else {}
             s.db.execute("DELETE FROM revs WHERE rev=?", (last[0],))
         detail = diff_projects(base or {}, after)
         s._add_rev(s.rev, after, who, note or detail["text"], now, detail)
@@ -838,7 +917,7 @@ class Store:
     def rev_project(s, rev):
         with s.lock:
             r = s.db.execute("SELECT data, ts FROM revs WHERE rev=?", (int(rev),)).fetchone()
-        return (json.loads(zlib.decompress(r[0])), r[1]) if r else (None, None)
+        return (s._restore_plan_assets(json.loads(zlib.decompress(r[0]))), r[1]) if r else (None, None)
 
     def restore(s, rev, who=""):
         proj, ts = s.rev_project(rev)
@@ -1131,7 +1210,7 @@ class Poller:
         s.audit_t = time.time() - 3600 * 6 + 180   # 啟動 3 分鐘後先比對一次
         s.audit_force = False; s.audit_busy = False
         s.dns_t = time.time() - 3600 * 6 + 240; s.dns_force = False; s.dns_busy = False; s.dns_prog = {}   # 啟動 4 分鐘後先對帳一次
-        try: s.dns_last = json.load(open(os.path.join(s.store.dir, "dnscheck.json"), encoding="utf-8"))
+        try: s.dns_last = _read_json(os.path.join(s.store.dir, "dnscheck.json"))
         except Exception: s.dns_last = {}
         s.status = {"ts": 0, "devices": {}, "ports": {}}
         s.prev = {}          # (host, ifIndex) → (t, in, out, ierr, oerr)
@@ -1146,7 +1225,7 @@ class Poller:
         s.ptr_tried = {}; s.arp = {}; s.inv_t = 0; s.status = {"ts": 0, "devices": {}, "ports": {}}; s.prev = {}; s.ifmaps = {}; s.clients = {}
         s.probe_force = False; s.probe_t = time.time() - PROBE_EVERY + 90; s.probe_last = {"ts": 0, "tried": 0, "found": []}
         s.audit_t = time.time() - 3600 * 6 + 180; s.dns_t = time.time() - 3600 * 6 + 240; s.dns_prog = {}
-        try: s.dns_last = json.load(open(os.path.join(s.store.dir, "dnscheck.json"), encoding="utf-8"))
+        try: s.dns_last = _read_json(os.path.join(s.store.dir, "dnscheck.json"))
         except Exception: s.dns_last = {}
 
     def targets(s):
@@ -1299,13 +1378,20 @@ class Poller:
             if s.store.settings.get("inv_enabled", True) and d.get("type") in ("router", "fw", "sw") and time.time() - s.arp.get(host, 0) > 600:
                 s.arp[host] = time.time()
                 try:
-                    arp = cli.walk(ns.ARP, max_rows=4000); items = []
+                    arp = cli.walk(ns.ARP, max_rows=4000); seen_m = set(); items = []
                     for o, v in arp.items():
                         ipx = ".".join(o.split(".")[-4:]); mac = ns.mac_of(v)
-                        if mac and not ipx.startswith(("224.", "239.", "255.")) and not ipx.endswith(".255"): items.append({"mac": mac, "ip": ipx})
+                        if mac and not ipx.startswith(("224.", "239.", "255.")) and not ipx.endswith(".255"):
+                            seen_m.add(mac); items.append({"mac": mac, "ip": ipx})
+                    try:
+                        p_arp, _ = ns.parse_arp_phys(ns.by_index(cli.walk(ns.ARP_PHYS, max_rows=4000), ns.ARP_PHYS))
+                        for mac, ipx in p_arp.items():
+                            if mac not in seen_m: seen_m.add(mac); items.append({"mac": mac, "ip": ipx})
+                    except Exception:
+                        pass
                     res["inv"] = items
-                except Exception:
-                    pass
+                except Exception as e:
+                    _log_err("poller_arp", e)
         except Exception as e:
             res["dev"]["err"] = "沒有回應" if "timeout" in str(e) or "no response" in str(e) else str(e)
         finally:
@@ -1426,17 +1512,25 @@ class Poller:
                     and now - s.ptr_tried.get(it["ip"], 0) > 6 * 3600][:200]
             for it in todo: s.ptr_tried[it["ip"]] = now
             if todo:
+                def lookup_seen(it):
+                    ip = it["ip"]
+                    n = s.ptr_lookup(ip)
+                    if n: return it, n
+                    n = ns.mdns_name(ip)
+                    if n: return it, n
+                    n, _ = ns.tls_http_name(ip)
+                    return it, n
                 with ThreadPoolExecutor(16) as ex:
-                    res = list(ex.map(lambda it: (it, s.ptr_lookup(it["ip"])), todo))
+                    res = list(ex.map(lookup_seen, todo))
                 n = 0
                 for it, name in res:
                     if name: s.store.seen_set_name(it["mac"], name); n += 1
-                if n: s.log(f"反向 DNS 補上 {n} 台設備的名稱")
+                if n: s.log(f"反向 DNS／mDNS／憑證補上 {n} 台設備的名稱")
         except Exception as e:
-            s.log(f"反向 DNS 查名稱失敗：{e}")
+            s.log(f"反向 DNS／mDNS 查名稱失敗：{e}")
         try:
             # 圖上「只知道 IP、名稱還是 IP 或 MAC」的設備（例如固定 IP、從 ARP 表匯入的別的網段）：「網路上的設備」看不到它們，
-            # 這裡直接用 NetBIOS、再用反向 DNS 問名稱（每個 IP 各 6 小時最多問一次）
+            # 這裡依序用 NetBIOS、反向 DNS、mDNS、TLS/HTTP 問名稱（每個 IP 各 6 小時最多問一次）
             now = time.time(); mac_re = re.compile(r"^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$")
             todo = []
             for d in (s.store.project or {}).get("devices", []):
@@ -1456,11 +1550,19 @@ class Poller:
                         n = s.ptr_lookup(ip)
                         if n: return ip, n, "dns"
                     except Exception: pass
+                    try:
+                        n = ns.mdns_name(ip)
+                        if n: return ip, n, "mdns"
+                    except Exception: pass
+                    try:
+                        n, src = ns.tls_http_name(ip)
+                        if n: return ip, n, src.lower()
+                    except Exception: pass
                     return ip, "", ""
                 with ThreadPoolExecutor(24) as ex: res = list(ex.map(ask, todo))
                 got = [(ip, n, src) for ip, n, src in res if n]
                 for ip, n, src in got: s.ip_names[ip] = (n, src)
-                if got: s.log(f"幫圖上 {len(got)} 台只有 IP 的設備查到名稱（NetBIOS／反向 DNS）")
+                if got: s.log(f"幫圖上 {len(got)} 台只有 IP 的設備查到名稱（NetBIOS／DNS／mDNS／憑證）")
         except Exception as e:
             s.log(f"查圖上設備名稱失敗：{e}")
         finally:
@@ -1569,8 +1671,8 @@ class Poller:
             r.update(ts=int(time.time()), server=server, domain=domain, checked=len(ips))
             old = {(x["status"], x["name"], x["ip"]) for x in (s.dns_last.get("rows") or []) if x.get("level") == "bad"}
             s.dns_last = r
-            try: json.dump(r, open(os.path.join(s.store.dir, "dnscheck.json"), "w", encoding="utf-8"), ensure_ascii=False)
-            except OSError: pass
+            try: _write_json_atomic(os.path.join(s.store.dir, "dnscheck.json"), r)
+            except OSError as e: _log_err("save_dnscheck", e)
             if r.get("error"): s.log("DNS 對帳：" + r["error"]); return
             ig = set(s.store.settings.get("dns_ignore") or [])
             new = [x for x in r["rows"] if x["level"] == "bad" and (x["status"], x["name"], x["ip"]) not in old and ndc_key(x) not in ig]
@@ -1787,7 +1889,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if html is None:
                 p = web_index()
                 if not p: return s._send(500, "找不到網頁檔（web/index.html）", "text/plain; charset=utf-8")
-                html = open(p, encoding="utf-8").read()
+                html = _read_text(p)
             with st.lock: boot = {"rev": st.rev, "pid": st.pid, "pname": next((x.get("name") for x in st.reg["list"] if x["id"] == st.pid), ""), "project": st.project, "interval": st.settings.get("interval", 60), "edit": s.can_edit(), "version": VERSION, "host": socket.gethostname(),
                                       "self_ips": sorted(self_ips()) if st.settings.get("monitor_self", True) else [],
                                       "admin": s.is_admin(), "local": s._local(), "auth": bool(st.settings.get("admin_hash")), "login": s.server.auth.valid(s._cookie("nm_a"))}
@@ -1863,6 +1965,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return s._send(200, r if r is not None else {"conns": [], "nopsutil": True})
         if u.path == "/api/mrtg/summary":
             return s._send(200, {"ports": st.mrtg_summary()})
+        if u.path == "/api/linkwatch":
+            if not sv: return s._send(500, {"error": "no service"})
+            return s._send(200, sv.linkwatch.status())
         s._send(404, {"error": "not found"})
 
     def _mutating(s):
@@ -1970,6 +2075,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/api/ping/now":
             if sv: sv.pinger.wake.set()
             return s._send(200, {"ok": True})
+        if path.startswith("/api/linkwatch/"):
+            if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
+            if not sv: return s._send(500, {"error": "no service"})
+            act = path[len("/api/linkwatch/"):]
+            if act == "start":
+                ok, err = sv.linkwatch.start(body.get("targets") or [])
+                return s._send(200 if ok else 400, sv.linkwatch.status() if ok else {"error": err})
+            if act == "stop":
+                sv.linkwatch.stop()
+                return s._send(200, {"ok": True})
+            if act == "ack":
+                sv.linkwatch.ack(str(body.get("id") or ""))
+                return s._send(200, sv.linkwatch.status())
+            return s._send(404, {"error": "not found"})
         s._send(404, {"error": "not found"})
 
     def do_PUT(s):
@@ -2011,6 +2130,130 @@ def _guard(fn):
     return w
 for _m in ("do_GET", "do_POST", "do_PUT"): setattr(Handler, _m, _guard(getattr(Handler, _m)))
 
+class LinkWatch:
+    """現場拔插認線模式：每 2 秒對目標清單做平行快速 Ping，偵測「剛拔線（dropped）→ 剛插回（replugged）」或「剛插上線（appeared）」。"""
+    INTERVAL = 2.0
+    IDLE_SECS = 600   # 10 分鐘無前端查詢即自動停止，避免背景白耗資源
+
+    def __init__(s, ping_fn=None):
+        s.ping_fn = ping_fn or (lambda ip: na.ping(ip, 0.8))
+        s.lock = threading.Lock()
+        s.running = False
+        s.started = 0
+        s.last_poll = 0
+        s.tick = 0
+        s.items = {}      # id → {id, name, ip, state, rtt, dropped_at, replugged_at, down_secs}
+        s.order = []
+        s.stop_ev = threading.Event()
+        s.thread = None
+
+    def start(s, targets):
+        clean = []
+        seen = set()
+        for t in (targets or [])[:100]:
+            if not isinstance(t, dict): continue
+            did = str(t.get("id") or "").strip()[:64]
+            ip = str(t.get("ip") or "").split("/")[0].strip()
+            if not did or did in seen or not re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", ip): continue
+            try:
+                if any(int(x) > 255 for x in ip.split(".")): continue
+            except ValueError: continue
+            seen.add(did)
+            clean.append({"id": did, "name": str(t.get("name") or ip)[:60], "ip": ip})
+        if not clean:
+            return False, "沒有可偵測的有效 IPv4 設備（請確認目標設備已填 IP）"
+        s.stop()
+        now = time.time()
+        with s.lock:
+            s.items = {c["id"]: {**c, "state": "init", "rtt": None, "dropped_at": 0, "replugged_at": 0, "down_secs": 0} for c in clean}
+            s.order = [c["id"] for c in clean]
+            s.started = now; s.last_poll = now; s.tick = 0; s.running = True
+            s.stop_ev.clear()
+        s.thread = threading.Thread(target=s._loop, daemon=True, name="linkwatch")
+        s.thread.start()
+        return True, ""
+
+    def stop(s):
+        s.stop_ev.set()
+        th = s.thread
+        if th and th.is_alive() and th is not threading.current_thread():
+            th.join(timeout=3.0)
+        with s.lock:
+            s.running = False
+            s.thread = None
+
+    def ack(s, did):
+        """現場已確認並綁定到孔位：移出本輪偵測清單，避免重複跳出。"""
+        with s.lock:
+            s.items.pop(did, None)
+            s.order = [x for x in s.order if x != did]
+
+    def probe_once(s):
+        with s.lock:
+            if not s.running: return
+            snap = [(it["id"], it["ip"]) for it in s.items.values()]
+        if not snap: return
+        res = {}
+        with ThreadPoolExecutor(max_workers=min(32, max(1, len(snap)))) as ex:
+            futs = {ex.submit(s.ping_fn, ip): did for did, ip in snap}
+            for f in futs:
+                try: res[futs[f]] = f.result()
+                except Exception: res[futs[f]] = None
+        now = time.time()
+        with s.lock:
+            if not s.running: return
+            s.tick += 1
+            for did, rtt in res.items():
+                it = s.items.get(did)
+                if not it: continue
+                alive = rtt is not None
+                it["rtt"] = round(rtt * 1000, 1) if alive else None
+                st = it["state"]
+                if st == "init":
+                    it["state"] = "up" if alive else "down"
+                elif st in ("up", "replugged", "appeared"):
+                    if not alive:
+                        it["state"] = "dropped"; it["dropped_at"] = now; it["down_secs"] = 0
+                elif st == "dropped":
+                    if alive:
+                        it["state"] = "replugged"; it["replugged_at"] = now
+                        it["down_secs"] = round(max(0.5, now - (it["dropped_at"] or now)), 1)
+                    else:
+                        it["down_secs"] = round(max(0.0, now - (it["dropped_at"] or now)), 1)
+                elif st == "down":
+                    if alive:
+                        it["state"] = "appeared"; it["replugged_at"] = now; it["down_secs"] = 0
+
+    def _loop(s):
+        while not s.stop_ev.is_set():
+            t0 = time.time()
+            with s.lock:
+                idle = time.time() - s.last_poll > s.IDLE_SECS or not s.items
+            if idle:
+                with s.lock: s.running = False
+                return
+            try: s.probe_once()
+            except Exception as e: _log_err("linkwatch", e)
+            wait = max(0.2, s.INTERVAL - (time.time() - t0))
+            s.stop_ev.wait(wait)
+
+    def status(s):
+        now = time.time()
+        prio = {"replugged": 0, "appeared": 1, "dropped": 2, "up": 3, "down": 4, "init": 5}
+        with s.lock:
+            s.last_poll = now
+            rows = []
+            for did in s.order:
+                it = s.items.get(did)
+                if not it: continue
+                row = dict(it)
+                if row["state"] == "dropped" and row["dropped_at"]:
+                    row["down_secs"] = round(max(0.0, now - row["dropped_at"]), 1)
+                rows.append(row)
+            rows.sort(key=lambda r: (prio.get(r["state"], 9), -(r["replugged_at"] or r["dropped_at"] or 0)))
+            return {"running": s.running, "started": s.started, "tick": s.tick, "items": rows}
+
+
 class Service:
     """監控服務：HTTP + 輪詢 + 心跳 + 告警。GUI 與命令列共用。"""
     def __init__(s, store=None, log=print):
@@ -2019,12 +2262,14 @@ class Service:
         s.auth = Auth()
         s.notifier = na.Notifier(lambda: s.store.settings.get("alerts"), s.resolve_channel, log)
         s.pinger = na.Pinger(lambda: [d for d in s.store.project.get("devices", []) if not d.get("demo")], lambda: s.store.settings, s.emit, log, alive=s.alive_hint, resolve=s.resolve_target)
+        s.linkwatch = LinkWatch()
         s._macip = (0, {}); s._dnsc = {}
 
     # ---------- 事件與告警 ----------
     def switch_project(s, pid):
         ok = s.store.project_switch(pid)
         if ok:
+            s.linkwatch.stop()
             s.poller.reset(); s.pinger.reset(); s._macip = (0, {}); s._dnsc = {}
             try: s.poller.poke()
             except Exception: pass
@@ -2305,7 +2550,7 @@ class Service:
         if how == "replace":
             if st.project.get("devices"):
                 bk = os.path.join(st.dir, "backup"); os.makedirs(bk, exist_ok=True)
-                json.dump(st.project, open(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8"), ensure_ascii=False)
+                _write_json_atomic(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), st.project)
             st.set_project(project); msg = f"已換成這次的結果：{len(project['devices'])} 台設備、{len(project['cables'])} 條線（舊的圖已備份）"
         else:
             proj = json.loads(json.dumps(st.project))
@@ -2322,7 +2567,7 @@ class Service:
         return msg, ""
 
     def stop(s):
-        s.poller.stop(); s.pinger.stop(); s.stop_flow()
+        s.linkwatch.stop(); s.poller.stop(); s.pinger.stop(); s.stop_flow()
         if s.httpd:
             s.httpd.shutdown(); s.httpd.server_close(); s.httpd = None
         s.log("服務已停止")
@@ -2496,7 +2741,7 @@ def push_projects_to(st, url):
         with st.lock:
             if pid == st.reg["current"]: proj = json.loads(json.dumps(st.project))
             else:
-                try: proj = json.load(open(os.path.join(st._pdir(pid), "project.json"), encoding="utf-8")).get("project") or {}
+                try: proj = _read_json(os.path.join(st._pdir(pid), "project.json")).get("project") or {}
                 except Exception: proj = {}
         if not proj.get("devices"): out.append((name, "空的，略過")); continue
         if empty_cur:
@@ -2544,9 +2789,9 @@ def migrate_user_data():
             if f.endswith(".json"):
                 fp = os.path.join(dp, f)
                 try:
-                    o = json.load(open(fp, encoding="utf-8")); c = walk(o)
-                    if c: json.dump(o, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=1); total += c
-                except Exception: pass
+                    o = _read_json(fp); c = walk(o)
+                    if c: _write_json_atomic(fp, o, indent=1); total += c
+                except Exception as e: _log_err("migrate_json", e)
     return "ok", f"已把舊資料複製到 {dst}，並重新加密 {total} 筆密碼"
 
 
@@ -2566,7 +2811,9 @@ def main():
         try: r = migrate_user_data()[1]
         except Exception as e:
             import traceback; r = "失敗：" + traceback.format_exc()
-        try: open(lp, "a", encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M:%S ") + r + "\n")
+        try:
+            with open(lp, "a", encoding="utf-8") as f:
+                f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + r + "\n")
         except Exception: pass
         print(r); return
     global MACHINE
@@ -2597,7 +2844,9 @@ def main():
         st.settings["port"] = alt; st.save_settings(); sv.log(f"改用埠 {alt}"); sv.start()
     print("網頁：", ", ".join(sv.urls()))
     if MACHINE and os.name == "nt":   # 給「開啟 RackTrace」的捷徑知道網址（資料夾本身只有管理員能讀，所以另外放一個只含網址的檔案）
-        try: open(os.path.join(os.environ.get("ProgramData") or r"C:\ProgramData", "netmap.url"), "w", encoding="utf-8").write(f"http://127.0.0.1:{int(st.settings.get('port', 8080))}/")
+        try:
+            with open(os.path.join(os.environ.get("ProgramData") or r"C:\ProgramData", "netmap.url"), "w", encoding="utf-8") as f:
+                f.write(f"http://127.0.0.1:{int(st.settings.get('port', 8080))}/")
         except Exception: pass
     try:
         while True: time.sleep(3600)

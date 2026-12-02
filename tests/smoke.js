@@ -33,6 +33,12 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   ok(await p.evaluate(()=>{const d=S.devices.find(x=>x.type==='end');const was=d.ping;setDevOff(d,true);const ok1=d.off&&d.ping===false&&devState(d)==='none'&&quietDown(d);setDevOff(d,false);return ok1&&!d.off&&d.ping===was}),'設備標示停用與恢復');
   await p.evaluate(()=>setView('map'));
   ok(await p.evaluate(()=>{const n=S.cables.length;snap();S.cables.pop();renderAll();undo();return S.cables.length===n}),'復原');
+  ok(await p.evaluate(()=>esc("a'b\"<>&")==="a&#39;b&quot;&lt;&gt;&amp;"),'HTML 跳脫含單引號');
+  ok(await p.evaluate(()=>{const d=S.devices[0];ui.sel={dev:d.id};ui.detail=d.id;renderAll();const ir=$('insp').getBoundingClientRect();const ok=[...$('insp').querySelectorAll('.field input,.field select')].every(el=>el.getBoundingClientRect().right<=ir.right-2);ui.sel=null;ui.detail=null;renderAll();return ok}),'右側屬性欄欄位不溢位');
+  ok(await p.evaluate(()=>{const fake='data:image/jpeg;base64,'+'A'.repeat(25000);const keep=S.plans;S.plans=[{id:'pl_bg',name:'1F',w:800,h:600,bg:fake}];const full=JSON.stringify(S).length;snap();const sl=undoS[undoS.length-1].length;S.plans[0].name='2F';undo();const ok=sl<full-15000&&S.plans[0].bg===fake&&S.plans[0].name==='1F';S.plans=keep;return ok}),'底圖 Undo 去重與無損復原');
+  ok(await p.evaluate(()=>{openCmdPal();const open=!!document.querySelector('#cmdRoot .cmdbox');closeCmdPal();return open&&!$('cmdRoot').innerHTML}),'Ctrl+K 快速指令面板');
+  ok(await p.evaluate(()=>document.querySelectorAll('#popFile .msec').length===4),'檔案選單四分組');
+  ok(await p.evaluate(()=>{openLinkWatch();const ok1=!!$('lwSw')&&!!$('lwList');closeModal();return ok1&&!lwState}),'拔插認線視窗開啟與關閉清理');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

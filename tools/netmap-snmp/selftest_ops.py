@@ -49,3 +49,119 @@ col = {"A": {"sysName": "CORE", "ifs": {"1": IF("Gi1"), "2": IF("Gi2"), "3": IF(
              "lldp": [{"lport": "1", "lportId": "Gi1", "sysName": "ACC", "mgmt": "", "chId": "", "pId": "9", "pDesc": ""}], "cdp": [], "fdb": {"AA:BB:CC:00:00:01": "3"}}}
 f, v = nau.audit(pj, col); kinds = sorted(x["kind"] for x in f); print(kinds, v); assert kinds == ["moved", "port"], kinds
 print("audit OK")
+
+# 測試平面圖底圖資產去重、歷史版本還原、備份數量上限與 rev 衝突防護
+import os
+st2 = S.Store(tempfile.mkdtemp()); st2.REV_MERGE_SECS = 0; st2.BACKUP_KEEP = 3
+fake_bg = "data:image/jpeg;base64," + ("A" * 12000)
+p_bg = {"devices": [{"id": "d1", "type": "sw", "name": "SW1", "ports": []}], "cables": [], "plans": [{"id": "pl1", "name": "1F", "bg": fake_bg}]}
+assert st2.set_project(p_bg, None, "t1")
+assert not st2.set_project(p_bg, base_rev=999, who="t1")  # rev 衝突必須拒絕
+assert st2.set_project({**p_bg, "devices": p_bg["devices"] + [{"id": "d2", "type": "ap", "name": "AP1", "ports": []}]}, base_rev=1, who="t2")
+adir = os.path.join(st2.dir, "assets")
+assert os.path.isdir(adir) and len(os.listdir(adir)) == 1, os.listdir(adir)  # 同張底圖只存一份
+raw_blob = st2.db.execute("SELECT data FROM revs WHERE rev=2").fetchone()[0]
+assert len(raw_blob) < 2000, f"expected slim rev blob, got {len(raw_blob)}"
+restored, _ = st2.rev_project(2)
+assert restored["plans"][0]["bg"] == fake_bg and "bgAsset" not in restored["plans"][0]
+bk = os.path.join(st2.dir, "backup"); os.makedirs(bk, exist_ok=True)
+for i in range(6):
+    S._write_json_atomic(os.path.join(bk, f"project-20260101-00000{i}-{i}.json"), {})
+st2._prune_backups(bk)
+assert len([x for x in os.listdir(bk) if x.startswith("project-")]) == 3
+print("assets dedup & backup pruning OK")
+
+# 測試新版 ARP OID、多協定名稱解析封包解碼、單埠與未管理交換器推斷、無網管探索拓樸
+import struct
+p_arp, p_if = ns.parse_arp_phys({
+    "12.1.4.192.168.10.25": b"\xaa\xbb\xcc\x11\x22\x33",
+    "12.1.4.224.0.0.22": b"\x01\x00\x5e\x00\x00\x16",     # multicast 應略過
+    "12.2.16." + ".".join(["0"] * 16): b"\xaa\xbb\xcc\x11\x22\x44",  # IPv6 應略過
+})
+assert p_arp == {"AA:BB:CC:11:22:33": "192.168.10.25"} and p_if == {"AA:BB:CC:11:22:33": "12"}, (p_arp, p_if)
+
+# NetBIOS NBSTAT 解碼（略過群組名稱 WORKGROUP，取出唯一工作站名稱 PC-FIN-01）
+nb_entries = (
+    b"WORKGROUP      " + b"\x00" + struct.pack("!H", 0x8400) +
+    b"PC-FIN-01      " + b"\x00" + struct.pack("!H", 0x0400)
+)
+nb_pkt = struct.pack("!HHHHHH", 0x1234, 0x8400, 0, 1, 0, 0) + b"\x20CK" + b"A" * 30 + b"\x00" + struct.pack("!HHIH", 0x0021, 0x0001, 0, 1 + len(nb_entries)) + bytes([2]) + nb_entries
+assert ns._parse_nbstat(nb_pkt) == "PC-FIN-01", ns._parse_nbstat(nb_pkt)
+
+# mDNS PTR 解碼（含壓縮指標與 .local 去除）
+ptr_target = b"\x0aMacBookPro\x05local\x00"
+qname = b"\x0225\x0210\x03168\x03192\x07in-addr\x04arpa\x00"
+mdns_pkt = struct.pack("!HHHHHH", 0, 0x8400, 1, 1, 0, 0) + qname + struct.pack("!HH", 12, 1) + b"\xc0\x0c" + struct.pack("!HHIH", 12, 1, 120, len(ptr_target)) + ptr_target
+assert ns._parse_mdns_ptr(mdns_pkt) == "MacBookPro", ns._parse_mdns_ptr(mdns_pkt)
+
+# TLS Subject CN（跳過前面的 CA Issuer CN）與 HTTP <title> 過濾
+fake_der = b"\x30\x20\x06\x03\x55\x04\x03\x13\x07Root CA\x30\x20\x06\x03\x55\x04\x03\x0c\x11NAS-HQ.corp.local"
+assert ns._extract_cert_cn(fake_der) == "NAS-HQ", ns._extract_cert_cn(fake_der)
+assert ns._parse_http_title(b"<html><head><title>HP LaserJet M479 - Login</title></head></html>") == "HP LaserJet M479"
+assert ns._parse_http_title(b"<html><head><title>Login</title></head></html>") == ""
+
+# build()：單埠終端補查名稱 + 未管理交換器後方保留 NetBIOS/mDNS/純 ARP 設備
+fake_sw = {
+    "host": "10.0.0.2", "sysDescr": "Cisco Catalyst 2960", "sysName": "SW-EDGE", "sysOid": "1.3.6.1.4.1.9.1.1", "sysLoc": "2F",
+    "model": "C2960", "serial": "", "caps": b"\x20", "ips": {"10.0.0.2": "1"},
+    "ifs": {
+        "1": {"name": "Gi0/1", "descr": "Gi0/1", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:44:01"},
+        "2": {"name": "Gi0/2", "descr": "Gi0/2", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:44:02"},
+    },
+    "lldp": [], "cdp": [], "bridge_if": {"1": "1", "2": "2"}, "pvid": {"1": 10, "2": 10}, "tagged": {}, "poe": {}, "lag": {}, "ifstack": [],
+    "fdb": {
+        "AA:AA:AA:00:00:01": "1",  # 單埠直連電腦
+        "BB:BB:BB:00:00:01": "2",  # 未管理交換器後方（NetBIOS 有名）
+        "BB:BB:BB:00:00:02": "2",  # 未管理交換器後方（僅有 ARP IP，無 DNS）
+        "BB:BB:BB:00:00:03": "2",  # 未管理交換器後方（無 IP → 進備註）
+    },
+    "arp": {"AA:AA:AA:00:00:01": "10.0.0.51", "BB:BB:BB:00:00:01": "10.0.0.61", "BB:BB:BB:00:00:02": "10.0.0.62"},
+    "arp_if": {},
+}
+fake_res = lambda ips: {"10.0.0.51": ("PC-SINGLE", "NetBIOS"), "10.0.0.61": ("MAC-BOOK", "mDNS")}
+pj_b = ns.build([fake_sw], resolver=fake_res)
+by_ip = {d["ip"]: d for d in pj_b["devices"] if d.get("ip")}
+assert by_ip["10.0.0.51"]["name"] == "PC-SINGLE" and "NetBIOS" in by_ip["10.0.0.51"]["note"], by_ip["10.0.0.51"]
+assert by_ip["10.0.0.61"]["name"] == "MAC-BOOK" and by_ip["10.0.0.61"].get("behind"), by_ip["10.0.0.61"]
+assert "10.0.0.62" in by_ip and by_ip["10.0.0.62"].get("behind"), by_ip["10.0.0.62"]  # 沒有反向 DNS 也不再被丟掉
+hub_u = next(d for d in pj_b["devices"] if d["type"] == "hub")
+assert "BB:BB:BB:00:00:03" in hub_u["note"]
+
+# discover() 無網管拓樸推斷：>4 台有線設備自動建立「未管理交換器（推斷）」
+pj_d = {"devices": [], "cables": []}
+gw_d = {"id": "gw1", "type": "router", "name": "GW", "ports": [{"id": "gw_wan", "label": "WAN"}]}
+pj_d["devices"].append(gw_d)
+wired = [{"id": f"e{i}", "type": "end", "name": f"PC-{i}", "ports": [{"id": f"ep{i}", "label": "LAN"}]} for i in range(7)]
+pj_d["devices"].extend(wired)
+assert ns._link_discovered_wired(pj_d, gw_d, wired) is True
+assert len(gw_d["ports"]) == 2  # WAN + LAN1（不再硬塞 7 個 LAN 埠）
+assert any(d["type"] == "hub" and "未管理交換器" in d["name"] for d in pj_d["devices"])
+assert len(pj_d["cables"]) == 8  # 1 條上行 + 7 條終端
+print("SNMP multi-protocol naming & unmanaged topology OK")
+
+# 測試現場拔插認線（LinkWatch）狀態機：up → dropped → replugged、down → appeared、ack、stop
+sim_alive = {"10.0.0.11": 0.002, "10.0.0.12": None}
+lw = S.LinkWatch(ping_fn=lambda ip: sim_alive.get(ip))
+ok_lw, _ = lw.start([{"id": "d11", "name": "PC-11", "ip": "10.0.0.11"}, {"id": "d12", "name": "PC-12", "ip": "10.0.0.12"}, {"id": "bad", "name": "X", "ip": "999.1.1.1"}])
+assert ok_lw
+lw.stop_ev.set()  # 手動步進 probe_once，確保測試精準無時間競爭
+with lw.lock: lw.running = True
+lw.probe_once()
+st_m = {x["id"]: x["state"] for x in lw.status()["items"]}
+assert st_m == {"d11": "up", "d12": "down"}, st_m
+sim_alive["10.0.0.11"] = None   # 模擬拔線
+sim_alive["10.0.0.12"] = 0.003  # 模擬插上線
+lw.probe_once()
+st_m = {x["id"]: x["state"] for x in lw.status()["items"]}
+assert st_m == {"d11": "dropped", "d12": "appeared"}, st_m
+sim_alive["10.0.0.11"] = 0.002  # 模擬插回
+lw.probe_once()
+rows = lw.status()["items"]
+assert rows[0]["id"] == "d11" and rows[0]["state"] == "replugged", rows
+lw.ack("d11")
+assert [x["id"] for x in lw.status()["items"]] == ["d12"]
+lw.stop()
+print("LinkWatch state machine OK")
+
+
+

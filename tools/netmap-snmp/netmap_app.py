@@ -340,7 +340,8 @@ class App:
         if how == "replace":
             if s.store.project.get("devices"):
                 bk = os.path.join(s.store.dir, "backup"); os.makedirs(bk, exist_ok=True)
-                json.dump(s.store.project, open(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8"), ensure_ascii=False)
+                with open(os.path.join(bk, f"before-scan-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w", encoding="utf-8") as f:
+                    json.dump(s.store.project, f, ensure_ascii=False)
             s.store.set_project(project); msg = f"已帶入網頁：{len(project['devices'])} 台設備、{len(project['cables'])} 條線"
         else:
             proj = json.loads(json.dumps(s.store.project))
@@ -397,7 +398,8 @@ class App:
         p = filedialog.asksaveasfilename(title="另存掃描結果", defaultextension=".json", initialfile=f"netmap-scan-{time.strftime('%Y%m%d-%H%M')}.json",
                                          filetypes=[("netmap 專案檔", "*.json")])
         if p:
-            json.dump(s.last_project, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(s.last_project, f, ensure_ascii=False, indent=1)
             s.write(f"已存成 {p}，可到 {WEB} 匯入。")
 
     # ───────────── 監控服務分頁 ─────────────
