@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.46.0 · netmap.exe v1.20.26</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.46.1 · netmap.exe v1.20.26</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.46.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.46.1</a>
   </div>
 </div>
 
@@ -1209,7 +1209,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.46.0　2.5D 戰情室「公司／家庭」雙模式、三房一廳微縮剖面格局與立體建築視覺升級</b><span class="tag new">最新 · 2026-12-03</span></div><ul><li>新增「家庭網路（三房一廳＋Mesh）」範本與 3 種居家終端類型（智慧電視、遊戲機、智慧家電），專案模式（S.mode）自動保存與還原。</li><li>2.5D 戰情室頂部新增「🏢 公司 / 🏠 家庭」模式切換：家庭模式自動排成「玄關弱電箱（玻璃隔間）＋書房 STUDY＋客廳 LIVING（地毯區）＋臥室 BEDROOM（低矮實體隔間牆）」微縮剖面格局，HUD 指標與快捷鍵同步切換居家用語。</li><li>全面升級 2.5D 微縮立體視覺（公司與家庭模式同步受惠）：無縫 L 形厚實 3D 剖面建築外牆、金屬框玻璃隔間與反光條、圓角 90° 平行霓虹發光線路、貼牆發光黃金 RJ45 資訊孔＋浮動插頭氣泡、地面投影陰影、精細辦公桌（抽屜／書本／鍵盤滑鼠／離線紅桌告警），並新增居家三支天線路由器、智慧電視、直立遊戲機與掃地機器人模型。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.46.1　移除 2.5D 假格局「自動居家實景」（改由真實平面圖呈現）與新增 2.5D 設備／畫布右鍵選單</b><span class="tag new">最新 · 2026-12-03</span></div><ul><li>移除硬猜房間的「自動居家實景」固定四房排版：自動等角場景一律只依真實拓樸呈現，不憑空捏造假房間；家庭範例改附一張真實可編輯的「居家 1F」平面圖，使用者在 2D 平面圖畫好的實際格局與隔間牆進 2.5D 家庭風格即可直接套用立體呈現。</li><li>2.5D 戰情室新增完整右鍵選單（對齊 2D 平面圖右鍵功能並加入 2.5D 專屬操作）：對設備按右鍵可原地改名稱、檢視屬性與即時流量、追蹤路徑、從這裡查線、在拓樸看、開始接線、90° 旋轉、單列放大縮小圖示、標示停用／恢復、從平面圖拿掉／重設 2.5D 位置或刪除設備；對空白地板按右鍵可取消放置／接線工具或原地新增設備、開關流量與重置視角。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.46.0　2.5D 戰情室「公司／家庭」雙模式、三房一廳微縮剖面格局與立體建築視覺升級</b><span class="tag">2026-12-03</span></div><ul><li>新增「家庭網路（三房一廳＋Mesh）」範本與 3 種居家終端類型（智慧電視、遊戲機、智慧家電），專案模式（S.mode）自動保存與還原。</li><li>2.5D 戰情室頂部新增「🏢 公司 / 🏠 家庭」模式切換：家庭模式自動排成「玄關弱電箱（玻璃隔間）＋書房 STUDY＋客廳 LIVING（地毯區）＋臥室 BEDROOM（低矮實體隔間牆）」微縮剖面格局，HUD 指標與快捷鍵同步切換居家用語。</li><li>全面升級 2.5D 微縮立體視覺（公司與家庭模式同步受惠）：無縫 L 形厚實 3D 剖面建築外牆、金屬框玻璃隔間與反光條、圓角 90° 平行霓虹發光線路、貼牆發光黃金 RJ45 資訊孔＋浮動插頭氣泡、地面投影陰影、精細辦公桌（抽屜／書本／鍵盤滑鼠／離線紅桌告警），並新增居家三支天線路由器、智慧電視、直立遊戲機與掃地機器人模型。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.45.3　HUB 偵測防誤判強化、2.5D 戰情室多設備造型、右側原地檢視資訊、圖示縮放與設備下即時流量</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.26</span></div><ul><li>強化「同斷同復推斷 HUB」防誤判：自動排除 Wi-Fi 與平板／手機、將同復斷線上限收緊為 2 小時（避免隔夜關機配對）、多波次合併改為保留 ≥60% 核心成員（剔除路人）、計算共現率與高／中／低三級信心度，預設精準模式並支援嚴謹度切換與「忽略這組」（可保存與重設）。</li><li>強化現場拔插認線與 SNMP 掃描防誤建 HUB：拔插認線優先監看排除無線設備，多台 HUB 提示僅計真正斷線插回（replugged）；SNMP 掃描自動辨識 IP Phone 串接 PC、AP 底下無線用戶端與 VM 虛擬化主機埠，不再誤建假的小型／未管理交換器。</li><li>2.5D 戰情室支援全部終端設備專屬立體造型（IP Cam 攝影機、IP Phone 話機、筆電、直立 NAS、POS 收銀機、投影機、PLC 控制器、平板／手機、印表機等），並大幅提高自動場景顯示上限且優先納入特徵設備。</li><li>2.5D 右側檢視卡升級為 3 分頁側欄（概覽／埠、設備資訊、即時流量）：點選「設備資訊」直接留在右側檢視與即時編輯全部欄位（含即時切換設備種類），不再自動跳回 2D 平面。</li><li>2.5D 戰情室新增全域（頂部 − 100% ＋）與單台圖示縮放控制（60%～180%），並新增可手動開關的「📊 流量：開／關」，直接在每台設備底下顯示即時上下行速率與負載色條（或 Ping 延遲）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.45.2　修正 2.5D 戰情室將未確認／非機櫃設備誤判為機房機櫃</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>收緊 2.5D 平面圖「機房核心」自動補位邏輯：若平面圖已有任何機櫃或交換器／路由器，不再額外塞入假的「機房核心」；若平面圖上無核心設備，也僅會補上真正有線連到該平面圖且已確認的上游交換器／路由器，避免未確認或他處設備憑空變成機房機櫃。</li><li>區分真實 42U 機櫃與平放 1U 網通機盒（netbox）：只有明確歸屬機櫃（d.rack），或已確認的 16 埠以上交換器／機架式配線架／伺服器才畫成 2.5D 高機櫃；其餘未確認、未進機櫃的小型路由器／交換器、壁掛箱、ISP 數據機與桌上型 NAS 改畫成平放 1U 網通機盒，且自動場景的未確認設備會留在「待接線」區，不再強制塞進 SERVER ROOM 機房。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.45.1　修正機櫃移入重複顯示、移除機櫃徹底下架設備、2.5D 戰情室桌子與設備支援 4 向旋轉</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>修正交換器等設備移入機櫃後仍在平面圖（與 2.5D 平面圖）額外顯示一張獨立卡片的問題：放進機櫃時自動清除該張平面圖的獨立卡片，且平面圖渲染、匯出與待放清單均自動略過已在同張平面圖機櫃內的設備。</li><li>修正移除機櫃後再新增同名機櫃時舊設備仍殘留的問題：無論從平面圖刪除機櫃（刪除鈕／Delete／多選刪除）、機櫃檢視面板「移除機櫃」或機櫃視圖移除，均統一清空該機櫃內設備的機櫃／U 位歸屬與對應文字標記（支援復原）。</li><li>2.5D 戰情室新增 4 向旋轉（↙ 朝左下／↖ 朝左上／↗ 朝右上／↘ 朝右下）：選取桌子、印表機、HUB 或機櫃後按鍵盤 R（Shift+R 逆時針）或點右側檢視卡「↻ 方向」即可自由旋轉並具備真實前後遮擋；放置新設備時也可先按 R 旋轉幽靈預覽方向（支援復原）。</li></ul></div>
@@ -1451,7 +1452,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.46.0 · netmap.exe v1.20.26 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.46.1 · netmap.exe v1.20.26 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

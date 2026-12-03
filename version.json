@@ -1,8 +1,8 @@
 {
- "web": "3.46.0",
+ "web": "3.46.1",
  "exe": "1.20.26",
  "date": "2026-12-03",
- "title": "2.5D 戰情室「公司／家庭」雙模式、三房一廳微縮剖面格局與立體建築視覺升級",
+ "title": "移除 2.5D 假格局自動居家實景（改由真實平面圖呈現）與新增 2.5D 右鍵選單",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
