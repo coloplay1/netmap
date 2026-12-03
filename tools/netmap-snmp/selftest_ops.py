@@ -163,5 +163,44 @@ assert [x["id"] for x in lw.status()["items"]] == ["d12"]
 lw.stop()
 print("LinkWatch state machine OK")
 
+# 測試心跳歷史同斷同復（co_outage_groups）推斷未管理 HUB：正常群組、過濾全域斷線、排除已接同 HUB
+st3 = S.Store(tempfile.mkdtemp())
+st3.set_project({
+    "devices": [
+        {"id": "fw1", "type": "fw", "name": "FW", "ip": "10.0.0.1", "ports": [{"id": "fwp1", "label": "LAN"}]},
+        {"id": "h0", "type": "hub", "name": "HUB-OLD", "ports": [{"id": "hp1", "label": "1"}, {"id": "hp2", "label": "2"}]},
+        {"id": "a1", "type": "end", "name": "PC-A1", "ip": "10.0.0.11", "ports": [{"id": "a1p", "label": "LAN"}]},
+        {"id": "a2", "type": "end", "name": "PC-A2", "ip": "10.0.0.12", "ports": [{"id": "a2p", "label": "LAN"}]},
+        {"id": "a3", "type": "end", "name": "PC-A3", "ip": "10.0.0.13", "ports": [{"id": "a3p", "label": "LAN"}]},
+        {"id": "b1", "type": "end", "name": "PC-B1", "ip": "10.0.0.21", "ports": [{"id": "b1p", "label": "LAN"}]},
+        {"id": "b2", "type": "end", "name": "PC-B2", "ip": "10.0.0.22", "ports": [{"id": "b2p", "label": "LAN"}]},
+        {"id": "c1", "type": "end", "name": "PC-C1", "ip": "10.0.0.31", "ports": [{"id": "c1p", "label": "LAN"}]},
+        {"id": "c2", "type": "end", "name": "PC-C2", "ip": "10.0.0.32", "ports": [{"id": "c2p", "label": "LAN"}]},
+    ],
+    "cables": [
+        {"id": "cb1", "a": "hp1", "b": "b1p"},
+        {"id": "cb2", "a": "hp2", "b": "b2p"},
+    ],
+}, None, "ci")
+t_now = int(time.time())
+# 波次 1 與波次 2：a1, a2, a3 兩次同斷同復（應被偵測為一組）
+for base in (t_now - 7200, t_now - 3600):
+    for i, did in enumerate(("a1", "a2", "a3")):
+        st3.add_event({"ts": base + i * 5, "kind": "down", "dev": did, "name": did})
+        st3.add_event({"ts": base + 90 + i * 4, "kind": "up", "dev": did, "name": did})
+# 波次 3：b1, b2 已接在同一台 HUB-OLD 上（應略過不重複建議）
+for i, did in enumerate(("b1", "b2")):
+    st3.add_event({"ts": t_now - 2400 + i * 3, "kind": "down", "dev": did, "name": did})
+    st3.add_event({"ts": t_now - 2350 + i * 3, "kind": "up", "dev": did, "name": did})
+# 波次 4：含防火牆 fw1 的全域斷線（應略過）
+for i, did in enumerate(("fw1", "c1", "c2")):
+    st3.add_event({"ts": t_now - 1200 + i * 2, "kind": "down", "dev": did, "name": did})
+grps = st3.co_outage_groups()
+assert len(grps) == 1, grps
+assert [d["id"] for d in grps[0]["devices"]] == ["a1", "a2", "a3"], grps[0]
+assert grps[0]["count"] == 2 and grps[0]["paired"] == 2 and grps[0]["unwired_cnt"] == 3, grps[0]
+print("Co-outage HUB clustering OK")
+
+
 
 
