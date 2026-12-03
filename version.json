@@ -1,8 +1,8 @@
 {
- "web": "3.45.2",
- "exe": "1.20.25",
- "date": "2026-11-12",
- "title": "安裝程式改用資料夾版，避免 Python DLL 載入失敗",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.25.exe",
+ "web": "3.45.3",
+ "exe": "1.20.26",
+ "date": "2026-12-03",
+ "title": "HUB 偵測防誤判強化與 2.5D 戰情室多設備造型／右側檢視／圖示縮放／流量顯示",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

@@ -995,7 +995,64 @@ def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4, resolve=True, re
             if behind_hub is not None: e["behind"] = behind_hub["id"]
             return e
 
+        VM_MAC_PREFIXES = ("00:50:56", "00:0C:29", "00:05:69", "00:15:5D", "52:54:00", "08:00:27", "00:16:3E", "02:42:")
+
+        def peek_kind(mac):
+            ip = arp.get(mac, "")
+            nm_info = resolved.get(ip) if ip else None
+            host_nm = nm_info[0] if isinstance(nm_info, tuple) else (nm_info or "")
+            vendor = oui_vendor(mac)
+            brand = brand_from_vendor(vendor) if vendor and vendor != "隨機 MAC" else ""
+            etyp, ekind = guess_kind([], brand, vendor, False, host_nm)
+            if etyp not in ("end", "ap"): etyp, ekind = "end", "其他"
+            return ip, host_nm, etyp, ekind
+
         for dev, p, pid, ms in sw_jobs:
+            # 3.1) 排除常見多 MAC 誤判成 HUB 的三種情境：IP 電話串接 PC、AP 底下無線用戶端、虛擬化主機（VM）
+            if len(ms) == 2:
+                k0, k1 = peek_kind(ms[0]), peek_kind(ms[1])
+                if (k0[3] == "IP Phone") != (k1[3] == "IP Phone"):
+                    ph_m, ph_k = (ms[0], k0) if k0[3] == "IP Phone" else (ms[1], k1)
+                    pc_m, pc_k = (ms[1], k1) if k0[3] == "IP Phone" else (ms[0], k0)
+                    phone = make_endpoint(ph_m, ph_k[0], p["vlan"], "由 MAC 表推斷（IP 電話串接電腦）")
+                    pc_port = {"id": nid("p"), "label": "PC", "kind": "rj45", "poe": False, "mode": "access", "vlan": p["vlan"], "tagged": "", "lag": "", "note": "IP 電話後方 PC 串接埠"}
+                    phone["ports"].append(pc_port)
+                    D.append(phone); add_cable(pid, phone["ports"][0]["id"])
+                    pc_dev = make_endpoint(pc_m, pc_k[0], p["vlan"], f"串接在 {phone['name']} 後方（非未管理交換器）")
+                    D.append(pc_dev); add_cable(pc_port["id"], pc_dev["ports"][0]["id"])
+                    continue
+            if len(ms) > 1:
+                ap_macs = [m for m in ms if peek_kind(m)[2] == "ap"]
+                if len(ap_macs) == 1:
+                    ap_m = ap_macs[0]
+                    ap_dev = make_endpoint(ap_m, arp.get(ap_m, ""), p["vlan"], f"由 MAC 表推斷（無線基地台，埠上另有 {len(ms) - 1} 個無線用戶端 MAC）")
+                    D.append(ap_dev); add_cable(pid, ap_dev["ports"][0]["id"])
+                    w_skipped = 0
+                    for wm in [m for m in ms if m != ap_m][:24]:
+                        wip = arp.get(wm, "")
+                        if not wip: w_skipped += 1; continue
+                        we = make_endpoint(wm, wip, p["vlan"], f"由 {dev['name']} {p['label']} MAC 表推斷為無線用戶端（連至 {ap_dev['name']}）")
+                        we["wifi"] = {"ap": ap_dev["id"], "band": "", "auto": True}
+                        D.append(we)
+                    if w_skipped:
+                        ap_dev["note"] += f"；另有 {w_skipped} 個查無 IP 的無線 MAC 未建節點"
+                    continue
+                vm_macs = [m for m in ms if m.startswith(VM_MAC_PREFIXES)]
+                if vm_macs and len(vm_macs) >= len(ms) - 1:
+                    phys = [m for m in ms if m not in vm_macs]
+                    host_m = phys[0] if phys else ms[0]
+                    host_ip = arp.get(host_m, "")
+                    guests = [f"{peek_kind(m)[1] or arp.get(m, m)}" for m in ms if m != host_m][:12]
+                    note_vm = f"由 MAC 表推斷為虛擬化主機（{dev['name']} {p['label']} 含 {len(vm_macs)} 個 VM MAC，非未管理交換器）"
+                    if guests:
+                        note_vm += "；虛擬機：" + "、".join(guests) + ("…" if len(ms) - 1 > 12 else "")
+                    host_dev = make_endpoint(host_m, host_ip, p["vlan"], note_vm)
+                    host_dev["type"] = "end"; host_dev["kind"] = "伺服器"
+                    if not host_ip and host_dev["name"] == host_m:
+                        host_dev["name"] = f"虛擬化主機（{dev['name']} {p['label']}）"[:40]
+                    D.append(host_dev); add_cable(pid, host_dev["ports"][0]["id"])
+                    continue
+
             if len(ms) > max_macs_per_port:
                 hub = {"id": nid("d"), "type": "hub", "name": f"未管理交換器（{dev['name']} {p['label']}）", "brand": "", "model": "", "ip": "", "mac": "", "gw": "",
                        "loc": "", "note": f"這個埠學到 {len(ms)} 個 MAC，推測接了一台未管理交換器或 Hub", "rack": "", "u": "", "uh": "", "x": 0, "y": 0,
@@ -1200,11 +1257,11 @@ def guess_kind(ports, brand, vendor, is_gw, name=""):
     if is_gw: return "router", None
     if {9100, 631} & set(ports) or brand in ("Brother", "Epson", "Canon", "Ricoh", "Kyocera", "FUJIFILM"): return "end", "印表機"
     if 554 in ports or brand in ("Hikvision", "Dahua", "VIVOTEK", "Axis"): return "end", "IP Cam"
-    if 5060 in ports or brand in ("Yealink", "Grandstream"): return "end", "IP Phone"
+    if 5060 in ports or brand in ("Yealink", "Grandstream", "Poly", "Polycom", "Avaya", "Snom", "Mitel") or re.search(r"(^|[-_ ])(sep[0-9a-f]{6,}|ip[-_ ]?phone|voip|yealink|polycom|grandstream|avaya|snom|mitel|fanvil)", t): return "end", "IP Phone"
     if brand in ("Synology", "QNAP") or ({5000, 5001} <= set(ports)): return "end", "NAS"
     if 3389 in ports or {445, 139} & set(ports): return "end", "PC 桌機"
     if 62078 in ports or "iphone" in t or "ipad" in t: return "end", "其他"
-    if brand in ("Ubiquiti", "Aruba (HPE)", "Ruckus") and 22 in ports: return "ap", None
+    if (brand in ("Ubiquiti", "Aruba (HPE)", "Ruckus") and (22 in ports or not ports)) or re.search(r"(^|[-_ ])(ap[-_\d]|ap$|u6[-_]|uap[-_]|eap[-_\d]|air[-_]|wap[-_\d]|unifi[-_ ]?ap|aruba[-_ ]?ap|ruckus)", t): return "ap", None
     return "end", "其他"
 
 def reverse_name(ip, timeout=1.5):

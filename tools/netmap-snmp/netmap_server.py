@@ -33,7 +33,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.25"
+VERSION = "1.20.26"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -940,8 +940,10 @@ class Store:
             rows = s.db.execute(q + " ORDER BY id DESC LIMIT ?", a + [int(limit)]).fetchall()
         return [{"id": r[0], "ts": r[1], "kind": r[2], "level": r[3], "dev": r[4], "port": r[5], "text": r[6]} for r in rows]
 
-    def co_outage_groups(s, window=45, days=90, max_ratio=0.55, limit=12):
-        """從歷史 Ping 斷線／恢復事件找出「同時斷線又同時恢復」的終端群組，推斷可能串在同一台未管理 HUB／交換器下。"""
+    def co_outage_groups(s, window=45, days=90, max_ratio=0.55, limit=12, mode="strict"):
+        """從歷史 Ping 斷線／恢復事件找出「同時斷線又同時恢復」的終端群組，推斷可能串在同一台未管理 HUB／交換器下。
+        mode: 'high'（極嚴格）、'strict'（預設：僅保留高／中信心，過濾單次偶發與頻繁開關機巧合）、'all'（含低信心參考）。
+        """
         cutoff = int(time.time()) - int(days) * 86400
         with s.lock:
             rows = s.db.execute(
@@ -985,16 +987,23 @@ class Store:
 
         def is_candidate(did):
             d = devs.get(did)
-            if not d or d.get("off") or d.get("kind") == "手機":
+            if not d or d.get("off"):
+                return False
+            if d.get("kind") in ("手機", "平板 / HMI"):
+                return False
+            # 排除明確標為無線（Wi-Fi）的設備，避免 AP 重開／訊號波動誤判成有線 HUB
+            w = d.get("wifi")
+            if isinstance(w, dict) and w.get("ap"):
                 return False
             return d.get("type") in ("end", "ap")
 
         monitored_cnt = max(1, sum(1 for d in devs.values() if d.get("ip") and not d.get("off") and d.get("ping", True)))
         global_cut = max(6, int(monitored_cnt * max_ratio))
 
-        # 收集每位設備的 up 時間點（已遞增排序），用於比對是否同時恢復
+        # 收集每位設備的 up 時間點與總斷線次數（用來衡量共現率、扣掉每天開關機的巧合）
         ups = {}
         downs = []
+        dev_downs = {}
         for ts, kind, did in rows:
             if did not in devs:
                 continue
@@ -1002,6 +1011,7 @@ class Store:
                 ups.setdefault(did, []).append(ts)
             elif kind == "down":
                 downs.append((ts, did))
+                dev_downs[did] = dev_downs.get(did, 0) + 1
         if not downs:
             return []
 
@@ -1020,11 +1030,14 @@ class Store:
         if cur:
             waves.append((w_start, cur))
 
+        # 限制「同復」最長斷線時間為 2 小時（7200s），避免「下班關機 → 隔天上班開機」被當成同時恢復
+        MAX_PAIR_SECS = 7200
+
         def first_up_after(did, ts0):
             arr = ups.get(did) or []
             for t in arr:
                 if t > ts0:
-                    return t if t - ts0 <= 86400 else None
+                    return t if t - ts0 <= MAX_PAIR_SECS else None
             return None
 
         # 過濾全域斷線與已知網管 Switch 斷線，檢查同時恢復
@@ -1047,26 +1060,29 @@ class Store:
                 cand_ids.append(did)
             if len(cand_ids) < 2 or len(cand_ids) > 24:
                 continue
-            # 檢查這批設備是否也都在接近時間點一起恢復
-            up_map = {did: first_up_after(did, w_ts) for did in cand_ids}
-            up_vals = sorted(t for t in up_map.values() if t is not None)
+            # 檢查這批設備是否也都在接近時間點一起恢復（且非隔夜關機）
+            up_pairs = [(t, did) for did in cand_ids for t in (first_up_after(did, w_ts),) if t is not None]
+            up_pairs.sort()
             paired = False
             down_secs = None
-            if len(up_vals) >= 2:
-                # 找落於同一個 window 內的最大同時恢復人數
-                best_run = 1
-                best_t = None
-                for i in range(len(up_vals)):
+            paired_devs = set()
+            if len(up_pairs) >= 2:
+                best_i, best_j = 0, 0
+                for i in range(len(up_pairs)):
                     j = i
-                    while j + 1 < len(up_vals) and up_vals[j + 1] - up_vals[i] <= window:
+                    while j + 1 < len(up_pairs) and up_pairs[j + 1][0] - up_pairs[i][0] <= window:
                         j += 1
-                    if j - i + 1 > best_run:
-                        best_run = j - i + 1
-                        best_t = up_vals[(i + j) // 2]
+                    if j - i > best_j - best_i:
+                        best_i, best_j = i, j
+                best_run = best_j - best_i + 1
                 if best_run >= max(2, (len(cand_ids) + 1) // 2):
                     paired = True
-                    down_secs = max(1, int(best_t - w_ts))
-            valid.append({"ts": w_ts, "devs": set(cand_ids), "paired": paired, "down_secs": down_secs})
+                    paired_devs = {did for _, did in up_pairs[best_i:best_j + 1]}
+                    mid_t = up_pairs[(best_i + best_j) // 2][0]
+                    down_secs = max(1, int(mid_t - w_ts))
+            # 若此波次有明顯「同時恢復」子集合（>=2 台），排除未一起恢復的路人設備
+            wave_devs = paired_devs if len(paired_devs) >= 2 else set(cand_ids)
+            valid.append({"ts": w_ts, "devs": wave_devs, "paired": paired, "down_secs": down_secs})
 
         if not valid:
             return []
@@ -1112,9 +1128,9 @@ class Store:
 
         # 二次整併：指向同一台既有 HUB 或子集合重疊度 >= 0.75 的候選群組合併成一張
         merged = []
-        clusters.sort(key=lambda cl: (len(cl["union"]), len(cl["waves"])), reverse=True)
+        clusters.sort(key=lambda cl: (len(cl["core"]), len(cl["waves"])), reverse=True)
         for cl in clusters:
-            members = set(cl["union"]) if len(cl["union"]) <= 12 else set(cl["core"])
+            members = set(cl["core"]) if len(cl["waves"]) >= 2 else set(cl["union"])
             if len(members) < 2:
                 continue
             thub = detect_target_hub(members)
@@ -1134,9 +1150,27 @@ class Store:
             if not absorbed:
                 merged.append({"members": members, "waves": list(cl["waves"]), "target_hub": thub})
 
+        conf_rank = {"high": 3, "med": 2, "low": 1}
+        mode = mode if mode in ("high", "strict", "all") else "strict"
         out = []
         for m in merged:
-            dids = sorted(m["members"], key=lambda x: devs[x].get("name", ""))
+            n_waves = len(m["waves"])
+            freq = {}
+            for w in m["waves"]:
+                for did in w["devs"]:
+                    freq[did] = freq.get(did, 0) + 1
+            thid = m["target_hub"]
+            # 多波次時只保留高共現核心成員（>=60% 波次出現，或已接在目標 HUB 底下且 >=50% 出現），剔除僅湊巧重疊 1 次的路人設備
+            if n_waves >= 2:
+                min_core = max(2, (n_waves * 3 + 4) // 5)
+                min_hub_ref = max(1, (n_waves + 1) // 2)
+                kept = [
+                    did for did, c in freq.items()
+                    if c >= min_core or (thid and not is_unwired(did) and thid in up_cache.get(did, ()) and c >= min_hub_ref)
+                ]
+            else:
+                kept = list(freq.keys())
+            dids = sorted(kept, key=lambda x: devs[x].get("name", ""))
             if len(dids) < 2:
                 continue
             unwired = [did for did in dids if is_unwired(did)]
@@ -1148,28 +1182,48 @@ class Store:
                     common_net = nets if common_net is None else (common_net & nets)
                 if common_net:
                     continue
-            cnt = len(m["waves"])
+            cnt = n_waves
             paired_cnt = sum(1 for w in m["waves"] if w["paired"])
+            short_paired = sum(1 for w in m["waves"] if w["paired"] and (w["down_secs"] or 99999) <= 600)
+            # 計算共現率（同斷次數 / 各自總斷線次數的平均值），過濾每天開關機偶然撞在一起的桌機
+            ratios = [min(1.0, freq.get(did, 0) / max(1, dev_downs.get(did, 1))) for did in dids]
+            affinity = sum(ratios) / len(ratios) if ratios else 0.0
+            aff_pct = int(round(affinity * 100))
+
+            if (paired_cnt >= 2 and affinity >= 0.25) or (paired_cnt >= 1 and short_paired >= 1 and len(dids) >= 3 and affinity >= 0.40) or (thid and paired_cnt >= 1 and affinity >= 0.30):
+                confidence = "high"
+            elif (paired_cnt >= 2 and affinity >= 0.12) or (paired_cnt >= 1 and short_paired >= 1 and affinity >= 0.25) or (cnt >= 3 and affinity >= 0.35):
+                confidence = "med"
+            else:
+                confidence = "low"
+
+            if mode == "high" and confidence != "high":
+                continue
+            if mode == "strict" and confidence == "low":
+                continue
+
             last_w = max(m["waves"], key=lambda w: w["ts"])
-            thid = m["target_hub"]
             target_hub = {"id": thid, "name": devs[thid].get("name", ""), "type": devs[thid].get("type", "")} if thid and thid in devs else None
             if target_hub and unwired:
-                reason = f"過去 {days} 天內與「{target_hub['name']}」底下設備同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "") + f"，尚有 {len(unwired)} 台未接線"
+                reason = f"過去 {days} 天內與「{target_hub['name']}」底下設備同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "") + f"，共現率 {aff_pct}%，尚有 {len(unwired)} 台未接線"
             else:
-                reason = f"過去 {days} 天內同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "")
+                reason = f"過去 {days} 天內同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "") + f"，共現率 {aff_pct}%"
                 if unwired:
                     reason += f"，含 {len(unwired)} 台未接線／待接線"
             out.append({
                 "devices": [{"id": did, "name": devs[did].get("name", ""), "ip": devs[did].get("ip", ""), "unwired": did in unwired} for did in dids],
                 "count": cnt,
                 "paired": paired_cnt,
+                "short_paired": short_paired,
+                "affinity": aff_pct,
+                "confidence": confidence,
                 "last_ts": last_w["ts"],
                 "down_secs": last_w["down_secs"],
                 "unwired_cnt": len(unwired),
                 "target_hub": target_hub,
                 "reason": reason,
             })
-        out.sort(key=lambda x: (x["unwired_cnt"] > 0, bool(x["target_hub"]), x["paired"] > 0, x["count"], len(x["devices"]), x["last_ts"]), reverse=True)
+        out.sort(key=lambda x: (x["unwired_cnt"] > 0, conf_rank.get(x["confidence"], 0), bool(x["target_hub"]), x["paired"], x["count"], x["affinity"], len(x["devices"]), x["last_ts"]), reverse=True)
         return out[:max(int(limit), 20)]
 
     # ---------- 圖面比對 ----------
@@ -2156,7 +2210,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/cooutage":
             win = max(10, min(300, int(arg("window", "45") or 45)))
             days = max(1, min(180, int(arg("days", "90") or 90)))
-            return s._send(200, {"groups": st.co_outage_groups(window=win, days=days)})
+            mode = arg("mode", "strict") or "strict"
+            if mode not in ("high", "strict", "all"):
+                mode = "strict"
+            return s._send(200, {"groups": st.co_outage_groups(window=win, days=days, mode=mode)})
         if u.path == "/api/revs":
             return s._send(200, {"rev": st.rev, "revs": st.revs(min(500, int(arg("limit", "200") or 200)))})
         if u.path == "/api/revs/get":

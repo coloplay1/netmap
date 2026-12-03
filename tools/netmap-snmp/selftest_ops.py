@@ -211,8 +211,98 @@ for i, did in enumerate(("b1", "b2", "b3")):
 grps2 = st3.co_outage_groups()
 hub_grps = [g for g in grps2 if g.get("target_hub") and g["target_hub"]["id"] == "h0"]
 assert len(hub_grps) == 1, grps2
-assert hub_grps[0]["unwired_cnt"] == 1 and hub_grps[0]["count"] == 4 and hub_grps[0]["paired"] == 4, hub_grps[0]
-print("Co-outage HUB clustering OK")
+assert hub_grps[0]["unwired_cnt"] == 1 and hub_grps[0]["count"] == 4 and hub_grps[0]["paired"] == 4 and hub_grps[0]["confidence"] == "high", hub_grps[0]
+
+# 防誤判測試：1) 單次未同復 2) 隔夜 12 小時關機 3) Wi-Fi 設備 4) 偶發路人剔除 5) 頻繁獨立開關機低共現率
+st3.project["devices"].extend([
+    {"id": "ap1", "type": "ap", "name": "AP-1", "ip": "10.0.0.5", "ports": [{"id": "ap1p", "label": "ETH1"}]},
+    {"id": "w1", "type": "end", "name": "NB-W1", "ip": "10.0.0.41", "wifi": {"ap": "ap1"}, "ports": [{"id": "w1p", "label": "LAN"}]},
+    {"id": "w2", "type": "end", "name": "NB-W2", "ip": "10.0.0.42", "wifi": {"ap": "ap1"}, "ports": [{"id": "w2p", "label": "LAN"}]},
+    {"id": "ov1", "type": "end", "name": "PC-OV1", "ip": "10.0.0.43", "ports": [{"id": "ov1p", "label": "LAN"}]},
+    {"id": "ov2", "type": "end", "name": "PC-OV2", "ip": "10.0.0.44", "ports": [{"id": "ov2p", "label": "LAN"}]},
+    {"id": "by1", "type": "end", "name": "PC-BYST", "ip": "10.0.0.45", "ports": [{"id": "by1p", "label": "LAN"}]},
+    {"id": "nz1", "type": "end", "name": "PC-NOISY1", "ip": "10.0.0.46", "ports": [{"id": "nz1p", "label": "LAN"}]},
+    {"id": "nz2", "type": "end", "name": "PC-NOISY2", "ip": "10.0.0.47", "ports": [{"id": "nz2p", "label": "LAN"}]},
+])
+# 1) 單次未同復：c1, c2 只同時 down 一次且不同步恢復
+st3.add_event({"ts": t_now - 80000, "kind": "down", "dev": "c1", "name": "c1"})
+st3.add_event({"ts": t_now - 79995, "kind": "down", "dev": "c2", "name": "c2"})
+# 2) 隔夜 12 小時關機（43200s > 7200s）：ov1, ov2 連續兩晚同斷同開
+for base in (t_now - 170000, t_now - 85000):
+    for i, did in enumerate(("ov1", "ov2")):
+        st3.add_event({"ts": base + i * 4, "kind": "down", "dev": did, "name": did})
+        st3.add_event({"ts": base + 43200 + i * 4, "kind": "up", "dev": did, "name": did})
+# 3) Wi-Fi 設備 3 次短時間同斷同復
+for base in (t_now - 20000, t_now - 19000, t_now - 18000):
+    for i, did in enumerate(("w1", "w2")):
+        st3.add_event({"ts": base + i * 3, "kind": "down", "dev": did, "name": did})
+        st3.add_event({"ts": base + 60 + i * 3, "kind": "up", "dev": did, "name": did})
+# 4) 路人 by1 僅在 a1,a2,a3 第 3 波次湊巧一起斷線 1 次（1/3 < 60%，應被剔除）
+for i, did in enumerate(("a1", "a2", "a3", "by1")):
+    st3.add_event({"ts": t_now - 15000 + i * 3, "kind": "down", "dev": did, "name": did})
+    st3.add_event({"ts": t_now - 14940 + i * 3, "kind": "up", "dev": did, "name": did})
+# 5) 頻繁獨立開關機（nz1, nz2 各自獨立斷 20 次，僅巧合重疊 2 次 → affinity < 12% → low）
+for k in range(20):
+    st3.add_event({"ts": t_now - 500000 + k * 2000, "kind": "down", "dev": "nz1", "name": "nz1"})
+    st3.add_event({"ts": t_now - 500000 + k * 2000 + 300, "kind": "up", "dev": "nz1", "name": "nz1"})
+    st3.add_event({"ts": t_now - 499000 + k * 2000, "kind": "down", "dev": "nz2", "name": "nz2"})
+    st3.add_event({"ts": t_now - 499000 + k * 2000 + 300, "kind": "up", "dev": "nz2", "name": "nz2"})
+for base in (t_now - 12000, t_now - 10000):
+    for i, did in enumerate(("nz1", "nz2")):
+        st3.add_event({"ts": base + i * 3, "kind": "down", "dev": did, "name": did})
+        st3.add_event({"ts": base + 80 + i * 3, "kind": "up", "dev": did, "name": did})
+
+grps_strict = st3.co_outage_groups(mode="strict")
+strict_sets = [{d["id"] for d in g["devices"]} for g in grps_strict]
+assert not any("w1" in s or "w2" in s for s in strict_sets), f"Wi-Fi should be excluded: {grps_strict}"
+assert not any("ov1" in s for s in strict_sets), f"Overnight shutdown should be excluded: {grps_strict}"
+assert not any("c1" in s for s in strict_sets), f"Single unpaired drop should be excluded: {grps_strict}"
+assert not any("nz1" in s for s in strict_sets), f"Noisy low-affinity PCs should be excluded: {grps_strict}"
+a_grp = next(g for g in grps_strict if any(d["id"] == "a1" for d in g["devices"]))
+assert {d["id"] for d in a_grp["devices"]} == {"a1", "a2", "a3"}, f"Bystander by1 should be pruned: {a_grp}"
+grps_all = st3.co_outage_groups(mode="all")
+assert any(any(d["id"] == "nz1" for d in g["devices"]) and g["confidence"] == "low" for g in grps_all), grps_all
+print("Co-outage HUB clustering & anti-false-positive OK")
+
+# SNMP 多 MAC 防誤判 HUB：IP 電話串接電腦、AP 底下無線用戶端、VM 虛擬化主機都不應誤建 HUB
+fake_sw2 = {
+    "host": "10.0.0.3", "sysDescr": "Cisco Catalyst 2960", "sysName": "SW-FP", "sysOid": "1.3.6.1.4.1.9.1.1", "sysLoc": "3F",
+    "model": "C2960", "serial": "", "caps": b"\x20", "ips": {"10.0.0.3": "1"},
+    "ifs": {
+        "1": {"name": "Gi0/1", "descr": "Gi0/1", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:45:01"},
+        "2": {"name": "Gi0/2", "descr": "Gi0/2", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:45:02"},
+        "3": {"name": "Gi0/3", "descr": "Gi0/3", "type": 6, "speed": 1_000_000_000, "up": True, "alias": "", "mac": "00:11:22:33:45:03"},
+    },
+    "lldp": [], "cdp": [], "bridge_if": {"1": "1", "2": "2", "3": "3"}, "pvid": {"1": 10, "2": 10, "3": 10}, "tagged": {}, "poe": {}, "lag": {}, "ifstack": [],
+    "fdb": {
+        "CC:00:00:00:00:01": "1", "CC:00:00:00:00:02": "1",  # IP Phone + PC
+        "DD:00:00:00:00:01": "2", "DD:00:00:00:00:02": "2", "DD:00:00:00:00:03": "2",  # AP + 2 wireless clients
+        "EE:00:00:00:00:01": "3", "00:50:56:AA:00:01": "3", "00:50:56:AA:00:02": "3",  # ESXi host + 2 VMware VMs
+    },
+    "arp": {
+        "CC:00:00:00:00:01": "10.0.1.11", "CC:00:00:00:00:02": "10.0.1.12",
+        "DD:00:00:00:00:01": "10.0.1.21", "DD:00:00:00:00:02": "10.0.1.22", "DD:00:00:00:00:03": "10.0.1.23",
+        "EE:00:00:00:00:01": "10.0.1.31", "00:50:56:AA:00:01": "10.0.1.32", "00:50:56:AA:00:02": "10.0.1.33",
+    },
+    "arp_if": {},
+}
+fake_res2 = lambda ips: {
+    "10.0.1.11": ("SEP0011223344", "DNS"), "10.0.1.12": ("PC-DESK01", "DNS"),
+    "10.0.1.21": ("AP-3F-01", "DNS"), "10.0.1.22": ("NB-USER1", "DNS"), "10.0.1.23": ("NB-USER2", "DNS"),
+    "10.0.1.31": ("ESXI-01", "DNS"), "10.0.1.32": ("VM-WEB", "DNS"), "10.0.1.33": ("VM-DB", "DNS"),
+}
+pj_fp = ns.build([fake_sw2], resolver=fake_res2)
+assert not any(d["type"] == "hub" for d in pj_fp["devices"]), [d for d in pj_fp["devices"] if d["type"] == "hub"]
+ph_dev = next(d for d in pj_fp["devices"] if d["ip"] == "10.0.1.11")
+assert ph_dev["kind"] == "IP Phone" and len(ph_dev["ports"]) == 2, ph_dev
+ap_dev = next(d for d in pj_fp["devices"] if d["ip"] == "10.0.1.21")
+assert ap_dev["type"] == "ap"
+w_cli = [d for d in pj_fp["devices"] if d.get("wifi", {}).get("ap") == ap_dev["id"]]
+assert len(w_cli) == 2, w_cli
+vm_host = next(d for d in pj_fp["devices"] if d["ip"] == "10.0.1.31")
+assert vm_host["kind"] == "伺服器" and "VM-WEB" in vm_host["note"], vm_host
+print("SNMP anti-false-HUB (IP Phone / AP / VM Host) OK")
+
 
 
 
