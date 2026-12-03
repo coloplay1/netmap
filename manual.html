@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.45.0 · netmap.exe v1.20.25</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.45.1 · netmap.exe v1.20.25</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.45.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.45.1</a>
   </div>
 </div>
 
@@ -1209,7 +1209,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.45.0　2.5D 戰情室直接編輯模式（拖移、放置、接線、即時修改）與修正未配置設備彈遠</b><span class="tag new">最新 · 2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>2.5D 戰情室頂部新增「✏ 編輯 / ✏ 編輯中」模式切換：編輯模式下底部自動切換為 6 鍵建造工具列（[1] 拖移、[2] 接線、[3] +交換器、[4] +HUB、[5] +終端、[6] +空孔）與 ↶ 復原鈕（支援 Ctrl+Z／Ctrl+Y）。</li><li>支援 2.5D 地板直接拖曳搬移（0.25 格點對齊，按 Alt 自由定位，同步寫回平面圖 d.plan 或 2.5D 座標 d.iso）、半透明幽靈預覽點擊放置新設備，以及動態青色橡皮筋接線預覽（多埠自動彈出選埠框，檢視卡點空埠起線、右鍵拔線）。</li><li>右側設備檢視卡在編輯模式下可直接即時修改名稱、IP、位置／備註，並支援停用／恢復、兩段確認刪除與一鍵切換進階 2D 編輯。</li><li>修正未配置／未接線設備自動彈到很遠的問題：手動新增、複製、拔線或拖移的未配對設備不再被自動整理拉走；「集中未配對設備」改依每欄實際寬度緊密排在已連線設備下方；2.5D 自動等角機房的「待接線」區亦改依實際邊界緊密擺放。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.45.1　修正機櫃移入重複顯示、移除機櫃徹底下架設備、2.5D 戰情室桌子與設備支援 4 向旋轉</b><span class="tag new">最新 · 2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>修正交換器等設備移入機櫃後仍在平面圖（與 2.5D 平面圖）額外顯示一張獨立卡片的問題：放進機櫃時自動清除該張平面圖的獨立卡片，且平面圖渲染、匯出與待放清單均自動略過已在同張平面圖機櫃內的設備。</li><li>修正移除機櫃後再新增同名機櫃時舊設備仍殘留的問題：無論從平面圖刪除機櫃（刪除鈕／Delete／多選刪除）、機櫃檢視面板「移除機櫃」或機櫃視圖移除，均統一清空該機櫃內設備的機櫃／U 位歸屬與對應文字標記（支援復原）。</li><li>2.5D 戰情室新增 4 向旋轉（↙ 朝左下／↖ 朝左上／↗ 朝右上／↘ 朝右下）：選取桌子、印表機、HUB 或機櫃後按鍵盤 R（Shift+R 逆時針）或點右側檢視卡「↻ 方向」即可自由旋轉並具備真實前後遮擋；放置新設備時也可先按 R 旋轉幽靈預覽方向（支援復原）。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.45.0　2.5D 戰情室直接編輯模式（拖移、放置、接線、即時修改）與修正未配置設備彈遠</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>2.5D 戰情室頂部新增「✏ 編輯 / ✏ 編輯中」模式切換：編輯模式下底部自動切換為 6 鍵建造工具列（[1] 拖移、[2] 接線、[3] +交換器、[4] +HUB、[5] +終端、[6] +空孔）與 ↶ 復原鈕（支援 Ctrl+Z／Ctrl+Y）。</li><li>支援 2.5D 地板直接拖曳搬移（0.25 格點對齊，按 Alt 自由定位，同步寫回平面圖 d.plan 或 2.5D 座標 d.iso）、半透明幽靈預覽點擊放置新設備，以及動態青色橡皮筋接線預覽（多埠自動彈出選埠框，檢視卡點空埠起線、右鍵拔線）。</li><li>右側設備檢視卡在編輯模式下可直接即時修改名稱、IP、位置／備註，並支援停用／恢復、兩段確認刪除與一鍵切換進階 2D 編輯。</li><li>修正未配置／未接線設備自動彈到很遠的問題：手動新增、複製、拔線或拖移的未配對設備不再被自動整理拉走；「集中未配對設備」改依每欄實際寬度緊密排在已連線設備下方；2.5D 自動等角機房的「待接線」區亦改依實際邊界緊密擺放。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.44.0　獨立 2.5D 等角戰情室模式（全螢幕立體機房／辦公室實景、發光線路與互動 HUD）</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>點右上角「🎮 戰情」（或 Ctrl+K 搜尋「2.5D 戰情室」）直接切換成獨立全螢幕 2.5D 等角戰情室，按「✕ 返回編輯」或 Esc 即切回原本乾淨的 2D 編輯畫布，離開後自動停止動畫（0% 額外 CPU 耗能），零外部依賴。</li><li>直接讀取專案真實資料：有平面圖時自動將牆線與隔間拉高成 2.5D 半透明立體牆並擺放機櫃、辦公桌、印表機、HUB 與空孔（左上可切換各樓層平面圖）；無平面圖或切至「自動等角機房」時，自動建立玻璃機房與辦公區立體實景。</li><li>地面正交霓虹發光線路搭配流動封包光點（正常綠／青藍、HUB 琥珀金、離線閃紅光與 ! 警示三角、空孔發黃光氣泡），支援拖曳平移、滾輪縮放、點選亮起連回機房的整條路徑。</li><li>專屬零重疊 HUD：頂部網路健康度／即時總頻寬（或完整度）條與節點／離線／空孔篩選徽章、左上可收合現場任務卡、右下互動式設備埠位檢視卡（點埠跳轉對端、一鍵追蹤路徑／查線／回 2D 編輯），以及底部 [1]～[6] 戰術圖示列。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.43.3　同斷同復推斷 HUB 去重整併、預設只顯示未接線並支援一鍵補接到既有 HUB</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.25</span></div><ul><li>前後端同步強化同斷同復聚類：穿透配線架／資訊座辨識實際上游 HUB／交換器，並將指向同一台既有 HUB 或重疊度 ≥ 70% 的子集合群組自動整併成一張卡片，大幅消除重複顯示。</li><li>「同斷同復推斷 HUB」視窗預設勾選「只顯示未接線設備」，已全數接好線的群組不再佔版面；若同組已有設備接在既有 HUB 上，卡片直接顯示未接線設備並提供「＋ 直接接到『既有 HUB』」一鍵補接（不重複建立 HUB、接完卡片即自動消失）。</li><li>建立新 HUB 候選群組時僅歸入尚未接線的設備，原本已接線的同波次設備僅列為淡色佐證參考，避免誤動既有線路。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.43.2　修正戰情模式重疊與工具列重複、修正獨立 HUB 右鍵選取底下終端漏選</b><span class="tag">2026-12-03</span><span class="tag">netmap.exe 1.20.24</span></div><ul><li>修正未配對提示列（#unzChip）在戰情模式下與底部戰術快捷列重疊的問題：改掛載於畫布容器置中並依序分層排開，同步修正左上 OSI 圖例與「現場任務」卡、以及頂部戰情條與通知氣泡的重疊。</li><li>精簡戰情模式工具列、消除重複按鈕：底部「戰術快捷列」改為單行精簡 4 鍵（[1] +HUB、[2] 拔插認線、[3] 同斷同復、[4] 待接線清單），移除與左側設備列重複的交換器／框選／查線，並於戰情模式隱藏右下角重複的框選鈕。</li><li>修正獨立 HUB（尚未接上層交換器）右鍵「選取這台和底下的終端」漏選部分印表機或終端的問題：在拓樸層級與自動排版補上 hub／ap／patch／seat 權重，並納入 Wi-Fi 與待接線歸屬（behind）關係。</li></ul></div>
@@ -1447,7 +1448,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.45.0 · netmap.exe v1.20.25 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.45.1 · netmap.exe v1.20.25 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
