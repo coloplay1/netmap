@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.40.1 · netmap.exe v1.20.23</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.41.0 · netmap.exe v1.20.23</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -114,7 +114,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <li><a href="#build">2. 畫圖</a>
   <ol><li><a href="#b-dev">設備與型號</a></li><li><a href="#b-cable">接線</a></li><li><a href="#b-wifi">無線連線</a></li><li><a href="#b-patch">配線架與資訊座</a></li><li><a href="#b-fiber">光纖</a></li><li><a href="#port">埠設定</a></li><li><a href="#b-layout">排列與走線</a></li><li><a href="#b-select">選取多台設備</a></li><li><a href="#b-pages">多張圖與全部總覽</a></li></ol></li>
 <li><a href="#auto">3. 自動建圖</a>
-  <ol><li><a href="#e-setup">安裝 netmap.exe</a></li><li><a href="#e-install">免安裝版</a></li><li><a href="#e-webscan">在網頁裡掃描</a></li><li><a href="#e-scan">SNMP 掃描</a></li><li><a href="#e-disc">網段探索</a></li><li><a href="#e-autosnmp">自動偵測 SNMP</a></li><li><a href="#e-ipmac">匯入 IP／MAC</a></li><li><a href="#e-wimport">匯入配線表／弱電清冊</a></li><li><a href="#a-lldp">匯入 LLDP</a></li><li><a href="#e-hub">沒有管理功能的設備</a></li><li><a href="#e-home">在家測試</a></li></ol></li>
+  <ol><li><a href="#e-setup">安裝 netmap.exe</a></li><li><a href="#e-install">免安裝版</a></li><li><a href="#e-webscan">在網頁裡掃描</a></li><li><a href="#e-scan">SNMP 掃描</a></li><li><a href="#e-disc">網段探索</a></li><li><a href="#e-autosnmp">自動偵測 SNMP</a></li><li><a href="#e-ipmac">匯入 IP／MAC</a></li><li><a href="#e-wimport">匯入配線表／弱電清冊</a></li><li><a href="#a-lldp">匯入 LLDP</a></li><li><a href="#e-hub">沒有管理功能的設備</a></li><li><a href="#e-linkwatch">拔插認線（傻瓜交換器對孔）</a></li><li><a href="#e-home">在家測試</a></li></ol></li>
 <li><a href="#trace">4. 查線與檢視</a>
   <ol><li><a href="#t-trace">查線路</a></li><li><a href="#v-rack">機櫃視圖</a></li><li><a href="#v-table">線路表</a></li><li><a href="#v-plan">平面圖</a></li><li><a href="#v-layer">圖層與線色</a></li><li><a href="#v-panel">面板與主題</a></li><li><a href="#s-labels">線標列印</a></li></ol></li>
 <li><a href="#monitor">5. 監控</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.40.1</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.41.0</a>
   </div>
 </div>
 
@@ -182,20 +182,21 @@ code,td,li,p{overflow-wrap:anywhere}
 <div class="tip"><b>💡</b>所有修改都會自動存在這台電腦的瀏覽器。換電腦或要備份，請用「檔案 → 匯出 JSON」。</div>
 
 <h3 id="ui">介面導覽</h3>
-<figure><img src="manual/map.jpg" alt="主畫面" loading="lazy"><figcaption>主畫面（拓樸視圖）</figcaption></figure>
+<figure><img src="manual/map.jpg" alt="主畫面" loading="lazy"><figcaption>主畫面（拓樸視圖）：頂列 5 分頁、搜尋框與 Ctrl K 快速指令面板、左側附簡短標籤的設備欄。</figcaption></figure>
 <div class="tw"><table>
 <tr><th>位置</th><th>內容</th></tr>
 <tr><td>左上標誌</td><td>點一下回到開始頁（新增／匯入／範例）。</td></tr>
-<tr><td>上方分頁</td><td><b>拓樸視圖</b>（連線圖）、<b>機櫃視圖</b>（依 U 位排列）、<b>線路表</b>（所有線一覽）。</td></tr>
-<tr><td>搜尋列</td><td>打設備名稱、IP、MAC 或線號，按 <kbd>Enter</kbd> 跳到符合的設備。</td></tr>
+<tr><td>上方分頁</td><td><b>拓樸</b>（連線圖）、<b>機櫃</b>（依 U 位排列）、<b>線路表</b>（線路對照與設備清單）、<b>平面</b>（座位、線號與底圖位置）、<b>排障</b>（斷線問題、查線與維修單）。</td></tr>
+<tr><td>搜尋列與 Ctrl K</td><td>打設備名稱、IP、MAC 或線號，按 <kbd>Enter</kbd> 跳到符合的設備。點右側 <b>Ctrl K</b>（或按 <kbd>Ctrl</kbd>+<kbd>K</kbd>／<kbd>⌘</kbd>+<kbd>K</kbd>）開啟<b>快速指令面板</b>，用鍵盤快速切視圖、跳樓層、對焦設備／線號或執行常用動作。</td></tr>
 <tr><td>編輯／唯讀</td><td>唯讀模式下不會誤改，適合拿給別人看或現場查線。</td></tr>
 <tr><td>深色／淺色</td><td>切換畫面主題。</td></tr>
-<tr><td>範本、檔案</td><td>載入產業範例；匯入匯出、分享連結、列印。</td></tr>
-<tr><td>左側「設備」工具列</td><td>點圖示加入設備；按「⋯」看更多種類。</td></tr>
-<tr><td>右下角工具</td><td>縮放（<b>−／＋</b>）、<b>⌂</b> 回到預設位置、復原／重做、<b>查線</b>（故障查線）、屬性列開關、<b>?</b> 說明。</td></tr>
-<tr><td>右下「畫布工具」</td><td><b>線色</b>、<b>走線</b>、<b>顯示圖層</b>。</td></tr>
+<tr><td>範本、檔案</td><td>載入產業範例；「檔案」選單採<b>四分組雙欄</b>配置（<b>專案與頁面</b>、<b>匯入資料</b>、<b>匯出與分享</b>、<b>現場工具</b>），常用功能一眼找到。</td></tr>
+<tr><td>左側「設備」工具列</td><td>點圖示加入設備（每個圖示下方附簡短名稱標籤）；按「⋯」看更多種類，下方另有<b>框選</b>與<b>查線</b>。</td></tr>
+<tr><td>右下角工具</td><td>縮放（<b>−／＋</b>）、<b>⌂</b> 回到預設位置、屬性列開關、<b>?</b> 說明；復原／重做位於頂部工具列。</td></tr>
+<tr><td>右下「畫布工具」</td><td><b>線色</b>、<b>走線</b>、<b>選埠框</b>、<b>框選</b>、<b>顯示圖層</b>。</td></tr>
 <tr><td>下方圖例</td><td>依 OSI 層標示設備顏色：L1 實體、L2 交換、L3 路由、L3–L7 防火牆、L1–L7 終端。</td></tr>
 </table></div>
+<figure class="mid"><img src="manual/cmdpal.jpg" alt="Ctrl+K 快速指令面板" loading="lazy"><figcaption>按 Ctrl+K（Mac 為 ⌘+K）開啟快速指令面板：支援搜尋視圖、樓層頁面、拔插認線、資料檢查等常用動作，以及直接跳轉設備或線號。</figcaption></figure>
 <p>每個面板左上角都有 <b>⋮⋮</b> 可以拖曳移動，按 <b>–</b> 收合。不見了可以從右上「面板」按鈕重設位置。</p>
 
 </section>
@@ -371,11 +372,19 @@ code,td,li,p{overflow-wrap:anywhere}
 <li>下方按鈕：<b>在網頁開啟結果</b>、<b>只把 SNMP 對應套到目前的圖</b>（保留你手動畫的位置，只補上 SNMP 資訊）、<b>另存 JSON</b>。</li>
 </ol>
 <p>沒有回應的設備會顯示原因，例如「可能沒開 SNMP，或 community／帳密不同」或「連不到這個 IP」。</p>
+<ul>
+<li><b>多協定名稱辨識</b>：掃描與後續背景監控會依序以 <b>DNS 正反驗證 → NetBIOS（UDP 137）→ mDNS（UDP 5353）→ TLS 憑證／HTTP 標題</b> 解析終端設備的主機名稱（自動略過無意義的通用標題），讓 Windows 電腦、Mac、NAS、印表機、攝影機直接帶出真實名稱，不再只顯示 IP 或 MAC。</li>
+<li><b>新版 ARP 表支援</b>：除傳統 <code>ipNetToMedia</code> 外，同時讀取 RFC 4293 <code>ipNetToPhysical</code>（新版 Cisco IOS-XE、FortiOS、Linux 常用），減少終端漏查 IP 的情況。</li>
+</ul>
 <div class="note"><b>⚠️</b>設備端要先開啟 SNMP（唯讀即可），並允許這台電腦的 IP 查詢。家用路由器多半沒有 SNMP，請改用下面的「網段探索」。</div>
 
 <h3 id="e-disc">網段探索（不需要 SNMP）</h3>
 <figure class="mid"><img src="manual/app-d2.jpg" alt="網段探索" loading="lazy"><figcaption>網頁裡的「網段探索」：不需要 SNMP，列出在線的設備（畫面中的位址為示範值）。</figcaption></figure>
-<p>在掃描分頁選「<b>網段探索</b>」，輸入網段（例如 <code>192.168.1.0/24</code>），程式用 ping 與 ARP 列出在線的設備，並依 MAC 判斷廠牌、依開啟的連接埠猜種類（印表機、NAS、攝影機…）。結果一樣可以帶入網頁，但因為沒有 SNMP，<b>不會有埠對埠的連線</b>，需要自己接線。</p>
+<p>在掃描分頁選「<b>網段探索</b>」，輸入網段（例如 <code>192.168.1.0/24</code>），程式用 ping 與 ARP 列出在線的設備，透過多協定（DNS／NetBIOS／mDNS／TLS／HTTP）辨識名稱、依 MAC 判斷廠牌、依開啟的連接埠猜種類（印表機、NAS、攝影機…）。</p>
+<ul>
+<li>若閘道路由器後方發現超過 <b>4 台</b>有線設備，程式不會全部硬塞在路由器上，而是自動建立一台「<b>未管理交換器（推斷）</b>」集中掛在下方；若現場其實串了多台傻瓜交換器，可在線上按右鍵 ▸「在中間插入傻瓜交換器」再細拆，或到現場用 <a href="#e-linkwatch">拔插認線</a> 逐孔綁定。</li>
+<li>因為沒有 SNMP，仍<b>不會知道實際的埠號對照</b>，需要到現場確認後調整接線。</li>
+</ul>
 
 <h3 id="e-autosnmp">自動偵測 SNMP（不用重新掃描）</h3>
 <p>監控服務啟動後，每小時會用 netmap.exe 設定好的 SNMP 帳密，去試圖上<b>還沒有監控</b>的 Switch、路由器、防火牆、AP，以及伺服器、NAS、NVR、印表機。所以流程可以是：</p>
@@ -432,13 +441,33 @@ code,td,li,p{overflow-wrap:anywhere}
 <tr><td>家用路由器</td><td>多半沒有 SNMP。有開 SSH 的可以用「SSH 監控」；其他用網段探索（ping＋ARP）找出在線設備。</td></tr>
 </table>
 <ul>
-<li><b>掃描到不受管交換器時</b>：MAC 表只能看出「這些設備在這個埠後面」，看不出接第幾孔，所以掃描<b>不會替它們自動接線</b>。名稱（DNS）和 IP 對得上的設備會加到圖上並標橘色「<b>待接線</b>」，其他的列在交換器的備註裡。確認現場後再手動接線，標籤就會消失。</li>
-<li><b>待接線清單</b>：<b>檔案 ▸ 待接線清單</b>、排障頁，或點設備上的「待接線」標籤都可以打開。清單依所在的交換器分組，到現場逐台按 <b>接線…</b> 選它接的埠，接好就從清單消失；也可以按「列印清單」帶去現場手寫孔位。</li>
+<li><b>掃描到不受管交換器時</b>：MAC 表只能看出「這些設備在這個埠後面」，看不出接第幾孔，所以掃描<b>不會替它們自動接線</b>。查得到 IP 的設備會自動透過多協定（DNS／NetBIOS／mDNS／TLS／HTTP）辨識名稱、加到圖上並標橘色「<b>待接線</b>」，查不到 IP 的純 MAC 則列在交換器的備註裡。確認現場後手動接線或用「拔插認線」綁定，標籤就會消失。</li>
+<li><b>待接線清單</b>：<b>檔案 ▸ 現場工具 ▸ 待接線清單</b>、排障頁，或點設備上的「待接線」標籤都可以打開。清單依所在的交換器分組，到現場逐台按 <b>接線…</b> 選它接的埠，或直接按底部的 <b>⚡ 拔插認線…</b> 邊拔插邊綁定；也可以按「列印清單」帶去現場手寫孔位。</li>
 <li><b>傻瓜交換器後面只有一台設備</b>：不受管的交換器沒有 IP，掃描看不到它。如果它後面掃描當下只有一台電腦開機，上層交換器那一埠只學到一個 MAC，圖上會畫成「電腦直接接在上層埠」。現場確認中間有交換器時，<b>不要把那台電腦改成交換器</b>（會掛著電腦的名稱、IP、MAC，圖面比對會一直顯示不符），而是在那條線上按右鍵 ▸ <b>在中間插入傻瓜交換器</b>：變成「上層埠 →（原本的線號）→ 傻瓜交換器 → 電腦」，再到右側改名稱、型號。</li>
-<li><b>看不出的部分</b>：設備接在 HUB 的第幾個埠，系統無法自動判斷，需要到現場確認後手動連線。</li>
+<li><b>看不出的部分</b>：設備接在 HUB 的第幾個埠，系統無法自動判斷；最快的對孔方式是直接用下一節的 <a href="#e-linkwatch">拔插認線模式</a>，或是到現場逐條確認後手動連線。</li>
 <li><b>建議順序</b>：先掃有管理功能的核心 Switch 與防火牆，讓主幹和 MAC 表自動建立；再用網段探索補齊終端；最後一個樓層一個機櫃地手動補 HUB 與接線，不要一次整理全部。</li>
-<li><b>現場配合</b>：查出一條線就貼上編號（「線標列印」可產生 A4 或標籤機貼紙），並記在系統裡，下次不用重查。查不出來時可用查線器（音頻探測器）或看設備燈號輔助。</li>
+<li><b>現場配合</b>：查出一條線就貼上編號（「線標列印」可產生 A4 或標籤機貼紙），並記在系統裡，下次不用重查。查不出來時可用拔插認線、查線器（音頻探測器）或看設備燈號輔助。</li>
 </ul>
+
+<h3 id="e-linkwatch">拔插認線（傻瓜交換器現場對孔）</h3>
+<p>面對沒有管理介面（不能查 MAC 表）的傻瓜交換器或 Hub，不用兩個人打電話喊「這台斷了沒」：只要站在交換器前把一條網路線<b>拔掉約 3 秒再插回</b>，系統會透過即時 Ping 自動抓出剛斷線又恢復的設備，當場按一下就把孔位綁定進圖裡。</p>
+<figure class="mid"><img src="manual/linkwatch.jpg" alt="拔插認線模式" loading="lazy"><figcaption>拔插認線視窗：偵測到剛拔插完成的設備會亮綠框並置頂，選好孔位（可順手填線號）按「確認綁定」即自動畫線。</figcaption></figure>
+<h4>四種開啟方式</h4>
+<ul>
+<li>頂列 <b>檔案 ▸ 現場工具 ▸ 拔插認線（傻瓜交換器對孔）…</b></li>
+<li>按 <kbd>Ctrl</kbd>+<kbd>K</kbd>（Mac 為 <kbd>⌘</kbd>+<kbd>K</kbd>）搜尋「拔插認線」</li>
+<li>打開 <b>待接線清單</b>，按底部的 <b>⚡ 拔插認線…</b></li>
+<li>在拓樸圖對交換器、Hub、路由器或防火牆<b>按右鍵</b>（手機長按）▸ <b>⚡ 拔插認線（現場對孔）…</b></li>
+</ul>
+<h4>操作步驟</h4>
+<ol class="steps">
+<li>選擇要對孔的<b>目標交換器</b>與<b>監看對象</b>（「待接線／未接線設備（優先）」或「全部有 IP 的設備」，最多同時監看 100 台）。</li>
+<li>按 <b>開始偵測</b>，監控服務會每 2 秒輪詢一次所有候選設備的在線狀態。</li>
+<li>在現場把該交換器上的某一條網路線<b>拔掉約 3 秒再插回</b>：畫面上對應的設備會依序亮出橘色「<b>🔌 已拔線</b>」→ 綠色「<b>⚡ 剛拔插完成（斷 Ns）</b>」（原本離線的設備插上後會標「<b>⚡ 剛插上線</b>」）。</li>
+<li>在該列下拉選單選擇剛才拔插的<b>埠號</b>（選填線號），按 <b>確認綁定</b>：系統會自動畫好該設備到該埠的連線、移除「待接線」標籤，並記錄在下方已完成清單。綁錯隨時可以按 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原。</li>
+<li>繼續拔插下一條線，全部完成後按 <b>停止偵測</b> 或關閉視窗（閒置超過 10 分鐘後端也會自動停止，不浪費資源）。</li>
+</ol>
+<div class="tip"><b>💡</b>即時 Ping 偵測需要連接本地的 <code>netmap.exe</code> 監控服務（在手機、平板連上服務網址也能直接操作）。若在純網頁版開啟，可先按 <b>模擬一次拔插</b> 體驗完整的對孔與綁定流程。</div>
 
 <h3 id="e-home">在家測試（例如 ASUS 路由器）</h3>
 <ol class="steps">
@@ -463,12 +492,20 @@ code,td,li,p{overflow-wrap:anywhere}
 </ul>
 
 <h3 id="v-rack">機櫃視圖</h3>
-<figure><img src="manual/rack.jpg" alt="機櫃視圖" loading="lazy"><figcaption>依設備屬性裡的「機櫃」與「U 位」排列。</figcaption></figure>
-<p>在設備屬性填好機櫃名稱與 U 位、高度，就會出現在對應的機櫃位置。適合列印貼在機櫃門上。</p>
+<figure><img src="manual/rack.jpg" alt="機櫃視圖" loading="lazy"><figcaption>機櫃視圖：標題列顯示總 U 數、已用 U 數與埠位使用率，右上角可切換「隱藏空 U 位」精簡檢視。</figcaption></figure>
+<ul>
+<li>在設備屬性填好機櫃名稱與 U 位、高度，或直接把右側「未上架設備」拖進機櫃 U 位即可上架；拖回右側清單則下架。點機櫃上任何一個埠小方塊，即可高亮該埠的整條路徑。</li>
+<li><b>埠位使用率</b>：每個機櫃標題列會即時統計總 U 數、已用 U 數與<b>埠位使用率</b>（例如 <code>42U · 已用 3U · 埠 13/50</code>），評估擴充空間一目了然。</li>
+<li><b>隱藏空 U 位（精簡模式）</b>：42U 機櫃只裝了幾台設備時，按右上角 <b>隱藏空 U 位</b> 可收合空白 U 位、緊湊列出已上架設備；切回 <b>顯示完整 U 位</b> 即可拖曳調整 U 位。適合列印貼在機櫃門上。</li>
+</ul>
 
 <h3 id="v-table">線路表</h3>
-<figure><img src="manual/table.jpg" alt="線路表" loading="lazy"></figure>
-<p>列出所有線：線號、兩端設備與埠、線材、VLAN、長度。可以排序、搜尋，並匯出 CSV 給 Excel 使用。</p>
+<figure><img src="manual/table.jpg" alt="線路表" loading="lazy"><figcaption>線路表：支援一鍵 VLAN 篩選標籤與點表頭排序，點任一列可回到拓樸圖標出位置。</figcaption></figure>
+<ul>
+<li>分為 <b>線路對照</b>（A 端、B 端、段數、VLAN、完整路徑）與 <b>設備清單</b>（類型、名稱、IP、位置、已用埠數…）兩個分頁；多樓層專案可依頁面範圍篩選。</li>
+<li><b>表頭點擊排序</b>：點擊欄位表頭可依該欄遞增（▲）／遞減（▼）排序，支援自然數字排序（例如 <code>SW-2</code> 排在 <code>SW-10</code> 前面）。</li>
+<li><b>快速篩選標籤</b>：「線路對照」上方提供 <b>VLAN 篩選標籤</b>（全部、Trunk、各 VLAN 編號）；「設備清單」上方提供<b>設備類型篩選標籤</b>，搭配上方搜尋框可迅速鎖定目標並匯出 CSV 給 Excel 使用。</li>
+</ul>
 
 <h3 id="v-plan">平面圖（座位、線號對到實際位置）</h3>
 <p>頂列 <b>平面圖</b> 把資訊座、電腦放到辦公室實際的位置，像貼在牆上的座位圖，但每個座位都會即時顯示：</p>
@@ -481,7 +518,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <h4>建立平面圖</h4>
 <ol class="steps">
 <li>按 <b>新增平面圖</b>，取名稱（例如「3F 辦公室」）。一個專案可以有多張，例如每層樓一張。</li>
-<li><b>上傳底圖</b>：現有的座位圖、建築平面圖都可以（JPG、PNG；手機拍的照片也行，會自動縮小）。滑桿可以調淡，座位方塊比較清楚；不要了按 <b>移除底圖</b>。</li>
+<li><b>上傳底圖</b>：現有的座位圖、建築平面圖都可以（JPG、PNG；手機拍的照片也行，會自動縮小）。滑桿可以調淡，座位方塊比較清楚；不要了按 <b>移除底圖</b>。上傳、調整與移除底圖皆支援 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原，且歷史版本會自動對重複底圖去重以節省空間。</li>
 <li><b>版面</b>（編輯時在左側上方）：房間、<b>機房</b>（斜線底，一眼看出機房位置）、<b>機櫃</b>（對應機櫃視圖的機櫃，標註上列出裡面的設備和燈號；點一下，右側屬性欄會顯示這個機櫃：設備清單和燈號、每台的 U 位、移出；按「＋ 放入設備」可以搜尋現有的設備或新增一台放進來（自動找空的 U 位）。點機櫃裡的設備名稱，同一欄會換成設備屬性，最上面的「‹ 回到機櫃」可以回去；編輯時選取後可以換成別的機櫃）、牆、桌子、文字，以及門、樓梯、UPS、植物。選好工具再點平面圖上的位置；牆是按住拖曳畫出來，會自動拉成水平或垂直（按住 Alt 可以斜著畫）。點物件可以選取、拖曳、改名、調大小、<b>複製</b>（排一整排桌子很快），按 <b>Delete</b> 刪除。</li>
 <li><b>設備工具</b>（左側中間）：和拓樸圖一樣的設備類型（防火牆、路由器、Switch、Hub、AP、配線架、資訊座、電腦、光纖收容箱、伺服器、印表機、IP Phone、IP Cam、NAS、筆電、數據機）。點平面圖放上去，會同時加進拓樸圖，下方可以直接改名稱和 IP；之後到拓樸接線。</li>
 <li><b>放設備</b>：左側下方是還沒放上的設備，可以搜尋名稱、IP、MAC，或依資訊座、電腦、印表機、AP 篩選。點一台，再點平面圖上的位置；數量多可以按「剩下的全部先排在右邊」，再一台台拖到正確的位置。圖上的設備選取後按 Delete，就從平面圖拿掉（不會刪除設備）。</li>
@@ -539,6 +576,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <h3 id="v-panel">面板、縮放與主題</h3>
 <ul>
 <li>拖曳空白處平移畫布；滑鼠滾輪或 <kbd>+</kbd>／<kbd>−</kbd> 縮放；<kbd>0</kbd> 或右下 <b>⌂</b> 回到預設位置。</li>
+<li>按 <kbd>Ctrl</kbd>+<kbd>K</kbd>（Mac 為 <kbd>⌘</kbd>+<kbd>K</kbd>）或點頂部搜尋框旁的 <b>Ctrl K</b>，可從快速指令面板直接切換視圖、跳樓層、對焦設備或線號、切換深淺色模式與執行常用功能。</li>
 <li>右上「深色／淺色」切換主題，設定會記住。</li>
 </ul>
 
@@ -875,7 +913,7 @@ code,td,li,p{overflow-wrap:anywhere}
 </table></div>
 <figure class="narrow"><img src="manual/mobile-bar.jpg" alt="收合工具列與屬性列" loading="lazy"><figcaption>收合上方工具列後點一條線：屬性列固定在工具列下方，可以改線號、線材、速率、顏色或拔線。</figcaption></figure>
 
-<h3 id="m-cases">現場三個常見情境</h3>
+<h3 id="m-cases">現場常見情境</h3>
 <h4>找一條線接到哪</h4>
 <ol class="steps">
 <li>看線上貼的線號（例如 <code>C41</code>），在搜尋列輸入。</li>
@@ -893,6 +931,12 @@ code,td,li,p{overflow-wrap:anywhere}
 <li>先確認是<b>編輯</b>模式（需要管理密碼時先登入）。</li>
 <li>長按要改的埠 ▸ <b>連線到其他設備…</b>，選對方設備與埠；原本的線要拿掉就長按線 ▸ <b>拔線</b>。</li>
 <li>點新的線，在屬性列填線號。</li>
+</ol>
+<h4>站在傻瓜交換器前認線對孔</h4>
+<ol class="steps">
+<li>連上監控服務並登入編輯模式，長按該台傻瓜交換器 ▸ <b>⚡ 拔插認線（現場對孔）…</b>，按 <b>開始偵測</b>。</li>
+<li>現場把一條網路線<b>拔掉 3 秒再插回</b>，手機畫面會立刻亮出剛斷線又恢復的設備。</li>
+<li>選孔位（選填線號）按 <b>確認綁定</b>，直接畫好線再接著拔插下一條（詳見 <a href="#e-linkwatch">拔插認線</a>）。</li>
 </ol>
 <div class="tip"><b>💡</b>只是要看、不想誤觸時，切到<b>唯讀</b>：拖曳、長按都不會改到圖。</div>
 
@@ -940,8 +984,8 @@ code,td,li,p{overflow-wrap:anywhere}
 <ul>
 <li><b>預覽</b>：先在畫布上看那個版本的圖（只能看），上方會顯示「預覽 #n」，確定再按 <b>還原這個版本</b>，或按 <b>回到目前版本</b>。</li>
 <li><b>還原</b>本身也會記成一筆，還原錯了可以再改回來。<b>下載</b>可以把那個版本存成專案檔。</li>
-<li><b>用監控服務網址開啟時</b>：每次修改都記錄在 netmap.exe 那台電腦，大家看到的是同一份紀錄。同一個人 2 分鐘內的連續修改（例如拖曳排版）合併成一筆，最多保留 500 筆。在視窗上填 <b>你的名字</b>，紀錄就會寫名字而不是電腦 IP。</li>
-<li><b>線上版</b>：存在這台電腦的瀏覽器，有修改時每 5 分鐘自動留一份，匯入專案檔或套用範本前也會先存一份，最多 40 份。換電腦或清除瀏覽器資料就不見了，重要的圖請另外下載專案檔備份。</li>
+<li><b>用監控服務網址開啟時</b>：每次修改都記錄在 netmap.exe 那台電腦，大家看到的是同一份紀錄。同一個人 2 分鐘內的連續修改（例如拖曳排版）合併成一筆，最多保留 500 筆。在視窗上填 <b>你的名字</b>，紀錄就會寫名字而不是電腦 IP。系統也會定期將備份存到 <code>backup/</code> 資料夾（最多保留最新 30 份並自動清理舊檔），且專案與設定皆採原子寫檔以降低斷電損毀風險。</li>
+<li><b>線上版</b>：存在這台電腦的瀏覽器，有修改時每 5 分鐘自動留一份（重複的平面圖底圖會自動去重省空間），匯入專案檔或套用範本前也會先存一份，最多 40 份。換電腦或清除瀏覽器資料就不見了，重要的圖請另外下載專案檔備份。</li>
 </ul>
 
 <div class="note"><b>💾</b><b>沒有連服務時（線上版或單獨開網頁）</b>沒有歷史版本，資料只存在瀏覽器，清除瀏覽資料就會消失。超過 7 天沒有下載專案檔，畫面下方會出現提醒，可以一鍵「下載備份」，或選「7 天後再提醒」。平常也可以用 <b>檔案 ▸ 下載專案檔（JSON）</b> 手動備份，要還原用「開啟專案檔」。</div>
@@ -1116,6 +1160,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 <tr><td><kbd>0</kbd></td><td>回到預設位置</td></tr>
 <tr><td><kbd>Delete</kbd></td><td>刪除選取的設備或線</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>復原／重做</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd>（Mac <kbd>⌘</kbd>+<kbd>K</kbd>）</td><td>快速指令面板（跳轉設備、線號、樓層或執行常用動作）</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>搜尋</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>取消選取、關閉視窗</td></tr>
 </table></div>
@@ -1155,7 +1200,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.40.1　在線中間插入傻瓜交換器</b><span class="tag new">最新 · 2026-11-24</span><span class="tag">netmap.exe 1.20.23</span></div><ul><li>線上按右鍵新增「在中間插入傻瓜交換器」：掃描看不到沒有 IP 的不受管交換器，交換器後面只有一台電腦開機時，會被畫成電腦直接接在上層埠。現場確認中間有交換器時，一步改成「上層埠 →（原本的線號）→ 傻瓜交換器 → 電腦」，不用把電腦改成交換器（那樣會掛著電腦的 IP、MAC，圖面比對會一直不符）。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.41.0　拔插認線模式、Ctrl+K 指令面板、SNMP 多協定名稱辨識與介面升級</b><span class="tag new">最新 · 2026-12-02</span><span class="tag">netmap.exe 1.20.23</span></div><ul><li>新增「現場拔插認線模式（Link Watch）」：站在傻瓜交換器前拔線 3 秒再插回，自動辨識剛斷線又恢復的設備並一鍵綁定孔位（檔案 ▸ 現場工具、Ctrl+K、待接線清單、交換器右鍵皆可開啟）。</li><li>SNMP 與網段探索改為多協定名稱解析（DNS 正反驗證 → NetBIOS → mDNS → TLS 憑證／HTTP 標題），補齊新版 ARP MIB（ipNetToPhysical）並修復單埠終端漏查名稱；無網管網段探索超過 4 台有線設備會自動建立「未管理交換器（推斷）」。</li><li>新增 Ctrl+K 快速指令面板、檔案選單改為 4 分組雙欄、左側設備欄加上簡短標籤、線路表支援表頭排序與 VLAN 篩選、機櫃視圖新增「隱藏空 U 位」精簡模式與埠位使用率。</li><li>修正右側屬性面板輸入框溢位與多樓層底部工具列／手機版重疊；平面圖底圖加入 Undo 與歷史版本去重、備份自動清理與原子寫檔安全補強。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.40.1　在線中間插入傻瓜交換器</b><span class="tag">2026-11-24</span><span class="tag">netmap.exe 1.20.23</span></div><ul><li>線上按右鍵新增「在中間插入傻瓜交換器」：掃描看不到沒有 IP 的不受管交換器，交換器後面只有一台電腦開機時，會被畫成電腦直接接在上層埠。現場確認中間有交換器時，一步改成「上層埠 →（原本的線號）→ 傻瓜交換器 → 電腦」，不用把電腦改成交換器（那樣會掛著電腦的 IP、MAC，圖面比對會一直不符）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.40.0　匯入配線表／弱電清冊、對外交付去識別化、大專案改存 IndexedDB</b><span class="tag">2026-11-23</span><span class="tag">netmap.exe 1.20.23</span></div><ul><li>檔案選單新增「匯入配線表／弱電清冊」：從 Excel 複製貼上或選 CSV，自動辨認樓層、配線架、埠、線號、座位、網路／電話、使用人，建出配線架、預留線號、平面圖座位和孔；本工具匯出的配線表 CSV 也能原樣讀回。匯入前先預覽，可以整批復原。</li><li>分享連結、匯出拓樸圖、匯出平面圖、列印現場快速卡多了「對外交付：遮掉 IP／MAC／備註／使用人」，交給弱電商或原廠查修時用；維修單、查線紀錄、SNMP 帳密一律不帶出去。</li><li>網頁版：專案大（平面圖底圖多）時自動改存瀏覽器的 IndexedDB，歷史版本也搬到 IndexedDB，不再受 localStorage 5～10MB 上限影響；舊資料自動搬家。</li><li>「縮小時收合終端」沒自己設定過時，同一頁 80 台以上預設開啟。</li><li>使用手冊：資料夾位置分安裝版（C:\ProgramData\netmap）和免安裝版（%APPDATA%\netmap）說明；PDF 版手冊改由 GitHub Actions 每次自動重做。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.39.1　掃描匯入後自動排開疊在一起的設備</b><span class="tag">2026-11-20</span><span class="tag">netmap.exe 1.20.23</span></div><ul><li>SNMP 掃描「用這次的結果建立圖」或「取代」後，如果設備疊在一起（大台交換器蓋住旁邊的設備），重新載入時會自動排列一次，沒接到交換器的設備也會集中到虛線框。</li><li>選「保留目前的圖」時只把疊到別人的設備挪到空位，原本排好的不動。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.39.0　座位改成平面圖上的位置，孔＝線號（網路／電話）</b><span class="tag">2026-11-20</span><span class="tag">netmap.exe 1.20.23</span></div><ul><li>座位不再串在拓樸線路中間：拓樸是「交換器 →（線號）→ 電腦」，座位只在平面圖，記錄使用人和每個孔的線號。拓樸上有同線號的線，座位就自動對到那條線上的電腦或電話，卡片逐孔顯示線號、設備、IP、燈號、交換器埠。</li><li>每個孔可以選「🖧 網路」或「☎ 電話」，按「＋ 網路孔」「＋ 電話孔」新增；電話可以接到線路盤（類比）或交換器（IP 電話）。</li><li>舊格式的座位：平面圖上方或「走線」選單的「座位轉換…」一次轉成新格式（可復原）。</li></ul></div>
@@ -1385,7 +1431,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.40.1 · netmap.exe v1.20.23 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.41.0 · netmap.exe v1.20.23 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
