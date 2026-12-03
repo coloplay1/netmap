@@ -1,8 +1,8 @@
 {
- "web": "3.46.1",
+ "web": "3.47.0",
  "exe": "1.20.26",
  "date": "2026-12-03",
- "title": "移除 2.5D 假格局自動居家實景（改由真實平面圖呈現）與新增 2.5D 右鍵選單",
+ "title": "2.5D 暖木家庭居家風格、手機／平板／筆電／小烏龜重製模型與 2.5D 居家物件完整編輯器",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
