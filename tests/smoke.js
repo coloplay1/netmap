@@ -42,6 +42,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   ok(await p.evaluate(()=>{openLinkWatch();const ok1=!!$('lwSw')&&!!$('lwList');closeModal();return ok1&&!lwState}),'拔插認線視窗開啟與關閉清理');
   ok(await p.evaluate(()=>{const ends=S.devices.filter(d=>d.type==='end').slice(0,2);const n0=S.devices.length;openGroupToHub(ends.map(d=>d.id),{name:'CI-HUB'});const ok1=!!$('ghName');$('ghGo').click();const h=S.devices.find(d=>d.name==='CI-HUB'&&d.type==='hub');const ok2=!!h&&S.devices.length===n0+1;undo();return ok1&&ok2&&S.devices.length===n0}),'多台設備集中接到新 HUB 與復原');
   ok(await p.evaluate(()=>{openCoOutage();const ok1=!!document.querySelector('#mod');closeModal();return ok1}),'同斷同復推斷 HUB 視窗');
+  ok(await p.evaluate(()=>{$('bGame').click();const on=document.body.classList.contains('game')&&!$('gameBar').hidden&&!$('gameQuest').hidden&&!$('gameHotbar').hidden;$('bGame').click();const off=!document.body.classList.contains('game')&&$('gameBar').hidden;return on&&off}),'戰情遊戲模式切換與 HUD 顯示');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
