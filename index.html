@@ -2043,8 +2043,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.45.1',MIN_EXE='1.18.0';let EXE_VERSION='1.20.25';
+const APP_VERSION='3.45.2',MIN_EXE='1.18.0';let EXE_VERSION='1.20.25';
 const CHANGELOG=[
+ {v:'3.45.2',exe:'1.20.25',d:'2026-12-03',t:'修正 2.5D 戰情室將未確認／非機櫃設備誤判為機房機櫃',i:['收緊 2.5D 平面圖「機房核心」自動補位邏輯：若平面圖已有任何機櫃或交換器／路由器，不再額外塞入假的「機房核心」；若平面圖上無核心設備，也僅會補上真正有線連到該平面圖且已確認的上游交換器／路由器，避免未確認或他處設備憑空變成機房機櫃。','區分真實 42U 機櫃與平放 1U 網通機盒（netbox）：只有明確歸屬機櫃（d.rack），或已確認的 16 埠以上交換器／機架式配線架／伺服器才畫成 2.5D 高機櫃；其餘未確認、未進機櫃的小型路由器／交換器、壁掛箱、ISP 數據機與桌上型 NAS 改畫成平放 1U 網通機盒，且自動場景的未確認設備會留在「待接線」區，不再強制塞進 SERVER ROOM 機房。']},
  {v:'3.45.1',exe:'1.20.25',d:'2026-12-03',t:'修正機櫃移入重複顯示、移除機櫃徹底下架設備、2.5D 戰情室桌子與設備支援 4 向旋轉',i:['修正交換器等設備移入機櫃後仍在平面圖（與 2.5D 平面圖）額外顯示一張獨立卡片的問題：放進機櫃時自動清除該張平面圖的獨立卡片，且平面圖渲染、匯出與待放清單均自動略過已在同張平面圖機櫃內的設備。','修正移除機櫃後再新增同名機櫃時舊設備仍殘留的問題：無論從平面圖刪除機櫃（刪除鈕／Delete／多選刪除）、機櫃檢視面板「移除機櫃」或機櫃視圖移除，均統一清空該機櫃內設備的機櫃／U 位歸屬與對應文字標記（支援復原）。','2.5D 戰情室新增 4 向旋轉（↙ 朝左下／↖ 朝左上／↗ 朝右上／↘ 朝右下）：選取桌子、印表機、HUB 或機櫃後按鍵盤 R（Shift+R 逆時針）或點右側檢視卡「↻ 方向」即可自由旋轉並具備真實前後遮擋；放置新設備時也可先按 R 旋轉幽靈預覽方向（支援復原）。']},
  {v:'3.45.0',exe:'1.20.25',d:'2026-12-03',t:'2.5D 戰情室直接編輯模式（拖移、放置、接線、即時修改）與修正未配置設備彈遠',i:['2.5D 戰情室頂部新增「✏ 編輯 / ✏ 編輯中」模式切換：編輯模式下底部自動切換為 6 鍵建造工具列（[1] 拖移、[2] 接線、[3] +交換器、[4] +HUB、[5] +終端、[6] +空孔）與 ↶ 復原鈕（支援 Ctrl+Z／Ctrl+Y）。','支援 2.5D 地板直接拖曳搬移（0.25 格點對齊，按 Alt 自由定位，同步寫回平面圖 d.plan 或 2.5D 座標 d.iso）、半透明幽靈預覽點擊放置新設備，以及動態青色橡皮筋接線預覽（多埠自動彈出選埠框，檢視卡點空埠起線、右鍵拔線）。','右側設備檢視卡在編輯模式下可直接即時修改名稱、IP、位置／備註，並支援停用／恢復、兩段確認刪除與一鍵切換進階 2D 編輯。','修正未配置／未接線設備自動彈到很遠的問題：手動新增、複製、拔線或拖移的未配對設備不再被自動整理拉走；「集中未配對設備」改依每欄實際寬度緊密排在已連線設備下方；2.5D 自動等角機房的「待接線」區亦改依實際邊界緊密擺放。']},
  {v:'3.44.0',exe:'1.20.25',d:'2026-12-03',t:'獨立 2.5D 等角戰情室模式（全螢幕立體機房／辦公室實景、發光線路與互動 HUD）',i:['點右上角「🎮 戰情」（或 Ctrl+K 搜尋「2.5D 戰情室」）直接切換成獨立全螢幕 2.5D 等角戰情室，按「✕ 返回編輯」或 Esc 即切回原本乾淨的 2D 編輯畫布，離開後自動停止動畫（0% 額外 CPU 耗能），零外部依賴。','直接讀取專案真實資料：有平面圖時自動將牆線與隔間拉高成 2.5D 半透明立體牆並擺放機櫃、辦公桌、印表機、HUB 與空孔（左上可切換各樓層平面圖）；無平面圖或切至「自動等角機房」時，自動建立玻璃機房與辦公區立體實景。','地面正交霓虹發光線路搭配流動封包光點（正常綠／青藍、HUB 琥珀金、離線閃紅光與 ! 警示三角、空孔發黃光氣泡），支援拖曳平移、滾輪縮放、點選亮起連回機房的整條路徑。','專屬零重疊 HUD：頂部網路健康度／即時總頻寬（或完整度）條與節點／離線／空孔篩選徽章、左上可收合現場任務卡、右下互動式設備埠位檢視卡（點埠跳轉對端、一鍵追蹤路徑／查線／回 2D 編輯），以及底部 [1]～[6] 戰術圖示列。']},
@@ -3882,16 +3883,16 @@ function isoBuildScene(){
   let gridW=14,gridH=11,serverRoom=null,planMap=null;
 
   const isEmptySeat=d=>{if(d.type!=='seat')return false;const rows=planInfo(d).rows||[];return!rows.length||!rows.some(r=>r.dev)||rows.some(r=>!r.dev&&!!r.label)};
+  const devIsUnw=d=>d.type!=='seat'&&!(d.ports.some(p=>I.cab[p.id])||(d.wifi&&d.wifi.ap))||!!d.pending||!!d.behind;
+  const isRackUnit=d=>!!d.rack||(!devIsUnw(d)&&(d.kind==='伺服器'||((d.type==='sw'||(d.type==='patch'&&!d.box))&&(d.ports||[]).length>=16)));
   const nodeKind=d=>{
     if(d.type==='seat')return isEmptySeat(d)?'empty':'desk';
     if(d.type==='hub')return'hub';
     if(d.type==='ap')return'ap';
-    if(['fw','router','sw','patch'].includes(d.type))return'rack';
-    if(d.kind==='伺服器'||d.kind==='NAS 儲存')return'rack';
+    if(['fw','router','sw','patch'].includes(d.type)||d.kind==='ISP 數據機'||d.kind==='NAS 儲存'||d.kind==='NAS'||d.kind==='伺服器')return isRackUnit(d)?'rack':'netbox';
     if(d.kind==='印表機')return'printer';
     return'desk';
   };
-  const devIsUnw=d=>d.type!=='seat'&&!(d.ports.some(p=>I.cab[p.id])||(d.wifi&&d.wifi.ap))||!!d.pending||!!d.behind;
 
   if(ISO.sceneId&&ISO.sceneId.startsWith('plan:')){
     const pid=ISO.sceneId.slice(5);
@@ -3943,18 +3944,42 @@ function isoBuildScene(){
         const nd={id:d.id,dev:d,gx:mx(d.plan.x),gy:my(d.plan.y),kind:nodeKind(d),st,unw:devIsUnw(d),empty:isEmptySeat(d),label:d.name,fixed:true};
         nodes.push(nd);nodeMap.set(d.id,nd);
       });
-      /* 若核心交換器未放在平面圖上，自動在左上機房角落補一顆讓霓虹連線有歸屬 */
-      const core=active.find(d=>d.type==='sw'&&!nodeMap.has(d.id))||active.find(d=>['fw','router'].includes(d.type)&&!nodeMap.has(d.id));
-      if(core&&nodes.length){
-        const nd={id:core.id,dev:core,gx:1.3,gy:1.3,kind:'rack',st:devState(core),unw:false,empty:false,label:core.name};
-        nodes.push(nd);nodeMap.set(core.id,nd);
-        zones.push({x1:0.3,y1:0.3,x2:2.6,y2:2.6,label:'機房核心',glass:true});
+      /* 若平面圖上完全沒有機櫃／核心網通設備，僅補上「真正有線連到這張平面圖、且已確認」的上游交換器／路由器，避免未確認或無關設備被誤建為機房機櫃 */
+      const hasCoreOnPlan=nodes.some(n=>n.kind==='rack'||['sw','fw','router'].includes(n.dev.type));
+      if(!hasCoreOnPlan&&nodes.length){
+        const upScore=new Map();
+        const addUp=d=>{if(!d||d.off||nodeMap.has(d.id)||devIsUnw(d)||!['sw','fw','router'].includes(d.type))return;upScore.set(d.id,(upScore.get(d.id)||0)+1)};
+        nodes.forEach(n=>{
+          if(n.dev.type==='seat'&&!n.empty){
+            (planSwLinks(n.dev)||[]).forEach(lk=>addUp(lk.sw));
+          }else{
+            (n.dev.ports||[]).forEach(p=>{
+              if(!I.cab[p.id])return;
+              const t=trace(p.id);
+              for(const step of t){
+                if(step.k!=='port')continue;
+                const o=I.owner[step.p];
+                if(o&&o.id!==n.id&&['sw','fw','router'].includes(o.type)){addUp(o);break}
+              }
+            });
+          }
+        });
+        const core=[...upScore.entries()]
+          .map(([id,cnt])=>({d:byId.get(id),cnt}))
+          .filter(x=>x.d)
+          .sort((a,b)=>(b.d.rack?1:0)-(a.d.rack?1:0)||(b.d.type==='sw'?1:0)-(a.d.type==='sw'?1:0)||b.cnt-a.cnt)[0]?.d;
+        if(core){
+          const nd={id:core.id,dev:core,gx:1.3,gy:1.3,kind:nodeKind(core),st:devState(core),unw:false,empty:false,label:core.name};
+          nodes.push(nd);nodeMap.set(core.id,nd);
+          zones.push({x1:0.3,y1:0.3,x2:2.6,y2:2.6,label:'機房核心',glass:true});
+        }
       }
     }
   }
   if(!nodes.length){
     /* 自動等角機房與辦公區場景：依真實拓樸自動排成 2.5D 機房＋辦公區 */
-    const infra=active.filter(d=>['fw','router','sw','patch'].includes(d.type)||d.kind==='ISP 數據機'||d.kind==='伺服器'||d.kind==='NAS 儲存');
+    const isInfra=d=>['fw','router','sw','patch'].includes(d.type)||d.kind==='ISP 數據機'||d.kind==='伺服器'||d.kind==='NAS 儲存'||d.kind==='NAS';
+    const infra=active.filter(d=>isInfra(d)&&(!devIsUnw(d)||!!d.rack));
     const hubs=active.filter(d=>d.type==='hub');
     const aps=active.filter(d=>d.type==='ap');
     const emptySeats=active.filter(isEmptySeat);
@@ -3975,7 +4000,7 @@ function isoBuildScene(){
     );
     infra.sort((a,b)=>(['fw','router','sw','patch'].indexOf(a.type)+10)-(['fw','router','sw','patch'].indexOf(b.type)+10)).forEach((d,i)=>{
       const gx=1.35+(i%srCols)*1.85,gy=1.35+Math.floor(i/srCols)*1.85;
-      const nd={id:d.id,dev:d,gx,gy,kind:'rack',st:devState(d),unw:false,empty:false,label:d.name};
+      const nd={id:d.id,dev:d,gx,gy,kind:nodeKind(d),st:devState(d),unw:devIsUnw(d),empty:false,label:d.name};
       nodes.push(nd);nodeMap.set(d.id,nd);
     });
     /* 幫每個 HUB 和它直連的設備分群，擺在辦公區前方 */
@@ -4122,7 +4147,7 @@ function isoBuildScene(){
   ISO.scene={gridW,gridH,nodes,walls,zones,edges,nodeMap,planMap,stats:{total:monDevs.length,okN,badN,wiredN,pendN,hubN,emptyN,totalBps}};
   if(ISO.selId&&!nodeMap.has(ISO.selId))ISO.selId=null;
   if(!ISO.selId&&nodes.length){
-    const def=nodes.find(n=>n.dev.type==='sw')||nodes.find(n=>n.kind==='rack')||nodes[0];
+    const def=nodes.find(n=>n.dev.type==='sw')||nodes.find(n=>n.kind==='rack')||nodes.find(n=>n.kind==='netbox')||nodes[0];
     if(def)ISO.selId=def.id;
   }
   isoComputeTrace();
@@ -4392,7 +4417,7 @@ function isoRunSlot(n){
   if(n===1){ISO.wireAll=!ISO.wireAll;isoRenderHUD();return}
   if(n===2){
     ISO.filter=null;
-    const core=ISO.scene.nodes.find(x=>x.dev.type==='sw')||ISO.scene.nodes.find(x=>x.kind==='rack');
+    const core=ISO.scene.nodes.find(x=>x.dev.type==='sw')||ISO.scene.nodes.find(x=>x.kind==='rack')||ISO.scene.nodes.find(x=>x.kind==='netbox');
     if(core){ISO.selId=core.id;isoComputeTrace();isoFocusNode(core.id);isoRenderInsp()}else isoFit();
     isoRenderHUD();return;
   }
@@ -4599,6 +4624,19 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
       }
     }
     topY=b.t0.y-12*z;hitR=32*z;
+  }else if(nd.kind==='netbox'){
+    /* 桌上型／壁掛／未進機櫃的網通設備（平放 1U 機盒，與 42U 高機櫃區分） */
+    const b=isoBoxR(g,gx,gy,rot,-0.48,-0.36,0,0.96,0.72,0.44,bad?'#3a1929':'#1e3a5f',bad?'#26101b':'#122640',bad?'#1a0b12':'#0b182b',isSel?'#22d3ee':bad?'#f43f5e':nd.unw?'#f59e0b':'#38bdf8');
+    isoBoxR(g,gx,gy,rot,-0.34,-0.22,0.44,0.68,0.44,0.06,bad?'#4c1d30':'#284d7a','#183252','#102238',isSel?'#67e8f9':nd.unw?'#fbbf24':'#2f5b8c');
+    if(rot===0||rot===3){
+      for(let i=0;i<5;i++){
+        const pt=isoPtR(gx,gy,rot,-0.34+i*0.17,0.37);
+        const lp=isoToScreen(pt.gx,pt.gy,0.22);
+        g.fillStyle=bad?'#fb7185':nd.unw?'#fbbf24':(i===0?'#67e8f9':'#34d399');
+        g.fillRect(lp.x-1.6*z,lp.y-1.2*z,3.2*z,2.3*z);
+      }
+    }
+    topY=b.t0.y-14*z;hitR=26*z;
   }else if(nd.kind==='hub'){
     const b=isoBoxR(g,gx,gy,rot,-0.45,-0.36,0,0.9,0.72,0.42,'#362a16','#241c10','#1a140c',isSel?'#fde68a':'#f59e0b');
     const showLed=rot===0||rot===3;
@@ -4669,7 +4707,7 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
     g.fillText('!',c.x,ay+1*z);
   }
   /* 設備標籤（縮小時只顯示重點設備／選取設備，避免標籤打架） */
-  const showLbl=isSel||isHov||bad||nd.kind==='rack'||nd.kind==='hub'||nd.empty||ISO.cam.z>=0.78;
+  const showLbl=isSel||isHov||bad||nd.kind==='rack'||nd.kind==='netbox'||nd.kind==='hub'||nd.empty||ISO.cam.z>=0.78;
   if(showLbl){
     const bCol=bad?'#f43f5e':nd.kind==='hub'||nd.empty?'#f59e0b':nd.unw?'#f59e0b':isSel?'#22d3ee':'rgba(56,189,248,.55)';
     isoLabel(g,c.x,topY,nd.label,bCol,bad?'rgba(64,14,28,.92)':'rgba(8,16,32,.88)',bad?'#fecdd3':'#f1f5f9');
@@ -4848,7 +4886,7 @@ function isoDrawFrame(ts){
     g.restore();
   }else if(ISO.edit&&ISO.tool.startsWith('add:')&&ISO.ghost){
     const tk=ISO.tool.slice(4);
-    const kind=tk==='sw'?'rack':tk==='hub'?'hub':tk==='seat'?'empty':'desk';
+    const kind=tk==='sw'?'netbox':tk==='hub'?'hub':tk==='seat'?'empty':'desk';
     const lbl={sw:'+ 交換器',hub:'+ HUB',end:'+ 終端電腦',seat:'+ 空孔'}[tk]||'+ 設備';
     const gx=ISO.ghost.gx,gy=ISO.ghost.gy,gc=isoToScreen(gx,gy,0);
     const isWarn=kind==='hub'||kind==='empty';
