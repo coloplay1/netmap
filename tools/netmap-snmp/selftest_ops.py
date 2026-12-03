@@ -199,6 +199,19 @@ grps = st3.co_outage_groups()
 assert len(grps) == 1, grps
 assert [d["id"] for d in grps[0]["devices"]] == ["a1", "a2", "a3"], grps[0]
 assert grps[0]["count"] == 2 and grps[0]["paired"] == 2 and grps[0]["unwired_cnt"] == 3, grps[0]
+# 測試既有 HUB 補接與子集合去重：b3 未接線，與 HUB-OLD 底下的 b1/b2 分別出現 (b2,b3) 與 (b1,b2,b3) 兩次不同子集合波次，應合併為同一組且指向 HUB-OLD
+st3.project["devices"].append({"id": "b3", "type": "end", "name": "PC-B3", "ip": "10.0.0.23", "ports": [{"id": "b3p", "label": "LAN"}]})
+for base in (t_now - 900, t_now - 600):
+    for i, did in enumerate(("b2", "b3")):
+        st3.add_event({"ts": base + i * 3, "kind": "down", "dev": did, "name": did})
+        st3.add_event({"ts": base + 50 + i * 3, "kind": "up", "dev": did, "name": did})
+for i, did in enumerate(("b1", "b2", "b3")):
+    st3.add_event({"ts": t_now - 300 + i * 3, "kind": "down", "dev": did, "name": did})
+    st3.add_event({"ts": t_now - 250 + i * 3, "kind": "up", "dev": did, "name": did})
+grps2 = st3.co_outage_groups()
+hub_grps = [g for g in grps2 if g.get("target_hub") and g["target_hub"]["id"] == "h0"]
+assert len(hub_grps) == 1, grps2
+assert hub_grps[0]["unwired_cnt"] == 1 and hub_grps[0]["count"] == 4 and hub_grps[0]["paired"] == 4, hub_grps[0]
 print("Co-outage HUB clustering OK")
 
 

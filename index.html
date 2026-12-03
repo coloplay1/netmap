@@ -1405,15 +1405,20 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 .lw-grp .lg-txt b{display:block;font-size:13.5px}
 .co-list{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow-y:auto;margin-top:8px}
 .co-card{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:7px}
+.co-card.attach{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
 .co-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
 .co-hd .co-tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 .co-hd .co-tag.ok{background:rgba(34,197,94,.18);color:#22c55e}
+.co-hd .co-tag.hub{background:rgba(245,158,11,.18);color:#f59e0b}
 .co-devs{display:flex;flex-wrap:wrap;gap:5px}
 .co-chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);display:inline-flex;align-items:center;gap:4px}
-.co-chip.unw{border-color:color-mix(in srgb,#f59e0b 55%,var(--line));color:var(--ink)}
+.co-chip.unw{border-color:color-mix(in srgb,#f59e0b 65%,var(--line));color:var(--ink)}
 .co-chip small{color:var(--muted);font-family:var(--f-mono);font-size:11px}
+.co-ref{font-size:11.5px;color:var(--muted);line-height:1.45}
+.co-sum{font-size:12px;color:var(--muted);margin:4px 0 2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .co-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}
 .co-bar label{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.co-bar label.co-chk{cursor:pointer;color:var(--ink);user-select:none}
 .co-bar select{height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);font:inherit;font-size:12px}
 /* 11. 平面圖效能與介面最佳化（LOD 精簡、狀態徽章、浮動縮放條、工具列下拉、手機收合） */
 .plcv.pl-lod .plcard :is(.pip,.ps,.pu){display:none!important}
@@ -1970,8 +1975,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.43.2',MIN_EXE='1.18.0';let EXE_VERSION='1.20.24';
+const APP_VERSION='3.43.3',MIN_EXE='1.18.0';let EXE_VERSION='1.20.25';
 const CHANGELOG=[
+ {v:'3.43.3',exe:'1.20.25',d:'2026-12-03',t:'同斷同復推斷 HUB 去重整併、預設只顯示未接線並支援一鍵補接到既有 HUB',i:['前後端同步強化同斷同復聚類：穿透配線架／資訊座辨識實際上游 HUB／交換器，並將指向同一台既有 HUB 或重疊度 ≥ 70% 的子集合群組自動整併成一張卡片，大幅消除重複顯示。','「同斷同復推斷 HUB」視窗預設勾選「只顯示未接線設備」，已全數接好線的群組不再佔版面；若同組已有設備接在既有 HUB 上，卡片直接顯示未接線設備並提供「＋ 直接接到『既有 HUB』」一鍵補接（不重複建立 HUB、接完卡片即自動消失）。','建立新 HUB 候選群組時僅歸入尚未接線的設備，原本已接線的同波次設備僅列為淡色佐證參考，避免誤動既有線路。']},
  {v:'3.43.2',exe:'1.20.24',d:'2026-12-03',t:'修正戰情模式重疊與工具列重複、修正獨立 HUB 右鍵選取底下終端漏選',i:['修正未配對提示列（#unzChip）在戰情模式下與底部戰術快捷列重疊的問題：改掛載於畫布容器置中並依序分層排開，同步修正左上 OSI 圖例與「現場任務」卡、以及頂部戰情條與通知氣泡的重疊。','精簡戰情模式工具列、消除重複按鈕：底部「戰術快捷列」改為單行精簡 4 鍵（[1] +HUB、[2] 拔插認線、[3] 同斷同復、[4] 待接線清單），移除與左側設備列重複的交換器／框選／查線，並於戰情模式隱藏右下角重複的框選鈕。','修正獨立 HUB（尚未接上層交換器）右鍵「選取這台和底下的終端」漏選部分印表機或終端的問題：在拓樸層級與自動排版補上 hub／ap／patch／seat 權重，並納入 Wi-Fi 與待接線歸屬（behind）關係。']},
  {v:'3.43.1',exe:'1.20.24',d:'2026-12-03',t:'修正戰情列與多選列重疊、連到新增 HUB 跳出孔埠選單',i:['修正開啟戰情遊戲模式並框選多台設備時，頂部戰情狀態條會蓋到「已選 N 台」多選操作列的問題（多選時自動暫避，取消選取即恢復），同步修正提示列與通知氣泡間距。','修正從設備右鍵「連線到其他設備…」或「待接線清單 ▸ 接線…」選擇新增 HUB 時，若來源為單埠設備（如電腦／印表機）會多問一次來源埠而未直接顯示 HUB 孔埠的問題；現在選完 HUB 會直接跳出 HUB 的孔埠選擇視窗。','修正在「接到… ▸ 改在畫布上點選」模式下，直接點擊圖示模式的新增 HUB（或設備標題）時，自動跳出該台 HUB 的孔埠選擇視窗，不必先展開網路埠。']},
  {v:'3.43.0',exe:'1.20.24',d:'2026-12-03',t:'輕量戰情遊戲模式（霓虹戰術 HUD、現場任務卡與 1～6 快捷列）',i:['右上角新增「🎮 戰情」一鍵切換按鈕（亦支援 Ctrl+K 搜尋「戰情遊戲模式」），開啟後套用低耗能深海霓虹戰術藍圖主題，關閉時完全零額外運算。','拓樸視圖新增頂部戰情 HUD 狀態條（即時呈現網路健康度 HP 條、圖譜完整度 XP 條、節點／線段數與斷線／待接線快速按鈕）及左上可收合「🎯 現場任務」面板（自動整合排障、拔插認線、隱藏 HUB 推斷與平面圖空孔清單）。','拓樸視圖底部新增 [1]～[6] 數字技能快捷列（1 交換器、2 HUB、3 終端、4 框選、5 查線、6 拔插認線），可直接點擊或按鍵盤數字鍵快速操作；線路動態光點僅套用於選取／即時流量線，切分頁與系統減少動態效果時自動暫停。']},
@@ -5164,58 +5170,213 @@ function openGroupToHub(devIds,opts){
 }
 
 /* ---------- 心跳歷史同斷同復推斷 HUB（Co-outage Clustering） ---------- */
+function refineCoOutageGroups(rawGroups,onlyUnwired){
+  I=idx();
+  const byId=new Map(S.devices.map(d=>[d.id,d]));
+  const isUnw=d=>!(d.ports.some(p=>I.cab[p.id])||(d.wifi&&d.wifi.ap))||!!d.pending||!!d.behind;
+  const upNets=d=>{
+    const out=new Set();
+    d.ports.forEach(p=>{
+      if(!I.cab[p.id])return;
+      const t=trace(p.id);
+      for(let k=t.length-1;k>=0;k--){
+        if(t[k].k!=='port')continue;
+        const o=I.owner[t[k].p];
+        if(o&&o.id!==d.id&&!TYPES[o.type].pass){if(o.type==='hub'||o.type==='sw')out.add(o.id);break}
+      }
+    });
+    return out;
+  };
+  const netCache=new Map();
+  const netsOf=d=>{if(!netCache.has(d.id))netCache.set(d.id,upNets(d));return netCache.get(d.id)};
+  const pickTarget=(wired,wantType)=>{
+    const votes=new Map();
+    wired.forEach(d=>netsOf(d).forEach(nid=>{
+      const o=byId.get(nid);
+      if(o&&!o.off&&o.type===wantType)votes.set(nid,(votes.get(nid)||0)+1);
+    }));
+    if(!votes.size)return null;
+    const best=[...votes.entries()].sort((a,b)=>b[1]-a[1])[0];
+    return byId.get(best[0])||null;
+  };
+  const norm=[];
+  (rawGroups||[]).forEach(g=>{
+    const seen=new Set(),devs=[];
+    (g.devices||[]).forEach(x=>{const d=byId.get(x.id);if(d&&!d.off&&!seen.has(d.id)){seen.add(d.id);devs.push(d)}});
+    if(devs.length<2)return;
+    const unw=devs.filter(isUnw),wired=devs.filter(d=>!isUnw(d));
+    if(!unw.length){
+      let common=null;
+      wired.forEach(d=>{const ns=netsOf(d);common=common===null?new Set(ns):new Set([...common].filter(x=>ns.has(x)))});
+      if(common&&common.size)return;
+    }
+    const targetHub=pickTarget(wired,'hub');
+    const commonSw=!targetHub&&wired.length?pickTarget(wired,'sw'):null;
+    norm.push({unw:new Set(unw.map(d=>d.id)),wired:new Set(wired.map(d=>d.id)),all:new Set(devs.map(d=>d.id)),count:+g.count||1,paired:+g.paired||0,last_ts:+g.last_ts||0,down_secs:g.down_secs||null,targetHub,commonSw,merged:0});
+  });
+  /* 整併重複群組：指向同一台既有 HUB、或子集合／高度重疊（>=70%）的群組合併成一張卡 */
+  norm.sort((a,b)=>(b.targetHub?1:0)-(a.targetHub?1:0)||(b.all.size-a.all.size)||(b.count-a.count));
+  const merged=[];
+  let mergedDup=0;
+  norm.forEach(g=>{
+    let hit=null;
+    for(const m of merged){
+      const sameHub=g.targetHub&&m.targetHub&&g.targetHub.id===m.targetHub.id;
+      let inter=0;g.all.forEach(id=>{if(m.all.has(id))inter++});
+      const minSz=Math.min(g.all.size,m.all.size);
+      const highOv=inter>=2&&minSz>0&&(inter/minSz>=0.7);
+      const unwSub=g.unw.size>0&&m.unw.size>0&&[...g.unw].every(id=>m.unw.has(id))&&inter>=2;
+      if(sameHub||highOv||unwSub){hit=m;break}
+    }
+    if(hit){
+      g.unw.forEach(id=>hit.unw.add(id));
+      g.wired.forEach(id=>hit.wired.add(id));
+      g.all.forEach(id=>hit.all.add(id));
+      hit.count+=g.count;hit.paired+=g.paired;
+      if(g.last_ts>hit.last_ts){hit.last_ts=g.last_ts;if(g.down_secs)hit.down_secs=g.down_secs}
+      if(!hit.targetHub&&g.targetHub)hit.targetHub=g.targetHub;
+      if(!hit.commonSw&&g.commonSw)hit.commonSw=g.commonSw;
+      hit.merged++;mergedDup++;
+    }else merged.push(g);
+  });
+  let hiddenWired=0;
+  const groups=[];
+  merged.forEach(m=>{
+    const unw=[...m.unw].map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hant'));
+    const wired=[...m.wired].map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hant'));
+    /* 若整組已全數接在同一台既有 HUB 上則略過 */
+    if(!unw.length){
+      if(m.targetHub&&wired.every(d=>netsOf(d).has(m.targetHub.id)))return;
+      if(onlyUnwired){hiddenWired++;return}
+    }
+    const th=m.targetHub;
+    const mode=th&&unw.length?'attach':(unw.length?'new':'wired');
+    groups.push({mode,unw,wired,all:[...unw,...wired],targetHub:th,commonSw:m.commonSw,count:m.count,paired:m.paired,last_ts:m.last_ts,down_secs:m.down_secs,merged:m.merged});
+  });
+  groups.sort((a,b)=>((b.mode==='attach')-(a.mode==='attach'))||((b.unw.length>0)-(a.unw.length>0))||((b.paired>0)-(a.paired>0))||(b.count-a.count)||(b.unw.length-a.unw.length)||(b.last_ts-a.last_ts));
+  return{groups,mergedDup,hiddenWired};
+}
+function attachToExistingNet(netId,devIds){
+  if(!canEdit()||ui.ro)return false;
+  I=idx();
+  const net=S.devices.find(d=>d.id===netId);
+  const ds=devIds.map(id=>S.devices.find(d=>d.id===id)).filter(d=>d&&d.id!==netId);
+  if(!net||!ds.length)return false;
+  snap();
+  const sibs=[];
+  S.cables.forEach(c=>{const a=I.owner[c.a],b=I.owner[c.b];if(a===net&&b&&b.type==='end')sibs.push(b);if(b===net&&a&&a.type==='end')sibs.push(a)});
+  let wiredCnt=0;
+  ds.forEach((d,idx0)=>{
+    I=idx();
+    let np=(TYPES[net.type].pass?net.ports.filter(p=>p.side===0):net.ports).find(p=>!I.cab[p.id]&&p.kind!=='console');
+    if(!np){np={id:uid('p'),label:String(net.ports.length+1),kind:'rj45',poe:false,mode:'access',vlan:'',tagged:'',lag:'',note:''};net.ports.push(np)}
+    let dp=d.ports.find(p=>!I.cab[p.id]);
+    if(!dp&&d.ports.length===1){dp=d.ports[0];const oldC=I.cab[dp.id];if(oldC)S.cables=S.cables.filter(c=>c.id!==oldC.id)}
+    if(!dp){dp={id:uid('p'),label:'LAN',kind:'rj45',poe:false,mode:'access',vlan:'',tagged:'',lag:'',note:''};d.ports.push(dp)}
+    delete d.behind;delete d.pending;
+    if(d.unz||d.unzOut||Math.hypot((d.x||0)-(net.x||0),(d.y||0)-(net.y||0))>620){
+      delete d.unz;delete d.unzOut;
+      const baseX=sibs.length?Math.max(...sibs.map(x=>x.x||0))+160:(net.x||0);
+      const baseY=sibs.length?Math.round(sibs.reduce((s,x)=>s+(x.y||0),0)/sibs.length):(net.y||0)+180;
+      d.x=Math.max(40,Math.round((baseX+idx0*160)/10)*10);
+      d.y=Math.max(40,Math.round(baseY/10)*10);
+    }
+    if(net.page)d.page=net.page;
+    S.cables.push({id:uid('c'),a:np.id,b:dp.id,label:'',color:ui.lastColor||'#7D8794',type:'Cat6',len:'',speed:'',dir:'none',wps:[]});
+    wiredCnt++;
+  });
+  normalize(S);save();renderAll();
+  toast(`已將 ${wiredCnt} 台未接線設備接到「${net.name}」`,true);
+  return true;
+}
 function openCoOutage(){
   const ed=canEdit()&&!ui.ro;
   if(!SRV){
     modal(`<h2>📊 同斷同復推斷 HUB</h2>
-      <p class="hint">監控服務（<code>netmap.exe</code>）會持續記錄每台設備的 Ping 斷線與恢復時間（保存 180 天）。當某幾台設備在歷史紀錄中<b>多次在同一個時間窗內一起斷線、又一起恢復</b>（且非全公司斷網），系統就會自動推斷它們串在同一台未管理 HUB／交換器下，讓你一鍵建立 HUB 節點。</p>
+      <p class="hint">監控服務（<code>netmap.exe</code>）會持續記錄每台設備的 Ping 斷線與恢復時間（保存 180 天）。當某幾台設備在歷史紀錄中<b>多次在同一個時間窗內一起斷線、又一起恢復</b>（且非全公司斷網），系統就會自動推斷它們串在同一台未管理 HUB／交換器下，讓你一鍵建立或補接到既有 HUB。</p>
       <p class="hint" style="color:var(--warn)">目前為純網頁版（未連接本地 <code>netmap.exe</code> 監控服務），沒有歷史 Ping 紀錄可分析。你可以直接框選拓樸／平面圖上的多台設備按「接到新 HUB…」，或用「⚡ 拔插認線」模擬拔 Uplink 群組建立 HUB。</p>
       <div class="actions">${ed?'<button class="btn primary" id="coToLw">⚡ 試用拔插認線（模擬）…</button>':''}<button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true);
     if($('coToLw'))$('coToLw').onclick=()=>openLinkWatch();
     return;
   }
   modal(`<h2>📊 同斷同復推斷 HUB</h2>
-    <p class="hint">從歷史 Ping 斷線與恢復事件找出「在同一個時間窗內同時斷線又恢復」的終端群組（已自動排除全域斷網、防火牆／已知交換器斷線，以及已接在同一台 HUB 的設備）。</p>
+    <p class="hint">自動整併高度重疊的斷線波次，預設只顯示<b>尚未接線／待接線</b>設備；若同組已有設備接在既有 HUB 上，可直接一鍵補接而不必重複建立 HUB。</p>
     <div class="co-bar">
       <label>同時判定窗 <select id="coWin"><option value="30">30 秒</option><option value="45" selected>45 秒（預設）</option><option value="90">90 秒</option></select></label>
       <label>分析範圍 <select id="coDays"><option value="30">最近 30 天</option><option value="90" selected>最近 90 天</option><option value="180">最近 180 天</option></select></label>
+      <label class="co-chk"><input type="checkbox" id="coUnw" checked> 只顯示未接線設備</label>
       <button class="btn sm" id="coRef">重新分析</button>
     </div>
     <div id="coBody"><p class="hint" style="padding:12px 0">分析歷史心跳事件中…</p></div>
     <div class="actions"><button class="btn" id="coLw">⚡ 改用現場拔插認線…</button><button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true);
   if($('coLw'))$('coLw').onclick=()=>openLinkWatch();
-  let lastGroups=[];
+  let rawGroups=[],viewGroups=[];
+  const draw=()=>{
+    const bd=$('coBody');if(!bd)return;
+    const onlyUnw=$('coUnw')?$('coUnw').checked:true;
+    const {groups,mergedDup,hiddenWired}=refineCoOutageGroups(rawGroups,onlyUnw);
+    viewGroups=groups;
+    const notes=[];
+    if(mergedDup)notes.push(`已自動整併 ${mergedDup} 組重複子群組`);
+    if(hiddenWired)notes.push(`已隱藏 ${hiddenWired} 組全數已接線群組`);
+    const sum=notes.length?`<div class="co-sum"><span>✨ ${notes.join(' · ')}</span></div>`:'';
+    if(!groups.length){
+      bd.innerHTML=sum+`<p class="hint" style="padding:12px 0">${hiddenWired?'這段期間內所有同斷同復群組的設備都已接好線囉！（可取消勾選「只顯示未接線設備」查看歷史群組）':'這段期間內尚未發現需要處理的未接線同斷同復群組。<br>如果現場的傻瓜交換器一直穩定沒斷過電，可以用「⚡ 拔插認線」拔一下它的 Uplink 線 3 秒再插回，即可立刻抓出整群設備。'}</p>`;
+      return;
+    }
+    const chip=d=>`<span class="co-chip${d.unw?' unw':''}"><b>${esc(d.name)}</b>${d.ip?`<small>${esc(d.ip)}</small>`:''}</span>`;
+    let newIdx=0;
+    bd.innerHTML=sum+`<div class="co-list">${groups.map((g,i)=>{
+      const seeIds=[...g.all.map(d=>d.id),...(g.targetHub?[g.targetHub.id]:[])].join(',');
+      if(g.mode==='attach'){
+        const refNames=g.wired.slice(0,6).map(d=>d.name).join('、')+(g.wired.length>6?` 等 ${g.wired.length} 台`:'');
+        return`<div class="co-card attach" data-coi="${i}">
+          <div class="co-hd"><b>補接到「${esc(g.targetHub.name)}」（${g.unw.length} 台未接線）</b>
+            <span class="co-tag">同斷 ${g.count} 次</span>
+            ${g.paired?`<span class="co-tag ok">同復 ${g.paired} 次</span>`:''}
+            <small class="hint" style="margin-left:auto">最近：${tAgo(g.last_ts)}${g.down_secs?`（約斷 ${g.down_secs}s）`:''}</small>
+          </div>
+          <div class="co-devs">${g.unw.map(d=>chip({name:d.name,ip:d.ip,unw:true})).join('')}</div>
+          <div class="co-ref">同組已接在「<b>${esc(g.targetHub.name)}</b>」：${esc(refNames)}</div>
+          <div class="actions" style="margin-top:2px">${ed?`<button class="btn sm primary" data-coatt="${i}">＋ 直接接到「${esc(g.targetHub.name)}」</button>`:''}<button class="btn sm" data-cosee="${esc(seeIds)}">在圖上看這組</button></div>
+        </div>`;
+      }
+      newIdx++;
+      const mainDevs=g.unw.length?g.unw:g.wired;
+      const refWired=g.unw.length&&g.wired.length?`<div class="co-ref">同波次已接線參考（建立時不會改動原本接線）：${esc(g.wired.slice(0,6).map(d=>d.name).join('、')+(g.wired.length>6?` 等 ${g.wired.length} 台`:''))}</div>`:'';
+      const canAttSw=ed&&g.unw.length===1&&g.commonSw;
+      return`<div class="co-card" data-coi="${i}">
+        <div class="co-hd"><b>${g.unw.length?`新 HUB 候選 #${newIdx}（${g.unw.length} 台未接線）`:`已全數接線群組 #${newIdx}（${g.wired.length} 台）`}</b>
+          <span class="co-tag">同斷 ${g.count} 次</span>
+          ${g.paired?`<span class="co-tag ok">同復 ${g.paired} 次</span>`:''}
+          ${!g.unw.length?'<span class="co-tag hub">已全數接線</span>':''}
+          <small class="hint" style="margin-left:auto">最近：${tAgo(g.last_ts)}${g.down_secs?`（約斷 ${g.down_secs}s）`:''}</small>
+        </div>
+        <div class="co-devs">${mainDevs.map(d=>chip({name:d.name,ip:d.ip,unw:g.unw.includes(d)})).join('')}</div>
+        ${refWired}
+        <div class="actions" style="margin-top:2px">${canAttSw?`<button class="btn sm primary" data-coatt="${i}">＋ 接到「${esc(g.commonSw.name)}」</button><button class="btn sm" data-cohub="${i}">改建新 HUB…</button>`:(ed&&g.unw.length?`<button class="btn sm primary" data-cohub="${i}">一鍵建立 HUB 並歸入（${g.unw.length} 台）…</button>`:'')}<button class="btn sm" data-cosee="${esc(seeIds)}">在圖上看這組</button></div>
+      </div>`;
+    }).join('')}</div>`;
+  };
   const load=async()=>{
     const bd=$('coBody');if(!bd)return;
     bd.innerHTML='<p class="hint" style="padding:12px 0">分析歷史心跳事件中…</p>';
     try{
       const j=await api(`/api/cooutage?window=${$('coWin').value}&days=${$('coDays').value}`);
-      lastGroups=j.groups||[];
-      if(!lastGroups.length){
-        bd.innerHTML='<p class="hint" style="padding:12px 0">這段期間內尚未發現疑似串在同一台未管理 HUB 的同時斷線群組。<br>如果現場的傻瓜交換器一直穩定沒斷過電，可以用「⚡ 拔插認線」拔一下它的 Uplink 線 3 秒再插回，即可立刻抓出整群設備。</p>';
-        return;
-      }
-      bd.innerHTML=`<div class="co-list">${lastGroups.map((g,i)=>{
-        const ids=g.devices.map(d=>d.id).join(',');
-        return`<div class="co-card" data-coi="${i}">
-          <div class="co-hd"><b>候選群組 #${i+1}（${g.devices.length} 台）</b>
-            <span class="co-tag">同斷 ${g.count} 次</span>
-            ${g.paired?`<span class="co-tag ok">同復 ${g.paired} 次</span>`:''}
-            <small class="hint" style="margin-left:auto">最近：${tAgo(g.last_ts)}${g.down_secs?`（約斷 ${g.down_secs}s）`:''}</small>
-          </div>
-          <div class="hint" style="font-size:12px">${esc(g.reason)}</div>
-          <div class="co-devs">${g.devices.map(d=>`<span class="co-chip${d.unwired?' unw':''}" title="${d.unwired?'尚未接線／待接線':'已接線'}"><b>${esc(d.name)}</b>${d.ip?`<small>${esc(d.ip)}</small>`:''}</span>`).join('')}</div>
-          <div class="actions" style="margin-top:2px">${ed?`<button class="btn sm primary" data-cohub="${i}">一鍵建立 HUB 並歸入…</button>`:''}<button class="btn sm" data-cosee="${esc(ids)}">在圖上看這組</button></div>
-        </div>`}).join('')}</div>`;
+      rawGroups=j.groups||[];
+      draw();
     }catch(e){bd.innerHTML=`<p class="hint" style="color:var(--bad);padding:10px 0">分析失敗：${esc(e.message)}（若剛升級網頁，請確認服務主機已安裝最新版 RackTrace-Setup.exe）</p>`}
   };
   $('coBody').onclick=e=>{
+    const ab=e.target.closest('[data-coatt]');
+    if(ab){const g=viewGroups[+ab.dataset.coatt];if(!g)return;const net=g.targetHub||g.commonSw;if(net&&attachToExistingNet(net.id,g.unw.map(d=>d.id)))draw();return}
     const hb=e.target.closest('[data-cohub]');
-    if(hb){const g=lastGroups[+hb.dataset.cohub];if(!g)return;openGroupToHub(g.devices.map(d=>d.id),{name:`HUB-同斷推斷${+hb.dataset.cohub+1}`,reason:g.reason});return}
+    if(hb){const g=viewGroups[+hb.dataset.cohub];if(!g)return;const targets=g.unw.length?g.unw:g.all;openGroupToHub(targets.map(d=>d.id),{name:`HUB-同斷推斷${+hb.dataset.cohub+1}`,uplinkSwId:g.commonSw?g.commonSw.id:null,reason:`過去 ${$('coDays').value} 天內同斷 ${g.count} 次（同復 ${g.paired} 次）`});return}
     const sb=e.target.closest('[data-cosee]');
     if(sb){const ids=new Set(sb.dataset.cosee.split(',').filter(Boolean));closeModal();setView('map');ui.sel=null;ui.grp=ids;renderAll();fitTo(devBox(ids),Math.max(.6,Math.min(ui.zoom,1)))}
   };
   $('coWin').onchange=load;$('coDays').onchange=load;$('coRef').onclick=load;
+  if($('coUnw'))$('coUnw').onchange=draw;
   load();
 }
 

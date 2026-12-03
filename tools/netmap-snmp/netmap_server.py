@@ -33,7 +33,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.24"
+VERSION = "1.20.25"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -952,7 +952,7 @@ class Store:
         devs = {d["id"]: d for d in proj.get("devices", []) if isinstance(d, dict) and d.get("id")}
         if not devs or not rows:
             return []
-        # 建立埠對應與已接線上游（排除已全數接在同一台 HUB／Switch 上的群組）
+        # 建立埠對應與已接線上游（穿透 patch/seat，排除已全數接在同一台 HUB／Switch 上的群組）
         p_owner = {}
         for d in devs.values():
             for p in d.get("ports") or []:
@@ -963,6 +963,25 @@ class Store:
             a, b = p_owner.get(c.get("a")), p_owner.get(c.get("b"))
             if a and b and a != b:
                 wired_peers[a].add(b); wired_peers[b].add(a)
+
+        def upstream_nets(did):
+            nets = set()
+            seen = {did}
+            q = [did]
+            while q:
+                x = q.pop(0)
+                for nb in wired_peers.get(x, ()):
+                    if nb in seen:
+                        continue
+                    seen.add(nb)
+                    t = (devs.get(nb) or {}).get("type")
+                    if t in ("hub", "sw"):
+                        nets.add(nb)
+                    elif t in ("patch", "seat"):
+                        q.append(nb)
+            return nets
+
+        up_cache = {did: upstream_nets(did) for did in devs}
 
         def is_candidate(did):
             d = devs.get(did)
@@ -1022,8 +1041,8 @@ class Store:
             for did in sorted(all_ids):
                 if not is_candidate(did):
                     continue
-                # 若此終端直接接在同波次斷線的交換器上，視為已知上游故障
-                if wired_peers.get(did, set()) & down_infra:
+                # 若此終端接在同波次斷線的交換器上，視為已知上游故障
+                if up_cache.get(did, set()) & down_infra:
                     continue
                 cand_ids.append(did)
             if len(cand_ids) < 2 or len(cand_ids) > 24:
@@ -1052,14 +1071,15 @@ class Store:
         if not valid:
             return []
 
-        # 合併重疊度高（Jaccard >= 0.6）的波次，累計出現次數
+        # 合併重疊度高（Jaccard >= 0.6 或子集合重疊 >= 0.67）的波次，避免同一串 HUB 被拆成多張重複卡
         clusters = []
         for w in valid:
             placed = False
             for cl in clusters:
                 u = cl["union"] | w["devs"]
                 inter = cl["core"] & w["devs"]
-                if u and len(inter) / len(u) >= 0.6:
+                min_sz = min(len(cl["core"]), len(w["devs"]))
+                if u and (len(inter) / len(u) >= 0.6 or (len(inter) >= 2 and min_sz > 0 and len(inter) / min_sz >= 0.67)):
                     cl["waves"].append(w)
                     cl["union"] |= w["devs"]
                     for d in w["devs"]:
@@ -1072,26 +1092,73 @@ class Store:
             if not placed:
                 clusters.append({"waves": [w], "union": set(w["devs"]), "core": set(w["devs"]), "freq": {d: 1 for d in w["devs"]}})
 
-        out = []
+        def is_unwired(did):
+            d = devs[did]
+            w = d.get("wifi")
+            has_w = bool(wired_peers.get(did)) or bool(isinstance(w, dict) and w.get("ap"))
+            return (not has_w) or bool(d.get("behind")) or bool(d.get("pending"))
+
+        def detect_target_hub(dids):
+            hub_votes = {}
+            for did in dids:
+                if is_unwired(did):
+                    continue
+                for nid in up_cache.get(did, ()):
+                    if (devs.get(nid) or {}).get("type") == "hub":
+                        hub_votes[nid] = hub_votes.get(nid, 0) + 1
+            if not hub_votes:
+                return None
+            return max(hub_votes.items(), key=lambda kv: kv[1])[0]
+
+        # 二次整併：指向同一台既有 HUB 或子集合重疊度 >= 0.75 的候選群組合併成一張
+        merged = []
+        clusters.sort(key=lambda cl: (len(cl["union"]), len(cl["waves"])), reverse=True)
         for cl in clusters:
-            dids = sorted(cl["core"], key=lambda x: devs[x].get("name", ""))
+            members = set(cl["union"]) if len(cl["union"]) <= 12 else set(cl["core"])
+            if len(members) < 2:
+                continue
+            thub = detect_target_hub(members)
+            absorbed = False
+            for m in merged:
+                inter = m["members"] & members
+                min_sz = min(len(m["members"]), len(members))
+                same_hub = bool(thub and m["target_hub"] == thub)
+                high_ov = len(inter) >= 2 and min_sz > 0 and (len(inter) / min_sz >= 0.75)
+                if same_hub or high_ov:
+                    m["members"] |= members
+                    m["waves"].extend(cl["waves"])
+                    if not m["target_hub"] and thub:
+                        m["target_hub"] = thub
+                    absorbed = True
+                    break
+            if not absorbed:
+                merged.append({"members": members, "waves": list(cl["waves"]), "target_hub": thub})
+
+        out = []
+        for m in merged:
+            dids = sorted(m["members"], key=lambda x: devs[x].get("name", ""))
             if len(dids) < 2:
                 continue
-            # 若所有成員都已無 pending/behind 且全數直接連到同一台既有 hub/sw，則不重複建議
-            unwired = [did for did in dids if not wired_peers.get(did) or devs[did].get("behind") or devs[did].get("pending")]
+            unwired = [did for did in dids if is_unwired(did)]
+            # 若所有成員都已接線且連到同一台既有 hub/sw，則不重複建議
             if not unwired:
                 common_net = None
                 for did in dids:
-                    nets = {p for p in wired_peers.get(did, set()) if devs[p].get("type") in ("hub", "sw")}
+                    nets = up_cache.get(did, set())
                     common_net = nets if common_net is None else (common_net & nets)
                 if common_net:
                     continue
-            cnt = len(cl["waves"])
-            paired_cnt = sum(1 for w in cl["waves"] if w["paired"])
-            last_w = max(cl["waves"], key=lambda w: w["ts"])
-            reason = f"過去 {days} 天內同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "")
-            if unwired:
-                reason += f"，含 {len(unwired)} 台未接線／待接線"
+            cnt = len(m["waves"])
+            paired_cnt = sum(1 for w in m["waves"] if w["paired"])
+            last_w = max(m["waves"], key=lambda w: w["ts"])
+            thid = m["target_hub"]
+            target_hub = {"id": thid, "name": devs[thid].get("name", ""), "type": devs[thid].get("type", "")} if thid and thid in devs else None
+            if target_hub and unwired:
+                reason = f"過去 {days} 天內與「{target_hub['name']}」底下設備同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "") + f"，尚有 {len(unwired)} 台未接線"
+            else:
+                reason = f"過去 {days} 天內同時斷線 {cnt} 次" + (f"（其中 {paired_cnt} 次同時恢復）" if paired_cnt else "")
+                if unwired:
+                    reason += f"，含 {len(unwired)} 台未接線／待接線"
             out.append({
                 "devices": [{"id": did, "name": devs[did].get("name", ""), "ip": devs[did].get("ip", ""), "unwired": did in unwired} for did in dids],
                 "count": cnt,
@@ -1099,10 +1166,11 @@ class Store:
                 "last_ts": last_w["ts"],
                 "down_secs": last_w["down_secs"],
                 "unwired_cnt": len(unwired),
+                "target_hub": target_hub,
                 "reason": reason,
             })
-        out.sort(key=lambda x: (x["unwired_cnt"] > 0, x["paired"] > 0, x["count"], len(x["devices"]), x["last_ts"]), reverse=True)
-        return out[:limit]
+        out.sort(key=lambda x: (x["unwired_cnt"] > 0, bool(x["target_hub"]), x["paired"] > 0, x["count"], len(x["devices"]), x["last_ts"]), reverse=True)
+        return out[:max(int(limit), 20)]
 
     # ---------- 圖面比對 ----------
     def audit_save(s, findings, verified, info):
