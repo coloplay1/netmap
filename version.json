@@ -1,8 +1,8 @@
 {
- "web": "3.45.3",
+ "web": "3.46.0",
  "exe": "1.20.26",
  "date": "2026-12-03",
- "title": "HUB 偵測防誤判強化與 2.5D 戰情室多設備造型／右側檢視／圖示縮放／流量顯示",
+ "title": "2.5D 戰情室「公司／家庭」雙模式、三房一廳微縮剖面格局與立體建築視覺升級",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

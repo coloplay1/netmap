@@ -1589,6 +1589,11 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 .isoscale button{border:0;background:transparent;color:#cbd5e1;font:inherit;font-weight:800;cursor:pointer;height:24px;min-width:22px;padding:0 4px;border-radius:6px;line-height:1}
 .isoscale button:hover{background:rgba(34,211,238,.18);color:#fff}
 .isoscale .isv{font-family:var(--f-mono);font-size:11px;color:#67e8f9;min-width:36px}
+.isoseg{display:inline-flex;align-items:center;height:30px;padding:2px;border-radius:9px;border:1px solid #2b4a78;background:#081224;gap:2px;white-space:nowrap}
+.isoseg button{border:0;background:transparent;color:#94a3b8;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;height:24px;padding:0 9px;border-radius:7px;transition:background .15s,color .15s}
+.isoseg button:hover{color:#e2e8f0}
+.isoseg button.on{background:rgba(34,211,238,.22);color:#67e8f9;box-shadow:inset 0 0 0 1px rgba(34,211,238,.45)}
+.isoseg button.on.home{background:rgba(245,158,11,.22);color:#fde68a;box-shadow:inset 0 0 0 1px rgba(245,158,11,.5)}
 .isohint{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);z-index:5;padding:6px 14px;border-radius:999px;background:rgba(8,18,36,.94);border:1px solid rgba(34,211,238,.55);color:#e0f2fe;font-size:12.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;max-width:calc(100% - 340px)}
 .isohint[hidden]{display:none!important}
 .isohint button{border:1px solid #355885;background:#132542;color:#cbd5e1;border-radius:999px;padding:2px 9px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
@@ -1760,6 +1765,7 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
   <header class="isotop">
     <div class="isobrand"><span class="ibmk"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7l9 5 9-5-9-5zM3 17l9 5 9-5M3 12l9 5 9-5"/></svg></span><b>RackTrace</b></div>
     <select class="isoscene" id="isoScene" aria-label="切換 2.5D 場景"></select>
+    <div class="isoseg" id="isoStyleSeg" role="group" aria-label="切換公司／家庭模式"><button type="button" data-isostyle="office" class="on" title="企業／辦公室機房模式">🏢 公司</button><button type="button" data-isostyle="home" class="home" title="居家微縮剖面格局模式（弱電箱、客廳、書房、臥室）">🏠 家庭</button></div>
     <button type="button" class="isomode" id="isoEditBtn" aria-pressed="false" title="切換 2.5D 直接編輯模式（搬移、放置、接線、修改）">✏ 編輯</button>
     <button type="button" class="isomode" id="isoFlowBtn" aria-pressed="true" title="手動開啟／關閉設備底下的即時流量狀態">📊 流量</button>
     <div class="isoscale" title="調整 2.5D 設備圖示大小（點百分比還原 100%）">
@@ -1810,6 +1816,9 @@ const KICON={
   'PLC 控制器':SV('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h3v3H8zM14 8h2M14 11h2M8 15h8"/>'),
   '平板 / HMI':SV('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/>'),
   '投影機':SV('<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="15" cy="12.5" r="2.5"/><path d="M6 11h4"/>'),
+  '智慧電視':SV('<rect x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8 20h8M12 17v3"/>'),
+  '遊戲機':SV('<rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M12 3.5v17M9 8h.01M9 12h.01" stroke-width="2"/>'),
+  '智慧家電':SV('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5"/>'),
   '其他':SV('<rect x="5" y="5" width="14" height="14" rx="3.5"/><path d="M9 12h6"/>'),
 };
 const TYPES={
@@ -2076,8 +2085,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.45.3',MIN_EXE='1.18.0';let EXE_VERSION='1.20.26';
+const APP_VERSION='3.46.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.26';
 const CHANGELOG=[
+ {v:'3.46.0',d:'2026-12-03',t:'2.5D 戰情室「公司／家庭」雙模式、三房一廳微縮剖面格局與立體建築視覺升級',i:['新增「家庭網路（三房一廳＋Mesh）」範本與 3 種居家終端類型（智慧電視、遊戲機、智慧家電），專案模式（S.mode）自動保存與還原。','2.5D 戰情室頂部新增「🏢 公司 / 🏠 家庭」模式切換：家庭模式自動排成「玄關弱電箱（玻璃隔間）＋書房 STUDY＋客廳 LIVING（地毯區）＋臥室 BEDROOM（低矮實體隔間牆）」微縮剖面格局，HUD 指標與快捷鍵同步切換居家用語。','全面升級 2.5D 微縮立體視覺（公司與家庭模式同步受惠）：無縫 L 形厚實 3D 剖面建築外牆、金屬框玻璃隔間與反光條、圓角 90° 平行霓虹發光線路、貼牆發光黃金 RJ45 資訊孔＋浮動插頭氣泡、地面投影陰影、精細辦公桌（抽屜／書本／鍵盤滑鼠／離線紅桌告警），並新增居家三支天線路由器、智慧電視、直立遊戲機與掃地機器人模型。']},
  {v:'3.45.3',exe:'1.20.26',d:'2026-12-03',t:'HUB 偵測防誤判強化、2.5D 戰情室多設備造型、右側原地檢視資訊、圖示縮放與設備下即時流量',i:['強化「同斷同復推斷 HUB」防誤判：自動排除 Wi-Fi 與平板／手機、將同復斷線上限收緊為 2 小時（避免隔夜關機配對）、多波次合併改為保留 ≥60% 核心成員（剔除路人）、計算共現率與高／中／低三級信心度，預設精準模式並支援嚴謹度切換與「忽略這組」（可保存與重設）。','強化現場拔插認線與 SNMP 掃描防誤建 HUB：拔插認線優先監看排除無線設備，多台 HUB 提示僅計真正斷線插回（replugged）；SNMP 掃描自動辨識 IP Phone 串接 PC、AP 底下無線用戶端與 VM 虛擬化主機埠，不再誤建假的小型／未管理交換器。','2.5D 戰情室支援全部終端設備專屬立體造型（IP Cam 攝影機、IP Phone 話機、筆電、直立 NAS、POS 收銀機、投影機、PLC 控制器、平板／手機、印表機等），並大幅提高自動場景顯示上限且優先納入特徵設備。','2.5D 右側檢視卡升級為 3 分頁側欄（概覽／埠、設備資訊、即時流量）：點選「設備資訊」直接留在右側檢視與即時編輯全部欄位（含即時切換設備種類），不再自動跳回 2D 平面。','2.5D 戰情室新增全域（頂部 − 100% ＋）與單台圖示縮放控制（60%～180%），並新增可手動開關的「📊 流量：開／關」，直接在每台設備底下顯示即時上下行速率與負載色條（或 Ping 延遲）。']},
  {v:'3.45.2',exe:'1.20.25',d:'2026-12-03',t:'修正 2.5D 戰情室將未確認／非機櫃設備誤判為機房機櫃',i:['收緊 2.5D 平面圖「機房核心」自動補位邏輯：若平面圖已有任何機櫃或交換器／路由器，不再額外塞入假的「機房核心」；若平面圖上無核心設備，也僅會補上真正有線連到該平面圖且已確認的上游交換器／路由器，避免未確認或他處設備憑空變成機房機櫃。','區分真實 42U 機櫃與平放 1U 網通機盒（netbox）：只有明確歸屬機櫃（d.rack），或已確認的 16 埠以上交換器／機架式配線架／伺服器才畫成 2.5D 高機櫃；其餘未確認、未進機櫃的小型路由器／交換器、壁掛箱、ISP 數據機與桌上型 NAS 改畫成平放 1U 網通機盒，且自動場景的未確認設備會留在「待接線」區，不再強制塞進 SERVER ROOM 機房。']},
  {v:'3.45.1',exe:'1.20.25',d:'2026-12-03',t:'修正機櫃移入重複顯示、移除機櫃徹底下架設備、2.5D 戰情室桌子與設備支援 4 向旋轉',i:['修正交換器等設備移入機櫃後仍在平面圖（與 2.5D 平面圖）額外顯示一張獨立卡片的問題：放進機櫃時自動清除該張平面圖的獨立卡片，且平面圖渲染、匯出與待放清單均自動略過已在同張平面圖機櫃內的設備。','修正移除機櫃後再新增同名機櫃時舊設備仍殘留的問題：無論從平面圖刪除機櫃（刪除鈕／Delete／多選刪除）、機櫃檢視面板「移除機櫃」或機櫃視圖移除，均統一清空該機櫃內設備的機櫃／U 位歸屬與對應文字標記（支援復原）。','2.5D 戰情室新增 4 向旋轉（↙ 朝左下／↖ 朝左上／↗ 朝右上／↘ 朝右下）：選取桌子、印表機、HUB 或機櫃後按鍵盤 R（Shift+R 逆時針）或點右側檢視卡「↻ 方向」即可自由旋轉並具備真實前後遮擋；放置新設備時也可先按 R 旋轉幽靈預覽方向（支援復原）。']},
@@ -2501,6 +2511,31 @@ const TEMPLATES=[
   C(P(core,'2'),P(cls,'1'),'UP-CR1',RED,'Cat6A');C(P(core,'24'),P(ap,'PoE'),'AP-1',ORG,'Cat6A');
   C(P(cls,'2'),P(tch,'LAN'),'CR-T');st.forEach((d,i)=>C(P(cls,String(i+3)),P(d,'LAN'),'CR-0'+(i+1)));
   C(P(cls,'15'),P(prj,'LAN'),'CR-PJ',GRN);C(P(cls,'16'),P(prn,'LAN'),'CR-PR',YEL);}},
+ {id:'home',name:'家庭網路（三房一廳＋Mesh）',tag:'🏠 家庭',icons:['router','智慧電視','ap'],desc:'玄關弱電箱光世代小烏龜接主路由器與 5 埠小交換器，分接客廳電視／PS5／Mesh、書房電腦／NAS／印表機、臥室筆電／手機與牆面預留孔。',build(){
+  S.mode='home';
+  const isp=ISP('中華電信 光世代');isp.loc='玄關弱電箱';
+  const rt=D('router',{name:'主路由器 RT-AX86U',brand:'ASUS',model:'RT-AX86U Pro',ip:'192.168.50.1',n:5,loc:'玄關弱電箱'});
+  const hub=D('hub',{name:'弱電箱小交換器',brand:'TP-Link',model:'TL-SG105',n:5,loc:'玄關弱電箱'});
+  const mesh=D('ap',{name:'客廳 Mesh AP',brand:'ASUS',model:'ZenWiFi XT9',ip:'192.168.50.2',loc:'客廳'});
+  const tv=D('end',{name:'客廳 65 吋電視',kind:'智慧電視',brand:'Sony',model:'BRAVIA XR',ip:'192.168.50.11',loc:'客廳'});
+  const ps5=D('end',{name:'客廳 PS5',kind:'遊戲機',brand:'Sony',model:'PlayStation 5',ip:'192.168.50.12',loc:'客廳'});
+  const vac=D('end',{name:'掃地機器人',kind:'智慧家電',brand:'Roborock',model:'S8 Pro',ip:'192.168.50.15',loc:'客廳'});
+  const pc=D('end',{name:'書房電腦',kind:'PC 桌機',brand:'ASUS',ip:'192.168.50.21',loc:'書房'});
+  const nas=D('end',{name:'家用 NAS',kind:'NAS',brand:'Synology',model:'DS224+',ip:'192.168.50.22',loc:'書房'});
+  const prn=D('end',{name:'書房印表機',kind:'印表機',brand:'Brother',model:'HL-L2375DW',ip:'192.168.50.23',loc:'書房'});
+  const nb=D('end',{name:'主臥筆電',kind:'筆電',brand:'Apple',model:'MacBook Air',ip:'192.168.50.31',loc:'主臥'});
+  const mob=D('end',{name:'iPhone',kind:'手機',brand:'Apple',ip:'192.168.50.32',loc:'臥室'});
+  const j1=D('seat',{name:'客廳預留孔',loc:'客廳牆面'});j1.ports.find(p=>p.side===1).wire='H-01';
+  const j2=D('seat',{name:'次臥預留孔',loc:'次臥牆面'});j2.ports.find(p=>p.side===1).wire='H-02';
+  vac.wifi={ap:mesh.id,band:'2.4G'};nb.wifi={ap:mesh.id,band:'5G'};mob.wifi={ap:mesh.id,band:'5G'};
+  C(P(isp,'LAN'),P(rt,'WAN'),'WAN',GRAY,'Cat6');
+  C(P(rt,'LAN1'),P(hub,'1'),'弱電箱',BLUE,'Cat6');
+  C(P(rt,'LAN2'),P(mesh,'PoE'),'客廳-AP',ORG,'Cat6');
+  C(P(rt,'LAN3'),P(pc,'LAN'),'書房-PC',BLUE,'Cat6');
+  C(P(rt,'LAN4'),P(nas,'LAN'),'書房-NAS',GRN,'Cat6');
+  C(P(hub,'2'),P(tv,'LAN'),'客廳-TV',PUR,'Cat6');
+  C(P(hub,'3'),P(ps5,'LAN'),'客廳-PS5',PUR,'Cat6');
+  C(P(hub,'4'),P(prn,'LAN'),'書房-PRN',YEL,'Cat6');}},
 ];
 const STARTS=[
  {id:'blank',name:'空白畫面',tag:'新環境',icons:[],desc:'什麼都沒有，從左側點設備開始建立自己的網路。',build(){}},
@@ -3887,7 +3922,7 @@ const ISO={
   selId:null,hovId:null,filter:null,wireAll:true,traceIds:null,traceEdges:null,
   hits:[],drag:null,nodeDrag:null,qCol:false,inited:false,
   edit:false,tool:'move',wireFrom:null,ghost:null,ghostRot:0,delArm:false,
-  inspTab:'ports',iconScale:1,showFlow:true,
+  inspTab:'ports',iconScale:1,showFlow:true,style:'office',
   TW:68,TH:34,
 };
 function isoDevFlow(d){
@@ -3948,10 +3983,11 @@ function isoFromScreen(mx,my){
 }
 function isoBuildScene(){
   I=idx();
+  const isHome=ISO.style==='home';
   const plans=(S.plans||[]).filter(pl=>((pl.shapes||[]).length>0)||S.devices.some(d=>d.plan&&d.plan.id===pl.id&&!d.off));
   const selEl=$('isoScene');
   if(selEl){
-    const opts=[...plans.map(pl=>({id:'plan:'+pl.id,name:'平面：'+pl.name})),{id:'auto',name:'自動等角機房'}];
+    const opts=[...plans.map(pl=>({id:'plan:'+pl.id,name:'平面：'+pl.name})),{id:'auto',name:isHome?'🏠 自動居家實景':'自動等角機房'}];
     if(!ISO.sceneId||!opts.some(o=>o.id===ISO.sceneId))ISO.sceneId=plans.length?'plan:'+plans[0].id:'auto';
     selEl.innerHTML=opts.map(o=>`<option value="${esc(o.id)}"${o.id===ISO.sceneId?' selected':''}>${esc(o.name)}</option>`).join('');
   }
@@ -3963,7 +3999,7 @@ function isoBuildScene(){
 
   const isEmptySeat=d=>{if(d.type!=='seat')return false;const rows=planInfo(d).rows||[];return!rows.length||!rows.some(r=>r.dev)||rows.some(r=>!r.dev&&!!r.label)};
   const devIsUnw=d=>d.type!=='seat'&&!(d.ports.some(p=>I.cab[p.id])||(d.wifi&&d.wifi.ap))||!!d.pending||!!d.behind;
-  const isRackUnit=d=>!!d.rack||(!devIsUnw(d)&&(d.kind==='伺服器'||((d.type==='sw'||(d.type==='patch'&&!d.box))&&(d.ports||[]).length>=16)));
+  const isRackUnit=d=>!isHome&&(!!d.rack||(!devIsUnw(d)&&(d.kind==='伺服器'||((d.type==='sw'||(d.type==='patch'&&!d.box))&&(d.ports||[]).length>=16))));
   const endKindToSprite=d=>{
     const k=d.kind||'';
     if(k==='印表機')return'printer';
@@ -3974,6 +4010,9 @@ function isoBuildScene(){
     if(k==='POS 收銀機')return'pos';
     if(k==='投影機')return'projector';
     if(k==='PLC 控制器')return'plc';
+    if(k==='智慧電視')return'tv';
+    if(k==='遊戲機')return'console';
+    if(k==='智慧家電')return'iot';
     if(k==='NAS'||k==='NAS 儲存')return isRackUnit(d)?'rack':'nas';
     if(k==='伺服器'||k==='ISP 數據機'||k==='NVR 錄影主機')return isRackUnit(d)?'rack':'netbox';
     return'desk';
@@ -3987,6 +4026,7 @@ function isoBuildScene(){
     }
     if(d.type==='hub')return'hub';
     if(d.type==='ap')return'ap';
+    if(d.type==='router'&&isHome&&!d.rack)return'home_router';
     if(['fw','router','sw','patch'].includes(d.type))return isRackUnit(d)?'rack':'netbox';
     return endKindToSprite(d);
   };
@@ -4028,7 +4068,7 @@ function isoBuildScene(){
           const rx=mx(s.x+40),ry=my(s.y+25);
           rds.forEach((d,ri)=>{
             const gx=Math.min(gridW-0.6,rx+(ri%2)*1.15),gy=Math.min(gridH-0.6,ry+Math.floor(ri/2)*1.15);
-            const nd={id:d.id,dev:d,gx,gy,kind:'rack',st:devState(d),unw:devIsUnw(d),empty:false,label:d.name,fixed:true};
+            const nd={id:d.id,dev:d,gx,gy,kind:isHome?nodeKind(d):'rack',st:devState(d),unw:devIsUnw(d),empty:false,label:d.name,fixed:true};
             nodes.push(nd);nodeMap.set(d.id,nd);
           });
         }else if(s.k==='line'||s.k==='wall'){
@@ -4068,10 +4108,81 @@ function isoBuildScene(){
         if(core){
           const nd={id:core.id,dev:core,gx:1.3,gy:1.3,kind:nodeKind(core),st:devState(core),unw:false,empty:false,label:core.name};
           nodes.push(nd);nodeMap.set(core.id,nd);
-          zones.push({x1:0.3,y1:0.3,x2:2.6,y2:2.6,label:'機房核心',glass:true});
+          zones.push({x1:0.3,y1:0.3,x2:2.6,y2:2.6,label:isHome?'弱電箱':'機房核心',glass:true});
         }
       }
     }
+  }
+  if(!nodes.length&&isHome){
+    /* 🏠 家庭微縮剖面格局：玄關弱電箱、客廳、書房、臥室＋貼牆發光預留孔 */
+    const isUtil=d=>['fw','router','sw','patch','hub'].includes(d.type)||d.kind==='ISP 數據機'||/弱電|玄關|門口/i.test(d.loc||'');
+    const util=active.filter(d=>isUtil(d)&&(!devIsUnw(d)||!!d.rack||d.type==='hub'||d.type==='router'));
+    const emptySeats=active.filter(isEmptySeat);
+    const rest=active.filter(d=>!util.includes(d)&&!emptySeats.includes(d)&&d.type!=='seat');
+    const wiredRest=rest.filter(d=>!devIsUnw(d));
+    const unwRest=rest.filter(devIsUnw);
+
+    const living=[],study=[],bedroom=[];
+    wiredRest.forEach(d=>{
+      const loc=(d.loc||'')+' '+(d.name||'');
+      const k=d.kind||'';
+      if(/書房|辦公|工作|電腦桌/i.test(loc))study.push(d);
+      else if(/客廳|電視|沙發|玄關|陽台/i.test(loc)||['智慧電視','遊戲機','智慧家電','投影機'].includes(k)||d.type==='ap')living.push(d);
+      else if(/臥|睡|床|客房/i.test(loc)||['筆電','手機','平板 / HMI'].includes(k))bedroom.push(d);
+      else study.push(d);
+    });
+    /* 若書房／客廳／臥室過度不均，自動平衡成漂亮的三房一廳佈局 */
+    gridW=13;gridH=10.5;
+    const zUtil={x1:0.4,y1:0.4,x2:4.2,y2:4.2,label:'玄關弱電箱',glass:true,homeRoom:'util'};
+    const zStudy={x1:4.5,y1:0.4,x2:12.4,y2:5.1,label:'書房 STUDY',homeRoom:'study'};
+    const zLiving={x1:0.4,y1:4.6,x2:6.8,y2:9.9,label:'客廳 LIVING',homeRoom:'living'};
+    const zBed={x1:7.1,y1:5.4,x2:12.4,y2:9.9,label:'臥室 BEDROOM',homeRoom:'bed'};
+    zones.push(zUtil,zStudy,zLiving,zBed);
+    /* 半透明弱電隔間＋室內低矮隔間牆 */
+    walls.push(
+      {x1:zUtil.x2,y1:0.4,x2:zUtil.x2,y2:4.2,glass:true,h:1.95},
+      {x1:0.4,y1:zUtil.y2,x2:zUtil.x2,y2:zUtil.y2,glass:true,h:1.95},
+      {x1:4.5,y1:5.25,x2:6.95,y2:5.25,glass:false,low:true},
+      {x1:6.95,y1:5.25,x2:6.95,y2:7.8,glass:false,low:true}
+    );
+    const placeIn=(list,z,cols,stepX,stepY,padX,padY,rotDef)=>{
+      list.forEach((d,i)=>{
+        const c=Math.max(1,cols);
+        const gx=Math.min(z.x2-0.7,z.x1+padX+(i%c)*stepX);
+        const gy=Math.min(z.y2-0.7,z.y1+padY+Math.floor(i/c)*stepY);
+        const nd={id:d.id,dev:d,gx,gy,kind:nodeKind(d),st:devState(d),unw:devIsUnw(d),empty:false,label:d.name,defRot:rotDef};
+        nodes.push(nd);nodeMap.set(d.id,nd);
+      });
+    };
+    util.sort((a,b)=>((a.kind==='ISP 數據機'?0:a.type==='router'?1:a.type==='fw'?2:3)-(b.kind==='ISP 數據機'?0:b.type==='router'?1:b.type==='fw'?2:3)));
+    placeIn(util,zUtil,2,1.65,1.65,0.95,0.95,0);
+    placeIn(study,zStudy,Math.max(2,Math.min(4,Math.ceil(Math.sqrt(Math.max(2,study.length))))),2.45,2.15,1.5,1.6,0);
+    placeIn(living,zLiving,Math.max(2,Math.min(3,Math.ceil(Math.sqrt(Math.max(2,living.length))))),2.2,2.25,1.3,1.5,0);
+    placeIn(bedroom,zBed,Math.max(2,Math.min(3,Math.ceil(Math.sqrt(Math.max(2,bedroom.length))))),2.15,2.0,1.3,1.45,3);
+    /* 空孔依所屬房間貼在對應切面牆面上發黃光（參考圖右側牆面效果） */
+    let leftCnt=0,backCnt=0;
+    emptySeats.slice(0,6).forEach((es,i)=>{
+      const loc=(es.loc||'')+' '+(es.name||'');
+      const onLeftWall=/客廳|沙發|陽台/i.test(loc)?true:(/書房|臥|床/i.test(loc)?false:(i%2===1));
+      const gx=onLeftWall?0.22:(6.2+(backCnt++)*2.6);
+      const gy=onLeftWall?(6.0+(leftCnt++)*2.1):0.22;
+      const nd={id:es.id,dev:es,gx,gy,kind:'empty',st:'none',unw:false,empty:true,label:es.name,wallMount:onLeftWall?'left':'back',fixed:true};
+      nodes.push(nd);nodeMap.set(es.id,nd);
+    });
+    if(unwRest.length){
+      const shown=unwRest.slice(0,16);
+      const uCols=Math.min(3,Math.max(2,Math.ceil(Math.sqrt(shown.length))));
+      const uRows=Math.ceil(shown.length/uCols);
+      const ux0=gridW+0.6,uy0=1.8,step=1.65;
+      zones.push({x1:ux0-0.7,y1:uy0-0.7,x2:ux0+(uCols-1)*step+0.9,y2:uy0+(uRows-1)*step+0.9,label:`待接線 (${unwRest.length})`,warn:true});
+      shown.forEach((d,i)=>{
+        const nd={id:d.id,dev:d,gx:ux0+(i%uCols)*step,gy:uy0+Math.floor(i/uCols)*step,kind:nodeKind(d),st:devState(d),unw:true,empty:false,label:d.name};
+        nodes.push(nd);nodeMap.set(d.id,nd);
+      });
+    }
+    nodes.forEach(n=>{if(n.dev.iso&&Number.isFinite(n.dev.iso.gx)&&Number.isFinite(n.dev.iso.gy)){n.gx=n.dev.iso.gx;n.gy=n.dev.iso.gy;n.fixed=true;delete n.wallMount}});
+    gridW=Math.max(13,Math.ceil(Math.max(...nodes.map(n=>n.gx),12.4)+1.2));
+    gridH=Math.max(10.5,Math.ceil(Math.max(...nodes.map(n=>n.gy),9.9)+1.0));
   }
   if(!nodes.length){
     /* 自動等角機房與辦公區場景：依真實拓樸自動排成 2.5D 機房＋辦公區 */
@@ -4139,10 +4250,10 @@ function isoBuildScene(){
       const nd={id:ap.id,dev:ap,gx,gy,kind:'ap',st:devState(ap),unw:false,empty:false,label:ap.name};
       nodes.push(nd);nodeMap.set(ap.id,nd);
     });
-    /* 空孔沿著後方牆壁整齊排列發光，就像實景牆面資訊座 */
+    /* 空孔貼在後方牆面上整齊發光，像實景牆面 RJ45 資訊座 */
     emptySeats.sort(byIso).slice(0,12).forEach((es,i)=>{
-      const gx=serverRoom.x2+1.6+i*2.35,gy=0.65;
-      const nd={id:es.id,dev:es,gx,gy,kind:'empty',st:'none',unw:false,empty:true,label:es.name};
+      const gx=serverRoom.x2+1.6+i*2.35,gy=0.22;
+      const nd={id:es.id,dev:es,gx,gy,kind:'empty',st:'none',unw:false,empty:true,label:es.name,wallMount:'back',fixed:true};
       nodes.push(nd);nodeMap.set(es.id,nd);
     });
     /* 未接線設備：手動定位過的放回原位，其餘緊密收在現有場景右側或下方（不再因 HUB 累加值彈到很遠） */
@@ -4169,7 +4280,7 @@ function isoBuildScene(){
         nodes.push(nd);nodeMap.set(d.id,nd);
       });
     }
-    nodes.forEach(n=>{if(n.dev.iso&&Number.isFinite(n.dev.iso.gx)&&Number.isFinite(n.dev.iso.gy)){n.gx=n.dev.iso.gx;n.gy=n.dev.iso.gy;n.fixed=true}});
+    nodes.forEach(n=>{if(n.dev.iso&&Number.isFinite(n.dev.iso.gx)&&Number.isFinite(n.dev.iso.gy)){n.gx=n.dev.iso.gx;n.gy=n.dev.iso.gy;n.fixed=true;delete n.wallMount}});
     gridW=Math.max(11,Math.ceil(Math.max(...nodes.map(n=>n.gx),serverRoom.x2)+1.6));
     gridH=Math.max(9,Math.ceil(Math.max(...nodes.map(n=>n.gy),serverRoom.y2)+1.6));
   }
@@ -4442,8 +4553,21 @@ function isoPlaceNew(typeKey,gx,gy){
   renderAll();
   toast(`已在 2.5D 放置 ${name}`,true);
 }
+function isoSetStyle(st){
+  const nv=st==='home'?'home':'office';
+  ISO.style=nv;
+  prefs.isoStyle=nv;
+  savePrefs();
+  if(canEdit()&&!ui.ro){S.mode=nv;save()}
+  ISO.selId=null;ISO.filter=null;ISO.wireFrom=null;ISO.nodeDrag=null;
+  isoBuildScene();isoFit();isoRenderHUD();isoRenderInsp();
+  toast(nv==='home'?'已切換至 🏠 家庭微縮實景模式':'已切換至 🏢 公司機房戰情模式');
+}
 function isoRenderHUD(){
   if(!ISO.on||!ISO.scene)return;
+  const isHome=ISO.style==='home';
+  const seg=$('isoStyleSeg');
+  if(seg)seg.querySelectorAll('[data-isostyle]').forEach(b=>b.classList.toggle('on',b.dataset.isostyle===ISO.style));
   const eb=$('isoEditBtn');
   if(eb){
     const dis=ui.ro||!canEdit();
@@ -4466,12 +4590,12 @@ function isoRenderHUD(){
   const bwText=s.totalBps>0?fmtRate(s.totalBps):`${xp}% 已接線`;
   const bwPct=s.totalBps>0?Math.min(100,Math.max(12,Math.round(Math.log10(Math.max(1e5,s.totalBps))*16))):xp;
   $('isoMeters').innerHTML=`
-    <div class="isom"><div class="imh"><span>網路健康度</span><b class="${hpCls}">${hp}% 在線</b></div><div class="imtr"><span class="imfl ${hpCls}" style="width:${hp}%"></span></div></div>
-    <div class="isom"><div class="imh"><span>${s.totalBps>0?'即時總頻寬':'圖譜完整度'}</span><b class="cyan">${esc(bwText)}</b></div><div class="imtr"><span class="imfl bw" style="width:${bwPct}%"></span></div></div>`;
+    <div class="isom"><div class="imh"><span>${isHome?'家中網路健康度':'網路健康度'}</span><b class="${hpCls}">${hp}% 在線</b></div><div class="imtr"><span class="imfl ${hpCls}" style="width:${hp}%"></span></div></div>
+    <div class="isom"><div class="imh"><span>${s.totalBps>0?'即時總頻寬':'連線完整度'}</span><b class="cyan">${esc(bwText)}</b></div><div class="imtr"><span class="imfl bw" style="width:${bwPct}%"></span></div></div>`;
   $('isoPills').innerHTML=`
-    <button type="button" class="isopill" data-ip="all"><b>${s.total}</b> 節點</button>
+    <button type="button" class="isopill" data-ip="all"><b>${s.total}</b> ${isHome?'設備':'節點'}</button>
     <button type="button" class="isopill bad${ISO.filter==='bad'?' on':''}" data-ip="bad"><b>${s.badN}</b> 離線</button>
-    <button type="button" class="isopill warn${ISO.filter==='empty'?' on':''}" data-ip="empty"><b>${s.emptyN}</b> 空孔</button>`;
+    <button type="button" class="isopill warn${ISO.filter==='empty'?' on':''}" data-ip="empty"><b>${s.emptyN}</b> ${isHome?'預留孔':'空孔'}</button>`;
   $('isoPills').onclick=e=>{
     const b=e.target.closest('[data-ip]');if(!b)return;
     const k=b.dataset.ip;
@@ -4481,15 +4605,20 @@ function isoRenderHUD(){
     if(ISO.filter==='empty'){const emp=ISO.scene.nodes.find(n=>n.empty);if(emp){ISO.selId=emp.id;isoComputeTrace();isoFocusNode(emp.id)}}
     isoRenderHUD();isoRenderInsp();
   };
-  /* 左側現場任務卡 */
+  /* 左側任務卡 */
   const missions=[];
-  if(s.badN)missions.push({cls:'bad',ic:'⚠',t:`排障任務：${s.badN} 台離線`,sub:'點擊聚焦 2.5D 故障設備並追蹤紅線路徑',pct:Math.max(10,100-s.badN*15),fn:()=>{ISO.filter='bad';const bad=ISO.scene.nodes.find(n=>n.st==='bad');if(bad){ISO.selId=bad.id;isoComputeTrace();isoFocusNode(bad.id);isoRenderInsp()}else{setIsoMode(false);setView('triage')}isoRenderHUD()}});
+  if(s.badN)missions.push({cls:'bad',ic:'⚠',t:`${isHome?'斷線檢查':'排障任務'}：${s.badN} 台離線`,sub:'點擊聚焦 2.5D 故障設備並追蹤紅線路徑',pct:Math.max(10,100-s.badN*15),fn:()=>{ISO.filter='bad';const bad=ISO.scene.nodes.find(n=>n.st==='bad');if(bad){ISO.selId=bad.id;isoComputeTrace();isoFocusNode(bad.id);isoRenderInsp()}else{setIsoMode(false);setView('triage')}isoRenderHUD()}});
   if(s.pendN)missions.push({cls:'ok',ic:'⚡',t:`拔插認線：${s.pendN} 台待接線`,sub:'拔線 3 秒再插回，自動定位對孔或整組建 HUB',pct:xp,fn:()=>openLinkWatch()});
-  missions.push({cls:'',ic:'📊',t:'偵測隱藏傻瓜 HUB',sub:s.hubN?`圖上已有 ${s.hubN} 台 HUB，可用同斷同復持續盤點`:'依歷史心跳同斷同復自動聚類同串設備',pct:s.hubN?72:28,fn:()=>openCoOutage()});
-  if(s.emptyN)missions.push({cls:'warn',ic:'🟡',t:`可用空孔：${s.emptyN} 處`,sub:'在 2.5D 場景中點亮所有黃色發光空孔標記',pct:65,fn:()=>{ISO.filter=ISO.filter==='empty'?null:'empty';const emp=ISO.scene.nodes.find(n=>n.empty);if(emp&&ISO.filter==='empty')isoFocusNode(emp.id);isoRenderHUD()}});
+  if(!isHome)missions.push({cls:'',ic:'📊',t:'偵測隱藏傻瓜 HUB',sub:s.hubN?`圖上已有 ${s.hubN} 台 HUB，可用同斷同復持續盤點`:'依歷史心跳同斷同復自動聚類同串設備',pct:s.hubN?72:28,fn:()=>openCoOutage()});
+  else{
+    const wifiN=S.devices.filter(d=>!d.off&&d.wifi&&d.wifi.ap).length;
+    const apN=S.devices.filter(d=>!d.off&&(d.type==='ap'||d.type==='router')).length;
+    missions.push({cls:'ok',ic:'📶',t:`居家 Wi-Fi：${apN} 台發射器`,sub:wifiN?`目前有 ${wifiN} 台無線裝置連網，點路由器／AP 看訊號路徑`:'可在右側設備資訊設定 Wi-Fi 連至主路由器或 Mesh AP',pct:apN?82:30,fn:()=>{const ap=ISO.scene.nodes.find(n=>n.kind==='home_router'||n.kind==='ap');if(ap){ISO.selId=ap.id;isoComputeTrace();isoFocusNode(ap.id);isoRenderInsp()}}});
+  }
+  if(s.emptyN)missions.push({cls:'warn',ic:'🟡',t:`${isHome?'牆面預留孔':'可用空孔'}：${s.emptyN} 處`,sub:'點亮所有牆面發光黃色 RJ45 資訊孔',pct:65,fn:()=>{ISO.filter=ISO.filter==='empty'?null:'empty';const emp=ISO.scene.nodes.find(n=>n.empty);if(emp&&ISO.filter==='empty')isoFocusNode(emp.id);isoRenderHUD()}});
   const qEl=$('isoQuest');
   qEl.classList.toggle('col',ISO.qCol);
-  qEl.innerHTML=`<div class="iqhd"><span>🎯 現場任務</span><span class="iqn">${missions.length}</span><button type="button" id="iqTog" title="${ISO.qCol?'展開':'收合'}">${ISO.qCol?'+':'–'}</button></div>
+  qEl.innerHTML=`<div class="iqhd"><span>${isHome?'🏠 居家概覽':'🎯 現場任務'}</span><span class="iqn">${missions.length}</span><button type="button" id="iqTog" title="${ISO.qCol?'展開':'收合'}">${ISO.qCol?'+':'–'}</button></div>
     <div class="iqlist">${missions.map((m,i)=>`<button type="button" class="iqrow ${m.cls}" data-iq="${i}"><span class="iqr1"><span>${m.ic}</span><span>${esc(m.t)}</span></span><span class="iqr2">${esc(m.sub)}</span><span class="iqbar"><i style="width:${m.pct}%"></i></span></button>`).join('')}</div>`;
   $('iqTog').onclick=()=>{ISO.qCol=!ISO.qCol;isoRenderHUD()};
   qEl.querySelectorAll('[data-iq]').forEach(b=>b.onclick=()=>{const m=missions[+b.dataset.iq];if(m&&m.fn)m.fn()});
@@ -4497,15 +4626,15 @@ function isoRenderHUD(){
   const slots=ISO.edit?[
     [1,'拖移','<svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>',ISO.tool==='move','','[1] 選取並拖曳搬移設備（按 Alt 自由移動）'],
     [2,'接線','<svg viewBox="0 0 24 24"><path d="M4 17c4 0 4-10 8-10s4 10 8 10"/><circle cx="4" cy="17" r="2.2"/><circle cx="20" cy="17" r="2.2"/></svg>',ISO.tool==='wire','','[2] 點兩台設備直接接線（多埠自動彈出選埠）'],
-    [3,'+交換器','<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h4"/></svg>',ISO.tool==='add:sw','','[3] 點選 2.5D 地板放置新交換器'],
+    [3,isHome?'+路由器':'+交換器','<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h4"/></svg>',ISO.tool==='add:sw','','[3] 點選 2.5D 地板放置新網通設備'],
     [4,'+HUB',TICON.hub,ISO.tool==='add:hub','warn','[4] 點選 2.5D 地板放置新 HUB'],
-    [5,'+終端','<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',ISO.tool==='add:end','','[5] 點選 2.5D 地板放置新終端電腦'],
-    [6,'+空孔','<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10h6v5H9zM11 10V8M13 10V8"/></svg>',ISO.tool==='add:seat','warn','[6] 點選 2.5D 地板放置新空孔資訊座'],
+    [5,isHome?'+家電/PC':'+終端','<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',ISO.tool==='add:end','','[5] 點選 2.5D 地板放置新終端設備（可在右側切換電視／PS5／電腦等種類）'],
+    [6,isHome?'+牆孔':'+空孔','<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10h6v5H9zM11 10V8M13 10V8"/></svg>',ISO.tool==='add:seat','warn','[6] 點選 2.5D 地板放置新預留網路孔'],
   ]:[
     [1,'線路','<svg viewBox="0 0 24 24"><path d="M4 17c4 0 4-10 8-10s4 10 8 10"/><circle cx="4" cy="17" r="2"/><circle cx="20" cy="17" r="2"/></svg>',ISO.wireAll,'','[1] 切換全部線路／僅顯示追蹤路徑'],
-    [2,'機房','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="6" rx="1.5"/><rect x="4" y="15" width="16" height="6" rx="1.5"/><path d="M8 6h.01M8 18h.01M12 9v6"/></svg>',false,'','[2] 聚焦機房核心交換器'],
+    [2,isHome?'弱電箱':'機房','<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="6" rx="1.5"/><rect x="4" y="15" width="16" height="6" rx="1.5"/><path d="M8 6h.01M8 18h.01M12 9v6"/></svg>',false,'',isHome?'[2] 聚焦玄關弱電箱主路由器':'[2] 聚焦機房核心交換器'],
     [3,'HUB',TICON.hub,ISO.filter==='hub','warn','[3] 標亮所有 HUB 節點'],
-    [4,'空孔','<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10h6v5H9zM11 10V8M13 10V8"/></svg>',ISO.filter==='empty','warn','[4] 標亮所有可用空孔'],
+    [4,isHome?'預留孔':'空孔','<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10h6v5H9zM11 10V8M13 10V8"/></svg>',ISO.filter==='empty','warn','[4] 標亮所有可用牆孔'],
     [5,'推斷','<svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',false,'','[5] 同斷同復推斷 HUB'],
     [6,'認線','<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',!!lwState,'','[6] 拔插認線（現場對孔）'],
   ];
@@ -4540,7 +4669,7 @@ function isoRunSlot(n){
   if(n===1){ISO.wireAll=!ISO.wireAll;isoRenderHUD();return}
   if(n===2){
     ISO.filter=null;
-    const core=ISO.scene.nodes.find(x=>x.dev.type==='sw')||ISO.scene.nodes.find(x=>x.kind==='rack')||ISO.scene.nodes.find(x=>x.kind==='netbox');
+    const core=ISO.scene.nodes.find(x=>x.kind==='home_router')||ISO.scene.nodes.find(x=>x.dev.type==='sw')||ISO.scene.nodes.find(x=>x.kind==='rack')||ISO.scene.nodes.find(x=>x.kind==='netbox');
     if(core){ISO.selId=core.id;isoComputeTrace();isoFocusNode(core.id);isoRenderInsp()}else isoFit();
     isoRenderHUD();return;
   }
@@ -4801,7 +4930,7 @@ function isoLabel(g,x,y,text,borderCol,bgCol,txtCol){
 }
 function isoDrawNode(g,nd,now,isSel,isHov,dim){
   const z=ISO.cam.z,gx=nd.gx,gy=nd.gy;
-  const rot=((nd.dev&&nd.dev.isoRot||0)%4+4)%4;
+  const rot=((nd.dev&&nd.dev.isoRot!=null?nd.dev.isoRot:(nd.defRot||0))%4+4)%4;
   const sc=Math.max(0.5,Math.min(2.4,(ISO.iconScale||1)*(nd.dev&&nd.dev.isoSc||1)));
   const zs=z*sc;
   const sBox=(lx,ly,lz,w,d,h,ct,cl,cr,ce)=>isoBoxR(g,gx,gy,rot,lx*sc,ly*sc,lz*sc,w*sc,d*sc,h*sc,ct,cl,cr,ce);
@@ -4813,16 +4942,23 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
   const bad=nd.st==='bad';
   const pulse=0.55+0.45*Math.sin(now*4.2+gx+gy);
 
+  /* 地面投影陰影（牆面貼附孔略過） */
+  if(!nd.wallMount){
+    const srx=(nd.kind==='rack'?33:nd.kind==='desk'||nd.kind==='tv'?37:27)*zs;
+    g.beginPath();g.ellipse(c.x+2*zs,c.y+3*zs,srx,srx*0.48,0,0,Math.PI*2);
+    g.fillStyle='rgba(2,6,18,0.44)';g.fill();
+  }
+
   /* 地面光環 */
-  if(isSel||isHov||bad||nd.kind==='hub'||nd.empty){
-    const rx=(nd.kind==='rack'?34:30)*zs,ry=rx*0.5;
+  if(!nd.wallMount&&(isSel||isHov||bad||nd.kind==='hub'||nd.empty)){
+    const rx=(nd.kind==='rack'?36:nd.kind==='desk'?36:30)*zs,ry=rx*0.5;
     g.beginPath();g.ellipse(c.x,c.y,rx,ry,0,0,Math.PI*2);
-    g.fillStyle=bad?`rgba(244,63,94,${0.18+0.12*pulse})`:nd.kind==='hub'||nd.empty?`rgba(245,158,11,${0.16+0.1*pulse})`:`rgba(34,211,238,${isSel?0.24:0.12})`;
+    g.fillStyle=bad?`rgba(244,63,94,${0.22+0.14*pulse})`:nd.kind==='hub'||nd.empty?`rgba(245,158,11,${0.18+0.11*pulse})`:`rgba(34,211,238,${isSel?0.24:0.12})`;
     g.fill();
     if(isSel||isHov){g.strokeStyle=bad?'#fb7185':nd.kind==='hub'||nd.empty?'#fbbf24':'#22d3ee';g.lineWidth=1.6;g.stroke()}
   }
 
-  let topY=c.y-24*zs,hitR=26*zs;
+  let topY=c.y-24*zs,lblX=c.x,hitX=c.x,hitY=c.y-14*zs,hitR=26*zs;
   if(nd.kind==='rack'){
     const b=sBoxU(-0.46,-0.46,0,0.92,0.92,2.15,bad?'#3a1929':'#1b3554','#0f223a','#0b172a',isSel?'#22d3ee':bad?'#f43f5e':'#345c8a');
     /* 機櫃正面 LED 燈陣（隨方向切換朝左下或朝右下） */
@@ -4836,6 +4972,71 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
       }
     }
     topY=b.t0.y-12*z;hitR=32*zs;
+  }else if(nd.kind==='home_router'){
+    /* 🏠 家庭無線路由器（平放主體＋三支立式 Wi-Fi 天線＋訊號波紋＋前方面板 LED） */
+    const b=sBox(-0.46,-0.34,0,0.92,0.68,0.28,bad?'#4c1d30':'#1f3c5c',bad?'#2e111e':'#132842',bad?'#1e0b14':'#0c1a2e',isSel?'#22d3ee':bad?'#f43f5e':'#38bdf8');
+    sBox(-0.34,-0.22,0.28,0.68,0.44,0.06,bad?'#63243e':'#2c527a','#1a3452','#112238',isSel?'#67e8f9':'#38bdf8');
+    /* 三支立式天線 */
+    for(const ax of [-0.32,0,0.32]){
+      const ab=sPt(ax,-0.28,0.28),at=sPt(ax,-0.34,0.98);
+      g.beginPath();g.moveTo(ab.x,ab.y);g.lineTo(at.x,at.y);
+      g.strokeStyle=bad?'#fda4af':'#94a3b8';g.lineWidth=Math.max(1.8,2.6*zs);g.lineCap='round';g.stroke();
+      g.beginPath();g.arc(at.x,at.y,1.9*zs,0,Math.PI*2);
+      g.fillStyle=bad?'#fb7185':'#22d3ee';g.fill();
+    }
+    /* Wi-Fi 擴散波紋 */
+    if(!bad){
+      const wp=sPt(0,-0.32,1.02);
+      for(let ri=0;ri<2;ri++){
+        const rp=(pulse+ri*0.5)%1;
+        g.beginPath();g.ellipse(wp.x,wp.y,(8+15*rp)*zs,(4+7.5*rp)*zs,0,0,Math.PI*2);
+        g.strokeStyle=`rgba(34,211,238,${0.48*(1-rp)})`;g.lineWidth=1.3;g.stroke();
+      }
+    }
+    if(rot===0||rot===3){
+      for(let i=0;i<4;i++){
+        const lp=sPt(-0.28+i*0.18,0.35,0.14);
+        g.fillStyle=bad?'#fb7185':(i===0?'#22d3ee':'#34d399');
+        g.fillRect(lp.x-1.6*zs,lp.y-1.1*zs,3.2*zs,2.1*zs);
+      }
+    }
+    topY=sPt(0,-0.34,1.08).y-10*z;hitR=28*zs;
+  }else if(nd.kind==='tv'){
+    /* 📺 客廳智慧電視（低矮電視櫃＋立架＋發光大螢幕＋玻璃斜紋反光） */
+    sBox(-0.62,-0.28,0,1.24,0.56,0.38,bad?'#5b2739':'#4d5f75',bad?'#3c1826':'#2f3e52',bad?'#260e18':'#1e293b',isSel?'#22d3ee':bad?'#f43f5e':'#7890ad');
+    sBox(-0.16,-0.1,0.38,0.32,0.2,0.12,'#334155','#1e293b','#0f172a','#64748b');
+    const scrCol=bad?'#fb7185':'#38bdf8';
+    const b=sBox(-0.56,-0.08,0.5,1.12,0.1,0.78,'#1e293b',rot===0?scrCol:'#1e293b',rot===3?scrCol:'#0f172a',isSel?'#67e8f9':bad?'#fda4af':'#7dd3fc');
+    /* 螢幕斜向高光 */
+    if(!bad&&(rot===0||rot===3)){
+      const s0=sPt(-0.42,0.03,1.16),s1=sPt(-0.16,0.03,1.16),s2=sPt(-0.32,0.03,0.6),s3=sPt(-0.5,0.03,0.6);
+      isoPoly(g,[s0,s1,s2,s3],'rgba(255,255,255,0.18)',null,0);
+    }
+    topY=b.t0.y-14*z;hitR=30*zs;
+  }else if(nd.kind==='console'){
+    /* 🎮 遊戲機（直立雙色主機塔＋發光藍青光條） */
+    sBox(-0.3,-0.26,0,0.6,0.52,0.09,'#334155','#1e293b','#0f172a','#64748b');
+    sBox(-0.24,-0.16,0.09,0.1,0.34,0.92,bad?'#fda4af':'#e2e8f0','#cbd5e1','#94a3b8','#f8fafc');
+    const b=sBox(-0.14,-0.18,0.09,0.24,0.36,0.98,'#1e293b','#0f172a','#090f1d',isSel?'#22d3ee':bad?'#f43f5e':'#38bdf8');
+    sBox(0.1,-0.16,0.09,0.1,0.34,0.92,bad?'#fda4af':'#e2e8f0','#cbd5e1','#94a3b8','#f8fafc');
+    const l0=sPt(-0.02,0.19,0.98),l1=sPt(-0.02,0.19,0.18);
+    g.beginPath();g.moveTo(l0.x,l0.y);g.lineTo(l1.x,l1.y);
+    g.strokeStyle=bad?'#fb7185':'#22d3ee';g.lineWidth=Math.max(1.8,2.5*zs);g.stroke();
+    topY=b.t0.y-12*z;hitR=25*zs;
+  }else if(nd.kind==='iot'){
+    /* 🤖 智慧家電／掃地機器人（圓盤機身＋發光環燈＋雷達感測頂蓋） */
+    const rx=21*zs,ry=11*zs,hh=9*zs;
+    g.beginPath();g.ellipse(c.x,c.y,rx,ry,0,0,Math.PI*2);
+    g.fillStyle=bad?'#4c1d30':'#1e293b';g.fill();
+    g.fillRect(c.x-rx,c.y-hh,rx*2,hh);
+    g.beginPath();g.ellipse(c.x,c.y-hh,rx,ry,0,0,Math.PI*2);
+    g.fillStyle=bad?'#881337':'#334155';g.fill();
+    g.strokeStyle=isSel?'#22d3ee':bad?'#fb7185':'#64748b';g.lineWidth=1.4;g.stroke();
+    g.beginPath();g.ellipse(c.x,c.y-hh,rx*0.66,ry*0.66,0,0,Math.PI*2);
+    g.strokeStyle=bad?'#fb7185':`rgba(34,211,238,${0.55+0.4*pulse})`;g.lineWidth=Math.max(1.5,2.2*zs);g.stroke();
+    g.beginPath();g.ellipse(c.x,c.y-hh-3.5*zs,rx*0.28,ry*0.28,0,0,Math.PI*2);
+    g.fillStyle='#0f172a';g.fill();g.strokeStyle='#38bdf8';g.lineWidth=1.1;g.stroke();
+    topY=c.y-hh-18*z;hitR=24*zs;
   }else if(nd.kind==='netbox'){
     /* 桌上型／壁掛／未進機櫃的網通設備（平放 1U 機盒，與 42U 高機櫃區分） */
     const b=sBox(-0.48,-0.36,0,0.96,0.72,0.44,bad?'#3a1929':'#1e3a5f',bad?'#26101b':'#122640',bad?'#1a0b12':'#0b182b',isSel?'#22d3ee':bad?'#f43f5e':nd.unw?'#f59e0b':'#38bdf8');
@@ -4877,15 +5078,54 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
     g.strokeStyle=`rgba(34,211,238,${0.38*(1-pulse*0.55)})`;g.lineWidth=1.3;g.stroke();
     topY=b.t0.y-12*z;hitR=24*zs;
   }else if(nd.kind==='empty'){
-    const b=sBoxU(-0.28,-0.28,0,0.56,0.56,0.55,'#f59e0b','#b45309','#78350f','#fde68a');
-    /* 浮動黃色空孔氣泡 */
-    const fy=b.t0.y-20*z-3*pulse*z;
-    g.beginPath();g.roundRect(c.x-15*z,fy-12*z,30*z,20*z,6*z);
-    g.fillStyle='rgba(245,158,11,.24)';g.fill();
-    g.strokeStyle='#fbbf24';g.lineWidth=1.5;g.stroke();
-    g.fillStyle='#fde68a';g.font=`800 ${Math.max(9,10*z)}px system-ui`;g.textAlign='center';g.textBaseline='middle';
-    g.fillText('空孔',c.x,fy-2*z);
-    topY=fy-16*z;hitR=24*zs;
+    if(nd.wallMount==='back'||nd.wallMount==='left'){
+      /* 貼牆發光黃金 RJ45 資訊座＋上方浮動插頭氣泡（精準貼附於 3D 剖面外牆） */
+      const isBack=nd.wallMount==='back';
+      const wsc=Math.max(0.7,Math.min(1.5,sc));
+      const wc=isBack?isoToScreen(gx,0.06,1.42):isoToScreen(0.06,gy,1.42);
+      /* 牆面發光暈輪 */
+      const gr=g.createRadialGradient(wc.x,wc.y,2*z,wc.x,wc.y,36*z*wsc);
+      gr.addColorStop(0,`rgba(251,191,36,${0.46+0.18*pulse})`);
+      gr.addColorStop(0.55,'rgba(245,158,11,0.16)');
+      gr.addColorStop(1,'rgba(245,158,11,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(wc.x,wc.y,36*z*wsc,0,Math.PI*2);g.fill();
+      /* 凸出立體發光面板 */
+      if(isBack){
+        isoBox(g,gx-0.28*wsc,0.01,1.04,0.56*wsc,0.09*wsc,0.78*wsc,'#fef08a','#fbbf24','#d97706',isSel?'#fff':'#fde68a');
+        /* 面板內嵌暗色 RJ45 孔洞 */
+        const q=[isoToScreen(gx-0.11*wsc,0.11*wsc,1.26),isoToScreen(gx+0.11*wsc,0.11*wsc,1.26),isoToScreen(gx+0.11*wsc,0.11*wsc,1.56),isoToScreen(gx-0.11*wsc,0.11*wsc,1.56)];
+        isoPoly(g,q,'#451a03','#fde68a',1);
+      }else{
+        isoBox(g,0.01,gy-0.28*wsc,1.04,0.09*wsc,0.56*wsc,0.78*wsc,'#fef08a','#d97706','#fbbf24',isSel?'#fff':'#fde68a');
+        const q=[isoToScreen(0.11*wsc,gy-0.11*wsc,1.26),isoToScreen(0.11*wsc,gy+0.11*wsc,1.26),isoToScreen(0.11*wsc,gy+0.11*wsc,1.56),isoToScreen(0.11*wsc,gy-0.11*wsc,1.56)];
+        isoPoly(g,q,'#451a03','#fde68a',1);
+      }
+      /* 上方浮動黃金氣泡＋繪製 RJ45 插頭圖示 */
+      const bub=isBack?isoToScreen(gx,0.06,2.38):isoToScreen(0.06,gy,2.38);
+      const bx=bub.x,by=bub.y-3*pulse*z,bw=26*z,bh=22*z;
+      g.beginPath();g.roundRect(bx-bw/2,by-bh/2,bw,bh,5*z);
+      g.fillStyle='rgba(245,158,11,0.22)';g.fill();
+      g.strokeStyle=isSel?'#fef08a':'#fbbf24';g.lineWidth=1.5;g.stroke();
+      g.beginPath();g.moveTo(bx-4*z,by+bh/2);g.lineTo(bx+4*z,by+bh/2);g.lineTo(bx,by+bh/2+5*z);g.closePath();
+      g.fillStyle='#fbbf24';g.fill();
+      /* 氣泡內斜向 RJ45 水晶頭 */
+      g.save();g.translate(bx,by);g.rotate(-0.65);
+      g.fillStyle='#fde68a';g.fillRect(-5.5*z,-3.5*z,8*z,7*z);
+      g.fillStyle='#f59e0b';g.fillRect(2.5*z,-2*z,4*z,4*z);
+      g.strokeStyle='#fef08a';g.lineWidth=1.4*z;g.beginPath();g.moveTo(-5.5*z,0);g.lineTo(-9*z,0);g.stroke();
+      g.restore();
+      lblX=bx;topY=by-bh/2-11*z;hitX=wc.x;hitY=wc.y-8*z;hitR=28*z;
+    }else{
+      const b=sBoxU(-0.28,-0.28,0,0.56,0.56,0.55,'#f59e0b','#b45309','#78350f','#fde68a');
+      /* 浮動黃色空孔氣泡 */
+      const fy=b.t0.y-20*z-3*pulse*z;
+      g.beginPath();g.roundRect(c.x-15*z,fy-12*z,30*z,20*z,6*z);
+      g.fillStyle='rgba(245,158,11,.24)';g.fill();
+      g.strokeStyle='#fbbf24';g.lineWidth=1.5;g.stroke();
+      g.fillStyle='#fde68a';g.font=`800 ${Math.max(9,10*z)}px system-ui`;g.textAlign='center';g.textBaseline='middle';
+      g.fillText('空孔',c.x,fy-2*z);
+      topY=fy-16*z;hitR=24*zs;
+    }
   }else if(nd.kind==='printer'){
     const b=sBox(-0.42,-0.36,0,0.84,0.72,0.72,bad?'#5b2739':'#4d647d',bad?'#3c1826':'#33465c','#223244',isSel?'#22d3ee':bad?'#f43f5e':'#7c98b6');
     sBox(-0.26,-0.22,0.72,0.52,0.44,0.18,'#cbd5e1','#94a3b8','#64748b','#475569');
@@ -4950,22 +5190,40 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
     }
     topY=b.t0.y-14*z;hitR=26*zs;
   }else{
-    /* 辦公桌＋螢幕＋椅子（4 向旋轉＋真實前後遮擋） */
+    /* 精細微縮辦公桌＋抽屜＋書本＋鍵盤滑鼠＋螢幕＋椅子（4 向旋轉＋紅色告警桌） */
     const scrCol=bad?'#fb7185':'#38bdf8';
     const monLeft=rot===0?scrCol:'#1e293b';
     const monRight=rot===3?scrCol:'#0f172a';
     const drawChair=()=>{
       if(rot===1||rot===2){
-        sBox(-0.16,0.66,0.42,0.42,0.12,0.42,'#2e4663','#1e3148','#152336','#47668a'); /* 椅背 */
-        sBox(-0.16,0.36,0,0.42,0.42,0.42,'#263b54','#18273a','#111c2b','#3b5678'); /* 椅面 */
+        sBox(-0.16,0.68,0.42,0.42,0.12,0.42,bad?'#5b2336':'#2e4663',bad?'#3d1624':'#1e3148','#152336','#47668a');
+        sBox(-0.16,0.38,0,0.42,0.42,0.42,bad?'#4a1d2c':'#263b54',bad?'#31121d':'#18273a','#111c2b','#3b5678');
       }else{
-        sBox(-0.16,0.36,0,0.42,0.42,0.42,'#263b54','#18273a','#111c2b','#3b5678'); /* 椅面 */
-        sBox(-0.16,0.66,0.42,0.42,0.12,0.42,'#2e4663','#1e3148','#152336','#47668a'); /* 椅背 */
+        sBox(-0.16,0.38,0,0.42,0.42,0.42,bad?'#4a1d2c':'#263b54',bad?'#31121d':'#18273a','#111c2b','#3b5678');
+        sBox(-0.16,0.68,0.42,0.42,0.12,0.42,bad?'#5b2336':'#2e4663',bad?'#3d1624':'#1e3148','#152336','#47668a');
       }
     };
     const drawDesk=()=>{
-      sBox(-0.55,-0.36,0,1.1,0.72,0.68,bad?'#63293c':'#415d78',bad?'#401826':'#283d54',bad?'#2b101a':'#1c2c3e',isSel?'#22d3ee':bad?'#f43f5e':'#6284a8');
-      return sBox(-0.22,-0.16,0.68,0.46,0.12,0.52,'#334155',monLeft,monRight,bad?'#fda4af':'#7dd3fc');
+      sBox(-0.56,-0.36,0,1.12,0.72,0.68,bad?'#9d3b4e':'#58738e',bad?'#6b2232':'#344a63',bad?'#471521':'#223347',isSel?'#22d3ee':bad?'#fb7185':'#7d9bbb');
+      /* 側邊抽屜線與把手 */
+      if(rot===0||rot===3){
+        for(const dz of [0.22,0.44]){
+          const d0=sPt(-0.48,0.365,dz),d1=sPt(-0.16,0.365,dz);
+          g.beginPath();g.moveTo(d0.x,d0.y);g.lineTo(d1.x,d1.y);
+          g.strokeStyle=bad?'rgba(254,205,211,0.35)':'rgba(148,184,218,0.38)';g.lineWidth=1;g.stroke();
+          const hd=sPt(-0.32,0.37,dz+0.1);
+          g.fillStyle=bad?'#fda4af':'#94a3b8';g.fillRect(hd.x-2.2*zs,hd.y-0.8*zs,4.4*zs,1.6*zs);
+        }
+      }
+      /* 桌面立放彩色書本（仿微縮模型桌角細節） */
+      sBox(-0.5,-0.25,0.68,0.09,0.24,0.28,bad?'#fb7185':'#34d399',bad?'#e11d48':'#059669',bad?'#9f1239':'#047857',bad?'#fda4af':'#6ee7b7');
+      sBox(-0.39,-0.25,0.68,0.08,0.24,0.24,'#60a5fa','#2563eb','#1d4ed8','#93c5fd');
+      /* 桌面鍵盤與滑鼠 */
+      sBox(-0.14,0.08,0.68,0.34,0.14,0.03,'#1e293b','#0f172a','#0b1120','#475569');
+      sBox(0.28,0.1,0.68,0.11,0.11,0.03,bad?'#fb7185':'#334155','#1e293b','#0f172a','#64748b');
+      /* 螢幕底座＋顯示器 */
+      sBox(-0.08,-0.16,0.68,0.16,0.09,0.1,'#334155','#1e293b','#0f172a','#64748b');
+      return sBox(-0.24,-0.18,0.77,0.48,0.1,0.48,'#334155',monLeft,monRight,bad?'#fda4af':'#7dd3fc');
     };
     let mon;
     if(rot===1||rot===2){drawChair();mon=drawDesk()}
@@ -4976,17 +5234,17 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
   /* 斷線紅色驚嘆號三角 */
   if(bad){
     const ay=topY-12*z-3*pulse*z;
-    g.beginPath();g.moveTo(c.x,ay-12*z);g.lineTo(c.x+11*z,ay+8*z);g.lineTo(c.x-11*z,ay+8*z);g.closePath();
+    g.beginPath();g.moveTo(lblX,ay-12*z);g.lineTo(lblX+11*z,ay+8*z);g.lineTo(lblX-11*z,ay+8*z);g.closePath();
     g.fillStyle='rgba(244,63,94,.28)';g.fill();
     g.strokeStyle='#fb7185';g.lineWidth=1.8;g.stroke();
     g.fillStyle='#fff';g.font=`900 ${Math.max(10,12*z)}px system-ui`;g.textAlign='center';g.textBaseline='middle';
-    g.fillText('!',c.x,ay+1*z);
+    g.fillText('!',lblX,ay+1*z);
   }
   /* 設備標籤（縮小時只顯示重點設備／選取設備，避免標籤打架） */
-  const showLbl=isSel||isHov||bad||nd.kind==='rack'||nd.kind==='netbox'||nd.kind==='nas'||nd.kind==='hub'||nd.empty||ISO.cam.z>=0.72;
+  const showLbl=isSel||isHov||bad||nd.kind==='rack'||nd.kind==='home_router'||nd.kind==='tv'||nd.kind==='netbox'||nd.kind==='nas'||nd.kind==='hub'||nd.empty||ISO.cam.z>=0.72;
   if(showLbl){
     const bCol=bad?'#f43f5e':nd.kind==='hub'||nd.empty?'#f59e0b':nd.unw?'#f59e0b':isSel?'#22d3ee':'rgba(56,189,248,.55)';
-    isoLabel(g,c.x,topY,nd.label,bCol,bad?'rgba(64,14,28,.92)':'rgba(8,16,32,.88)',bad?'#fecdd3':'#f1f5f9');
+    isoLabel(g,lblX,topY,nd.label,bCol,bad?'rgba(64,14,28,.92)':'rgba(8,16,32,.88)',bad?'#fecdd3':'#f1f5f9');
   }
   /* 設備底下即時流量狀態（可手動開啟／關閉） */
   if(ISO.showFlow&&!nd.empty&&nd.id!=='__ghost'&&(isSel||isHov||bad||ISO.cam.z>=0.52)){
@@ -5013,7 +5271,22 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
     }
   }
   g.restore();
-  ISO.hits.push({id:nd.id,x:c.x,y:c.y-14*zs,r:hitR});
+  ISO.hits.push({id:nd.id,x:hitX,y:hitY,r:hitR});
+}
+function isoRoundedPath(g,pts,r){
+  g.beginPath();
+  if(!pts.length)return;
+  g.moveTo(pts[0].x,pts[0].y);
+  if(pts.length<=2){for(let i=1;i<pts.length;i++)g.lineTo(pts[i].x,pts[i].y);return}
+  for(let i=1;i<pts.length-1;i++){
+    const p0=pts[i-1],p1=pts[i],p2=pts[i+1];
+    const d1=Math.hypot(p1.x-p0.x,p1.y-p0.y),d2=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+    const rr=Math.min(r,d1*0.42,d2*0.42);
+    if(rr>1)g.arcTo(p1.x,p1.y,p2.x,p2.y,rr);
+    else g.lineTo(p1.x,p1.y);
+  }
+  const last=pts[pts.length-1];
+  g.lineTo(last.x,last.y);
 }
 function isoDrawFrame(ts){
   if(!ISO.on)return;
@@ -5036,66 +5309,97 @@ function isoDrawFrame(ts){
   const redMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   const animT=redMotion?0:now;
   const {gridW,gridH,nodes,walls,zones,edges}=ISO.scene;
+  const isHome=ISO.style==='home';
   ISO.hits=[];
 
-  /* 1. 等角立體地板基座（3D 漂浮剖面感） */
+  /* 1. 等角立體地板基座（厚實 3D 剖面模型底盤） */
   const f0=isoToScreen(0,0,0),f1=isoToScreen(gridW,0,0),f2=isoToScreen(gridW,gridH,0),f3=isoToScreen(0,gridH,0);
-  const b1=isoToScreen(gridW,0,-0.45),b2=isoToScreen(gridW,gridH,-0.45),b3=isoToScreen(0,gridH,-0.45);
-  isoPoly(g,[f3,f2,b2,b3],'#081122','#1a2e4d',1);
-  isoPoly(g,[f1,f2,b2,b1],'#050b16','#162742',1);
-  isoPoly(g,[f0,f1,f2,f3],'#0d182d','#223c63',1.5);
+  const b1=isoToScreen(gridW,0,-0.48),b2=isoToScreen(gridW,gridH,-0.48),b3=isoToScreen(0,gridH,-0.48);
+  isoPoly(g,[f3,f2,b2,b3],isHome?'#151c2e':'#0a1326',isHome?'#2d3b59':'#1e3457',1.1);
+  isoPoly(g,[f1,f2,b2,b1],isHome?'#0f1524':'#060d1a',isHome?'#232f48':'#182b48',1.1);
+  isoPoly(g,[f0,f1,f2,f3],isHome?'#182236':'#0e1a30',isHome?'#36496b':'#244069',1.5);
 
-  /* 2. 地面格線 */
-  g.strokeStyle='rgba(56,189,248,0.08)';g.lineWidth=1;
+  /* 2. 地面格線（家庭模式為溫潤細磚格，公司模式為科技機房格） */
+  g.strokeStyle=isHome?'rgba(148,163,184,0.09)':'rgba(56,189,248,0.08)';g.lineWidth=1;
   g.beginPath();
   for(let x=1;x<gridW;x++){const a=isoToScreen(x,0,0),b=isoToScreen(x,gridH,0);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}
   for(let y=1;y<gridH;y++){const a=isoToScreen(0,y,0),b=isoToScreen(gridW,y,0);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}
   g.stroke();
 
-  /* 3. 後方兩側建築外牆 */
-  const wh=3.6;
-  const w0=isoToScreen(0,0,wh),w1=isoToScreen(gridW,0,wh),w3=isoToScreen(0,gridH,wh);
-  isoPoly(g,[f0,f3,w3,w0],'rgba(15,29,52,.92)','#26436d',1.2);
-  isoPoly(g,[f0,f1,w1,w0],'rgba(11,22,40,.92)','#223b61',1.2);
+  /* 3. 後方兩側厚實 3D 建築剖面外牆（含無縫 L 形牆頂帽與切面端蓋） */
+  const wh=isHome?3.25:3.65,wt=0.26;
+  const i0=isoToScreen(0,0,wh),i1=isoToScreen(gridW,0,wh),i3=isoToScreen(0,gridH,wh);
+  const o0=isoToScreen(-wt,-wt,wh),o1=isoToScreen(gridW,-wt,wh),o3=isoToScreen(-wt,gridH,wh);
+  const bl=isoToScreen(-wt,gridH,-0.48),br=isoToScreen(gridW,-wt,-0.48);
+  const wLeftCol=isHome?'#1e2c44':'#132440';
+  const wRightCol=isHome?'#182438':'#0e1b32';
+  const wCapCol=isHome?'#334768':'#243c61';
+  const wEndCol=isHome?'#101829':'#091224';
+  const wStroke=isHome?'#465d82':'#2f4f7d';
+  isoPoly(g,[f0,f3,i3,i0],wLeftCol,wStroke,1.2);
+  isoPoly(g,[f0,f1,i1,i0],wRightCol,wStroke,1.2);
+  isoPoly(g,[bl,b3,i3,o3],wEndCol,wStroke,1.2);
+  isoPoly(g,[b1,br,o1,i1],wEndCol,wStroke,1.2);
+  isoPoly(g,[o0,o1,i1,i0,i3,o3],wCapCol,isHome?'#647ea8':'#3d659c',1.3);
+  /* 牆面建築分隔線與踢腳線 */
+  g.strokeStyle=isHome?'rgba(148,163,184,0.14)':'rgba(56,189,248,0.12)';g.lineWidth=1;
+  g.beginPath();
+  for(let x=2;x<gridW;x+=2.5){const a=isoToScreen(x,0,0),b=isoToScreen(x,0,wh);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}
+  for(let y=2;y<gridH;y+=2.5){const a=isoToScreen(0,y,0),b=isoToScreen(0,y,wh);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y)}
+  const bb0=isoToScreen(0,0,0.18),bb1=isoToScreen(gridW,0,0.18),bb3=isoToScreen(0,gridH,0.18);
+  g.moveTo(bb3.x,bb3.y);g.lineTo(bb0.x,bb0.y);g.lineTo(bb1.x,bb1.y);
+  g.stroke();
 
-  /* 4. 區域地板色塊（機房／隔間／待接線區） */
+  /* 4. 區域地板色塊（機房／家庭客廳書房臥室地毯／待接線區） */
   zones.forEach(z=>{
     const p=[isoToScreen(z.x1,z.y1,0.01),isoToScreen(z.x2,z.y1,0.01),isoToScreen(z.x2,z.y2,0.01),isoToScreen(z.x1,z.y2,0.01)];
-    const fill=z.glass?'rgba(34,211,238,0.075)':z.warn?'rgba(245,158,11,0.06)':'rgba(99,138,194,0.05)';
-    const stroke=z.glass?'rgba(34,211,238,0.38)':z.warn?'rgba(245,158,11,0.45)':'rgba(100,130,175,0.22)';
-    isoPoly(g,p,fill,stroke,1.2);
+    let fill=z.glass?'rgba(34,211,238,0.085)':z.warn?'rgba(245,158,11,0.065)':'rgba(99,138,194,0.05)';
+    let stroke=z.glass?'rgba(34,211,238,0.42)':z.warn?'rgba(245,158,11,0.48)':'rgba(100,130,175,0.24)';
+    let lblCol=z.glass?'rgba(103,232,249,.86)':z.warn?'rgba(251,191,36,.88)':'rgba(148,163,184,.72)';
+    if(z.homeRoom==='living'){fill='rgba(245,158,11,0.085)';stroke='rgba(251,191,36,0.34)';lblCol='rgba(253,224,71,0.88)'}
+    else if(z.homeRoom==='study'){fill='rgba(99,102,241,0.09)';stroke='rgba(129,140,248,0.36)';lblCol='rgba(165,180,252,0.9)'}
+    else if(z.homeRoom==='bed'){fill='rgba(168,85,247,0.085)';stroke='rgba(192,132,252,0.34)';lblCol='rgba(216,180,254,0.88)'}
+    isoPoly(g,p,fill,stroke,1.25);
+    if(z.homeRoom==='living'){
+      /* 客廳中央微縮地毯框 */
+      const pad=0.55;
+      if(z.x2-z.x1>2&&z.y2-z.y1>2){
+        const rp=[isoToScreen(z.x1+pad,z.y1+pad,0.015),isoToScreen(z.x2-pad,z.y1+pad,0.015),isoToScreen(z.x2-pad,z.y2-pad,0.015),isoToScreen(z.x1+pad,z.y2-pad,0.015)];
+        isoPoly(g,rp,'rgba(245,158,11,0.055)','rgba(251,191,36,0.22)',1);
+      }
+    }
     if(z.label){
-      const lp=isoToScreen((z.x1+z.x2)/2,z.y2-0.28,0.02);
-      g.fillStyle=z.glass?'rgba(103,232,249,.82)':z.warn?'rgba(251,191,36,.85)':'rgba(148,163,184,.7)';
+      const lp=isoToScreen((z.x1+z.x2)/2,z.y2-0.3,0.02);
+      g.fillStyle=lblCol;
       g.font=`800 ${Math.max(9,10.5*ISO.cam.z)}px system-ui`;g.textAlign='center';g.textBaseline='middle';
       g.fillText(z.label,lp.x,lp.y);
     }
   });
 
-  /* 5. 地面正交發光線路＋流動封包光點 */
+  /* 5. 地面圓角正交發光霓虹線路＋流動封包光點 */
   const hasTrace=!!(ISO.traceEdges&&ISO.traceEdges.size);
   edges.forEach((e,ei)=>{
     const hot=hasTrace&&ISO.traceEdges.has(e.id);
     if(!ISO.wireAll&&hasTrace&&!hot)return;
     const dim=(hasTrace&&!hot)||(ISO.filter&&!(ISO.filter==='bad'&&e.bad)&&!(ISO.filter==='hub'&&e.isHub));
     const ax=e.a.gx,ay=e.a.gy,bx=e.b.gx,by=e.b.gy;
-    const off=e.lane*0.14;
+    const off=e.lane*0.16;
     const midX=(ax+bx)/2+off;
     const pts=[isoToScreen(ax,ay,0.04),isoToScreen(midX,ay,0.04),isoToScreen(midX,by,0.04),isoToScreen(bx,by,0.04)];
     const col=e.bad?'#f43f5e':e.isHub?'#f59e0b':e.kind==='wifi'?'#38bdf8':hot?'#22d3ee':'#10b981';
-    const hi=e.bad?'#fecdd3':e.isHub?'#fef3c7':'#d1fae5';
+    const hi=e.bad?'#fecdd3':e.isHub?'#fef3c7':e.kind==='wifi'?'#bae6fd':'#d1fae5';
     g.save();
     if(dim)g.globalAlpha=0.18;
     g.lineCap='round';g.lineJoin='round';
-    if(e.kind==='wifi')g.setLineDash([5,5]);
-    /* 外層霓虹光暈 */
-    g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));
-    g.strokeStyle=col;g.globalAlpha*=hot?0.32:0.18;g.lineWidth=(hot?8.5:6)*ISO.cam.z;g.stroke();
+    if(e.kind==='wifi')g.setLineDash([6,5]);
+    /* 外層霓虹光暈（圓角 90° 彎折） */
+    isoRoundedPath(g,pts,12*ISO.cam.z);
+    g.strokeStyle=col;g.globalAlpha*=hot?0.36:0.22;g.lineWidth=(hot?9.5:6.8)*ISO.cam.z;g.stroke();
     /* 主線 */
-    g.globalAlpha=dim?0.22:(hot?0.95:0.75);
-    g.strokeStyle=col;g.lineWidth=(hot?2.8:2.1)*ISO.cam.z;g.stroke();
+    g.globalAlpha=dim?0.22:(hot?0.96:0.8);
+    g.strokeStyle=col;g.lineWidth=(hot?3.0:2.2)*ISO.cam.z;g.stroke();
     /* 內蕊亮線 */
-    g.strokeStyle=hi;g.lineWidth=(hot?1.15:0.8)*ISO.cam.z;g.stroke();
+    g.strokeStyle=hi;g.lineWidth=(hot?1.2:0.85)*ISO.cam.z;g.stroke();
     g.setLineDash([]);
     /* 流動光點封包 */
     if(!dim&&!redMotion&&(hot||edges.length<=65)){
@@ -5110,8 +5414,8 @@ function isoDrawFrame(ts){
             const r=dist/sg.d,px=sg.a.x+(sg.b.x-sg.a.x)*r,py=sg.a.y+(sg.b.y-sg.a.y)*r;
             g.beginPath();g.arc(px,py,(hot?3.4:2.5)*ISO.cam.z,0,Math.PI*2);
             g.fillStyle='#fff';g.globalAlpha=0.95;g.fill();
-            g.beginPath();g.arc(px,py,(hot?7:5)*ISO.cam.z,0,Math.PI*2);
-            g.fillStyle=col;g.globalAlpha=0.35;g.fill();
+            g.beginPath();g.arc(px,py,(hot?7.5:5.2)*ISO.cam.z,0,Math.PI*2);
+            g.fillStyle=col;g.globalAlpha=0.38;g.fill();
             break;
           }
           dist-=sg.d;
@@ -5132,7 +5436,7 @@ function isoDrawFrame(ts){
       g.save();
       g.lineCap='round';g.lineJoin='round';
       g.setLineDash([8,6]);g.lineDashOffset=-animT*28;
-      g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));
+      isoRoundedPath(g,pts,12*ISO.cam.z);
       g.strokeStyle='rgba(34,211,238,0.35)';g.lineWidth=8*ISO.cam.z;g.stroke();
       g.strokeStyle=tgt?'#34d399':'#22d3ee';g.lineWidth=2.6*ISO.cam.z;g.stroke();
       g.setLineDash([]);
@@ -5152,18 +5456,42 @@ function isoDrawFrame(ts){
   items.sort((a,b)=>a.depth-b.depth);
   items.forEach(it=>{
     if(it.k==='wall'){
-      const w=it.w,h=w.glass?2.65:2.1;
-      const p0=isoToScreen(w.x1,w.y1,0),p1=isoToScreen(w.x2,w.y2,0),t1=isoToScreen(w.x2,w.y2,h),t0=isoToScreen(w.x1,w.y1,h);
-      isoPoly(g,[p0,p1,t1,t0],w.glass?'rgba(34,211,238,0.1)':'rgba(26,45,74,0.62)',w.glass?'rgba(56,189,248,0.52)':'rgba(71,105,150,0.65)',1.3);
-      if(w.glass){
-        g.strokeStyle='rgba(56,189,248,0.32)';g.lineWidth=1;
-        g.beginPath();
-        for(const f of [0.33,0.67]){
-          const gx=w.x1+(w.x2-w.x1)*f,gy=w.y1+(w.y2-w.y1)*f;
-          const mb=isoToScreen(gx,gy,0),mt=isoToScreen(gx,gy,h);
-          g.moveTo(mb.x,mb.y);g.lineTo(mt.x,mt.y);
+      const w=it.w;
+      if(w.low){
+        /* 家庭模式低矮實體室內隔間牆（含厚度與頂面） */
+        const h=1.42,t=0.14;
+        const alongX=Math.abs(w.x2-w.x1)>=Math.abs(w.y2-w.y1);
+        if(alongX){
+          const x1=Math.min(w.x1,w.x2),len=Math.max(0.2,Math.abs(w.x2-w.x1));
+          isoBox(g,x1,w.y1-t/2,0,len,t,h,'#3b4e6e','#25344d','#192438','#59729c');
+        }else{
+          const y1=Math.min(w.y1,w.y2),len=Math.max(0.2,Math.abs(w.y2-w.y1));
+          isoBox(g,w.x1-t/2,y1,0,t,len,h,'#3b4e6e','#25344d','#192438','#59729c');
         }
-        g.stroke();
+      }else{
+        const h=w.h||(w.glass?2.68:2.1);
+        const p0=isoToScreen(w.x1,w.y1,0),p1=isoToScreen(w.x2,w.y2,0),t1=isoToScreen(w.x2,w.y2,h),t0=isoToScreen(w.x1,w.y1,h);
+        isoPoly(g,[p0,p1,t1,t0],w.glass?'rgba(34,211,238,0.11)':'rgba(26,45,74,0.65)',w.glass?'rgba(56,189,248,0.58)':'rgba(71,105,150,0.68)',1.4);
+        if(w.glass){
+          /* 玻璃斜向反光條 */
+          const sa=isoToScreen(w.x1+(w.x2-w.x1)*0.15,w.y1+(w.y2-w.y1)*0.15,h*0.92);
+          const sb=isoToScreen(w.x1+(w.x2-w.x1)*0.32,w.y1+(w.y2-w.y1)*0.32,h*0.92);
+          const sc=isoToScreen(w.x1+(w.x2-w.x1)*0.12,w.y1+(w.y2-w.y1)*0.12,h*0.18);
+          const sd=isoToScreen(w.x1+(w.x2-w.x1)*0.02,w.y1+(w.y2-w.y1)*0.02,h*0.18);
+          isoPoly(g,[sa,sb,sc,sd],'rgba(186,230,253,0.09)',null,0);
+          /* 金屬框架上下橫樑與直向窗框 */
+          g.strokeStyle='rgba(30,54,84,0.92)';g.lineWidth=Math.max(2,3.2*ISO.cam.z);
+          g.beginPath();g.moveTo(t0.x,t0.y);g.lineTo(t1.x,t1.y);g.moveTo(p0.x,p0.y);g.lineTo(p1.x,p1.y);g.stroke();
+          g.strokeStyle='rgba(56,189,248,0.45)';g.lineWidth=1.2;
+          g.beginPath();
+          for(const f of [0.33,0.67]){
+            const gx=w.x1+(w.x2-w.x1)*f,gy=w.y1+(w.y2-w.y1)*f;
+            const mb=isoToScreen(gx,gy,0),mt=isoToScreen(gx,gy,h);
+            g.moveTo(mb.x,mb.y);g.lineTo(mt.x,mt.y);
+          }
+          g.moveTo(t0.x,t0.y);g.lineTo(t1.x,t1.y);
+          g.stroke();
+        }
       }
     }else{
       const nd=it.nd;
@@ -5186,8 +5514,8 @@ function isoDrawFrame(ts){
     g.restore();
   }else if(ISO.edit&&ISO.tool.startsWith('add:')&&ISO.ghost){
     const tk=ISO.tool.slice(4);
-    const kind=tk==='sw'?'netbox':tk==='hub'?'hub':tk==='seat'?'empty':'desk';
-    const lbl={sw:'+ 交換器',hub:'+ HUB',end:'+ 終端電腦',seat:'+ 空孔'}[tk]||'+ 設備';
+    const kind=tk==='sw'?(ISO.style==='home'?'home_router':'netbox'):tk==='hub'?'hub':tk==='seat'?'empty':'desk';
+    const lbl={sw:ISO.style==='home'?'+ 路由器':'+ 交換器',hub:'+ HUB',end:'+ 終端電腦',seat:'+ 空孔'}[tk]||'+ 設備';
     const gx=ISO.ghost.gx,gy=ISO.ghost.gy,gc=isoToScreen(gx,gy,0);
     const isWarn=kind==='hub'||kind==='empty';
     g.save();
@@ -5213,6 +5541,7 @@ function isoInitEvents(){
   if(ISO.inited)return;ISO.inited=true;
   const cv=$('isoCanvas'),tip=$('isoTip');
   $('isoExit').onclick=()=>setIsoMode(false);
+  if($('isoStyleSeg'))$('isoStyleSeg').onclick=e=>{const b=e.target.closest('[data-isostyle]');if(b)isoSetStyle(b.dataset.isostyle)};
   if($('isoEditBtn'))$('isoEditBtn').onclick=()=>isoSetEdit(!ISO.edit);
   if($('isoFlowBtn'))$('isoFlowBtn').onclick=()=>{ISO.showFlow=!ISO.showFlow;prefs.isoFlow=ISO.showFlow;savePrefs();isoRenderHUD();isoRenderInsp();toast(ISO.showFlow?'已開啟設備底下流量顯示':'已關閉設備底下流量顯示')};
   if($('isoIconOut'))$('isoIconOut').onclick=()=>isoSetIconScale((ISO.iconScale||1)-0.15);
@@ -5341,6 +5670,7 @@ function setIsoMode(on){
   const v=$('isoView');if(v)v.hidden=!ISO.on;
   syncTheme();
   if(ISO.on){
+    ISO.style=S.mode==='home'?'home':S.mode==='office'?'office':(prefs.isoStyle==='home'?'home':'office');
     ISO.iconScale=Number.isFinite(+prefs.isoIconScale)?Math.max(0.6,Math.min(1.8,+prefs.isoIconScale)):1;
     ISO.showFlow=prefs.isoFlow!==false;
     isoInitEvents();
@@ -6189,6 +6519,9 @@ function guessKind(name){const n=(name||'').toLowerCase();
   if(/iphone|android|galaxy|pixel|redmi|xiaomi|oppo|vivo|realme|huawei|honor|oneplus|sony-xperia|asus_|zenfone|phone/.test(n))return'手機';
   if(/ipad|tab|tablet|kindle/.test(n))return'平板 / HMI';if(/macbook|laptop|notebook|nb-|thinkpad|zenbook|vivobook/.test(n))return'筆電';
   if(/print|epson|canon|brother|hp[-_]?[0-9a-f]{6}/.test(n))return'印表機';if(/cam|ipc|hikvision|dahua|tapo/.test(n))return'IP Cam';
+  if(/bravia|appletv|apple-tv|chromecast|firetv|smart[-_ ]?tv|lgwebos|samsungtv|\btv\b/.test(n))return'智慧電視';
+  if(/ps5|ps4|playstation|xbox|nintendo|switch|steamdeck/.test(n))return'遊戲機';
+  if(/roborock|roomba|homepod|sonos|tuya|miio|ecovacs|dyson/.test(n))return'智慧家電';
   if(/desktop|pc|win-/.test(n))return'PC 桌機';if(/nas|synology|diskstation|qnap/.test(n))return'NAS';return'其他'}
 function applyClients(apId){if(!canEdit())return;const ap=S.devices.find(x=>x.id===apId);const ld=ui.live&&ui.live.devices[apId];if(!ap||!ld||!ld.clients)return;
   snap();let added=0,changed=0;const gone=[];const wl=ld.clients.filter(c=>c.wireless);let k=0;
@@ -7194,7 +7527,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tri],[data
   if(k==='viewr'){focusRepair(id);return}
   if(k==='editr'){openRepair(id);return}
   if(k==='rcsv'){download(`netmap-repairs-${stamp()}.csv`,'text/csv;charset=utf-8',repairCSV());toast('已下載維修記錄 CSV');return}});
-function projData(){const o={devices:S.devices,cables:S.cables,racks:S.racks,faults:S.faults,repairs:S.repairs||[]};if(S.pages&&S.pages.length)o.pages=S.pages;if(S.trunks&&S.trunks.length)o.trunks=S.trunks;if(S.chkign&&S.chkign.length)o.chkign=S.chkign;if(S.coIgnore&&S.coIgnore.length)o.coIgnore=S.coIgnore;if(S.plans&&S.plans.length)o.plans=S.plans;return o}
+function projData(){const o={devices:S.devices,cables:S.cables,racks:S.racks,faults:S.faults,repairs:S.repairs||[]};if(S.mode)o.mode=S.mode;if(S.pages&&S.pages.length)o.pages=S.pages;if(S.trunks&&S.trunks.length)o.trunks=S.trunks;if(S.chkign&&S.chkign.length)o.chkign=S.chkign;if(S.coIgnore&&S.coIgnore.length)o.coIgnore=S.coIgnore;if(S.plans&&S.plans.length)o.plans=S.plans;return o}
 async function api(path,opt){opt=opt||{};const h={'X-Netmap':'1'};if(opt.body!=null)h['Content-Type']='application/json';if(prefs.myName)h['X-Netmap-User']=encodeURIComponent(prefs.myName);
   const r=await fetch(path,{method:opt.method||(opt.body!=null?'POST':'GET'),headers:h,body:opt.body!=null?JSON.stringify(opt.body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.data=j;throw e}return j}
