@@ -1,8 +1,8 @@
 {
- "web": "3.47.3",
+ "web": "3.48.0",
  "exe": "1.20.26",
  "date": "2026-12-03",
- "title": "2.5D 長按跳出動態虛線框解鎖移動、右鍵選單自動避開物件並支援拖曳標題列移位",
+ "title": "補齊「數據機（ISP / 小烏龜）」與 NVR 新增選項、2.5D 戰情室機櫃整合為單一立體物件並支援原地新增與設備管理",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
