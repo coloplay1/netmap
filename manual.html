@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.47.2 · netmap.exe v1.20.26</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.47.3 · netmap.exe v1.20.26</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.47.2</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.47.3</a>
   </div>
 </div>
 
@@ -1209,7 +1209,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.47.2　2.5D 居家物件隨全域縮放同步調整，並支援免開編輯直接拖曳與方向鍵微調移動</b><span class="tag new">最新 · 2026-12-03</span></div><ul><li>修正 2.5D 頂部列全域縮放（− 100% ＋）未同步套用到居家裝飾物件的問題：沙發、雙人床、原木茶几、書櫃、盆栽與地毯現在會與網路設備一起同步等比縮放，且仍保留單一物件的獨立大小倍率。</li><li>最佳化 2.5D 居家物件移動體驗：免先開啟「✏ 編輯」模式，在非唯讀狀態下可直接左鍵拖曳搬移任何居家物件（預設 0.25 格點對齊、按住 Alt 自由定位、附金色定位框與 Ctrl+Z 復原），網路設備則維持編輯模式拖移避免誤碰。</li><li>新增 2.5D 方向鍵微調移動：選取居家物件（或於編輯模式選取設備）後，可用鍵盤 ↑↓←→ 依畫面方向微調位置（按住 Shift 加倍步距）。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.47.3　2.5D 長按跳出動態虛線框解鎖移動、右鍵選單自動避開物件並支援拖曳標題列移位</b><span class="tag new">最新 · 2026-12-03</span></div><ul><li>新增 2.5D 長按解鎖移動機制：在一般檢視模式下對任意設備或居家物件長按約 0.28 秒（顯示環形進度提示），即於物件周圍跳出等角動態虛線外框、四角控制點與「✥ 可移動 · 拖曳搬移」標籤，免先切換編輯模式即可直接拖移（支援 0.25 格點對齊、Alt 自由定位與 Ctrl+Z 復原）；未滿 0.28 秒快速拖曳則維持順暢平移畫面，避免誤觸。</li><li>最佳化 2.5D 右鍵選單彈出位置與可調式移動：對設備或居家物件按右鍵時，選單自動依目標位置與大小偏移顯示在旁側（空間不足自動翻至左側），不再遮擋正在縮放或旋轉的物件；標題列並新增「⋮⋮」拖曳握把，按住即可自由拖移選單到畫面任意位置。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.47.2　2.5D 居家物件隨全域縮放同步調整，並支援免開編輯直接拖曳與方向鍵微調移動</b><span class="tag">2026-12-03</span></div><ul><li>修正 2.5D 頂部列全域縮放（− 100% ＋）未同步套用到居家裝飾物件的問題：沙發、雙人床、原木茶几、書櫃、盆栽與地毯現在會與網路設備一起同步等比縮放，且仍保留單一物件的獨立大小倍率。</li><li>最佳化 2.5D 居家物件移動體驗：免先開啟「✏ 編輯」模式，在非唯讀狀態下可直接左鍵拖曳搬移任何居家物件（預設 0.25 格點對齊、按住 Alt 自由定位、附金色定位框與 Ctrl+Z 復原），網路設備則維持編輯模式拖移避免誤碰。</li><li>新增 2.5D 方向鍵微調移動：選取居家物件（或於編輯模式選取設備）後，可用鍵盤 ↑↓←→ 依畫面方向微調位置（按住 Shift 加倍步距）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.47.1　2.5D 切換模式不重置視角、6 種地板底色主題與右鍵選單連點縮放旋轉不關閉</b><span class="tag">2026-12-03</span></div><ul><li>修正切換「🏢 公司／🏠 家庭」模式時畫面被重置的問題：保留目前 2.5D 鏡頭平移／縮放（ISO.cam）、選取中的設備／家具物件與篩選狀態，只即時切換視覺風格與 HUD 文案。</li><li>新增 6 種 2.5D 地板與牆面底色主題（深海機房藍、暖胡桃木、淺橡木無印、清水模灰磚、雅致淺灰石、靜謐森系綠，另含「地板：預設」跟隨模式），可於頂部下拉選單或空白畫布右鍵色票列即時預覽切換並隨專案保存（S.isoFloor）。</li><li>最佳化 2.5D 右鍵選單連續調整體驗：在設備或居家物件右鍵選單中點擊「− 縮小」、「100% 還原」、「＋ 放大」、「↻ 旋轉方向」，或在空白畫布右鍵點擊地板色票時不再自動關閉選單，並即時顯示最新比例與朝向，方便連續微調。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.47.0　2.5D 暖木家庭居家風格、手機／平板／筆電／小烏龜重製模型與 2.5D 居家物件完整編輯器</b><span class="tag">2026-12-03</span></div><ul><li>大幅拉開「🏠 家庭」與「🏢 公司」2.5D 視覺差異：家庭模式改為暖胡桃木紋地板（含木板錯縫與暖木踢腳線）、暖灰米色建築剖面牆＋發光窗戶光影、暖木電腦桌＋桌旁發光 PC 主機機殼、路由器 Wi-Fi 覆蓋範圍光圈與浮空弧形無線電波連線，左側居家概覽並新增「🔥 誰在佔頻寬 Top 3」。</li><li>重製並細分行動與邊界設備 2.5D 立體模型：手機與平板正式拆分（細長直立動態島＋3×3 App 格智慧手機 vs 4:3 橫放分欄 UI＋觸控筆平板），筆電升級為銀灰鋁合金鍵盤＋觸控板＋105° 微傾窄框螢幕，ISP 數據機改為直立珍珠白光世代小烏龜塔。</li><li>新增 2.5D 居家裝飾物件（S.isoProps）與完整物件編輯功能：支援 🛋 沙發、🛏 雙人床、🪵 原木茶几、📚 書櫃、🪴 盆栽、🟫 地毯 6 種立體微縮擺設（不影響網路設備清單、隨專案保存且支援復原），可在編輯模式 [7] +物件（帶即時幽靈預覽）或空白地板右鍵放置，並透過拖曳搬移、R 旋轉、Del 刪除、右鍵選單與右側「居家物件編輯卡」自由改名、換樣式、縮放與複製。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.46.1　移除 2.5D 假格局「自動居家實景」（改由真實平面圖呈現）與新增 2.5D 設備／畫布右鍵選單</b><span class="tag">2026-12-03</span></div><ul><li>移除硬猜房間的「自動居家實景」固定四房排版：自動等角場景一律只依真實拓樸呈現，不憑空捏造假房間；家庭範例改附一張真實可編輯的「居家 1F」平面圖，使用者在 2D 平面圖畫好的實際格局與隔間牆進 2.5D 家庭風格即可直接套用立體呈現。</li><li>2.5D 戰情室新增完整右鍵選單（對齊 2D 平面圖右鍵功能並加入 2.5D 專屬操作）：對設備按右鍵可原地改名稱、檢視屬性與即時流量、追蹤路徑、從這裡查線、在拓樸看、開始接線、90° 旋轉、單列放大縮小圖示、標示停用／恢復、從平面圖拿掉／重設 2.5D 位置或刪除設備；對空白地板按右鍵可取消放置／接線工具或原地新增設備、開關流量與重置視角。</li></ul></div>
@@ -1455,7 +1456,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.47.2 · netmap.exe v1.20.26 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.47.3 · netmap.exe v1.20.26 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
