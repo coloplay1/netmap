@@ -1159,7 +1159,7 @@ def ping_host(ip, timeout=0.8):
     else: code, out = _run(["ping", "-c", "1", "-W", str(max(1, round(timeout))), ip], timeout + 3)
     return "ttl=" in out.lower()
 
-PROBE_PORTS = [80, 443, 22, 23, 445, 139, 3389, 9100, 631, 554, 5060, 8080, 8443, 5000, 5001, 8009, 62078, 548]
+PROBE_PORTS = [80, 443, 22, 23, 445, 139, 3389, 53, 88, 389, 636, 3268, 9100, 631, 554, 5060, 8080, 8443, 5000, 5001, 8009, 62078, 548]
 def tcp_probe(ip, ports=PROBE_PORTS, timeout=0.35):
     """回傳 (alive, open_ports)。對方回 RST（連線被拒）也代表這台在線。"""
     alive, opened = False, []
@@ -1252,16 +1252,22 @@ def brand_from_vendor(v):
     v = re.sub(r"[,.]?\s*(inc|co|ltd|corp|corporation|limited|gmbh|technologies|technology|electronics|computer)\b.*$", "", v or "", flags=re.I).strip(" ,.")
     return v[:24]
 
+def is_ad_dc(ports):
+    pset = set(ports)
+    return bool({88, 3268} & pset) or bool({389, 636} & pset and {53, 445, 3389} & pset)
+
 def guess_kind(ports, brand, vendor, is_gw, name=""):
     t = f"{brand} {vendor} {name}".lower()
+    pset = set(ports)
     if is_gw: return "router", None
-    if {9100, 631} & set(ports) or brand in ("Brother", "Epson", "Canon", "Ricoh", "Kyocera", "FUJIFILM"): return "end", "印表機"
-    if 554 in ports or brand in ("Hikvision", "Dahua", "VIVOTEK", "Axis"): return "end", "IP Cam"
-    if 5060 in ports or brand in ("Yealink", "Grandstream", "Poly", "Polycom", "Avaya", "Snom", "Mitel") or re.search(r"(^|[-_ ])(sep[0-9a-f]{6,}|ip[-_ ]?phone|voip|yealink|polycom|grandstream|avaya|snom|mitel|fanvil)", t): return "end", "IP Phone"
-    if brand in ("Synology", "QNAP") or ({5000, 5001} <= set(ports)): return "end", "NAS"
-    if 3389 in ports or {445, 139} & set(ports): return "end", "PC 桌機"
-    if 62078 in ports or "iphone" in t or "ipad" in t: return "end", "其他"
-    if (brand in ("Ubiquiti", "Aruba (HPE)", "Ruckus") and (22 in ports or not ports)) or re.search(r"(^|[-_ ])(ap[-_\d]|ap$|u6[-_]|uap[-_]|eap[-_\d]|air[-_]|wap[-_\d]|unifi[-_ ]?ap|aruba[-_ ]?ap|ruckus)", t): return "ap", None
+    if {9100, 631} & pset or brand in ("Brother", "Epson", "Canon", "Ricoh", "Kyocera", "FUJIFILM"): return "end", "印表機"
+    if 554 in pset or brand in ("Hikvision", "Dahua", "VIVOTEK", "Axis"): return "end", "IP Cam"
+    if 5060 in pset or brand in ("Yealink", "Grandstream", "Poly", "Polycom", "Avaya", "Snom", "Mitel") or re.search(r"(^|[-_ ])(sep[0-9a-f]{6,}|ip[-_ ]?phone|voip|yealink|polycom|grandstream|avaya|snom|mitel|fanvil)", t): return "end", "IP Phone"
+    if brand in ("Synology", "QNAP") or ({5000, 5001} <= pset): return "end", "NAS"
+    if is_ad_dc(pset): return "end", "伺服器"
+    if 3389 in pset or {445, 139} & pset: return "end", "PC 桌機"
+    if 62078 in pset or "iphone" in t or "ipad" in t: return "end", "其他"
+    if (brand in ("Ubiquiti", "Aruba (HPE)", "Ruckus") and (22 in pset or not pset)) or re.search(r"(^|[-_ ])(ap[-_\d]|ap$|u6[-_]|uap[-_]|eap[-_\d]|air[-_]|wap[-_\d]|unifi[-_ ]?ap|aruba[-_ ]?ap|ruckus)", t): return "ap", None
     return "end", "其他"
 
 def reverse_name(ip, timeout=1.5):
@@ -1333,7 +1339,7 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
     found = {}
     def check(ip):
         if stop(): return ip, False, []
-        alive, opened = tcp_probe(ip, [80, 443, 445, 22, 62078, 554, 9100], 0.3)
+        alive, opened = tcp_probe(ip, [80, 443, 445, 389, 88, 22, 62078, 554, 9100], 0.3)
         if not alive: alive = ping_host(ip, 0.7)
         return ip, alive, opened
     done = 0
@@ -1368,9 +1374,12 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
         mac = arp.get(ip, "")
         vendor = oui_vendor(mac); brand = brand_from_vendor(vendor) if vendor != "隨機 MAC" else ""
         wifi_guess = vendor == "隨機 MAC" or any(k in vendor.lower() for k in WIFI_MODULE_MAKERS)
+        dc = is_ad_dc(ports)
         typ, kind = guess_kind(ports, brand, vendor, ip == gw, name)
         if typ == "end" and kind == "其他" and vendor == "隨機 MAC": kind = "手機"   # 手機、平板預設用隨機 MAC 連 Wi-Fi
-        svc = {80: "網頁", 443: "HTTPS", 22: "SSH", 23: "Telnet", 445: "檔案分享", 3389: "遠端桌面", 9100: "列印", 631: "列印", 554: "影像串流",
+        svc = {80: "網頁", 443: "HTTPS", 22: "SSH", 23: "Telnet", 445: "檔案分享", 3389: "遠端桌面",
+               53: "DNS", 88: "Kerberos", 389: "LDAP", 636: "LDAPS", 3268: "AD 全域目錄",
+               9100: "列印", 631: "列印", 554: "影像串流",
                5060: "SIP", 5000: "NAS", 5001: "NAS", 8009: "投放", 62078: "iOS", 548: "AFP", 8080: "網頁", 8443: "HTTPS"}
         label = name or ("這台電腦" if ip == me else ("路由器" if ip == gw else (f"{kind} {ip}" if kind and kind != "其他" else (f"{brand} {ip}" if brand else ip))))
         d = {"id": nid("d"), "type": typ, "name": label[:40], "brand": brand if brand in ("ASUS", "TP-Link", "Apple", "Hikvision", "Dahua", "VIVOTEK", "Axis", "Synology", "QNAP",
@@ -1378,6 +1387,7 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
              "FUJIFILM", "HP", "Dell", "Lenovo", "Samsung", "Yealink", "Grandstream", "Aruba (HPE)", "Ruckus") else "", "model": "",
              "ip": ip, "mac": mac, "gw": gw if ip != gw else "", "loc": "",
              "note": " · ".join(x for x in [
+                 "網域控制站（AD）" if dc else "",
                  f"名稱來源：{SRC_LBL.get(nm_src, nm_src)}" if nm_src else "",
                  (("網卡廠商：" + vendor + "（做網路卡的廠商，不是設備品牌）") if nic_maker(vendor) else ("MAC 廠商：" + vendor)) if vendor and vendor != "隨機 MAC" else ("隨機 MAC（手機、筆電用 Wi-Fi 時常見）" if vendor else ""),
                  "開放：" + "、".join(dict.fromkeys(svc[p] for p in ports if p in svc)) if ports else "",
@@ -1386,6 +1396,7 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
              ] if x),
              "rack": "", "u": "", "uh": "", "x": 0, "y": 0, "ports": []}
         d["monitor"] = False   # 網段探索找到的設備多半沒有 SNMP，預設不讓監控服務去輪詢
+        if dc or not mac: d["track"] = "ip"   # AD 伺服器或跨網段無 MAC 設備預設以固定 IP 追蹤
         if wifi_guess and ip != gw: d["_wifi"] = True
         if typ == "router":
             d["ports"] = [{"id": nid("p"), "label": "WAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}]

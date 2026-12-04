@@ -303,6 +303,15 @@ vm_host = next(d for d in pj_fp["devices"] if d["ip"] == "10.0.1.31")
 assert vm_host["kind"] == "伺服器" and "VM-WEB" in vm_host["note"], vm_host
 print("SNMP anti-false-HUB (IP Phone / AP / VM Host) OK")
 
+# Active Directory / Domain Controller 自動偵測與分類
+assert ns.is_ad_dc([53, 88, 389, 445, 3268]) is True
+assert ns.is_ad_dc([389, 445]) is True
+assert ns.is_ad_dc([445, 3389]) is False
+assert ns.guess_kind([53, 88, 389, 445, 3389], "", "", False, "AD01") == ("end", "伺服器")
+assert ns.guess_kind([445, 3389], "", "", False, "PC-01") == ("end", "PC 桌機")
+assert all(p in ns.PROBE_PORTS for p in (53, 88, 389, 636, 3268))
+print("AD/DC detection OK")
+
 
 
 

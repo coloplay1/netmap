@@ -1,8 +1,8 @@
 {
- "web": "3.48.2",
- "exe": "1.20.26",
+ "web": "3.48.3",
+ "exe": "1.20.27",
  "date": "2026-12-03",
- "title": "平面圖擴大畫布、可調分割與對調位置，2.5D 現場任務與管理卡預設收合並支援自由拖曳",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
+ "title": "修正頂部搜尋框輸入文字被遮住、AD 網域控制站自動辨識與掃描選單常駐引導",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.27.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
