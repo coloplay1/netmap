@@ -891,14 +891,18 @@ svg.wires .flowarr{pointer-events:none}
 .triage-view{display:flex;flex-direction:column;gap:12px}.tri-sum{display:flex;flex-wrap:wrap;gap:8px}.tri-sum span{padding:5px 12px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600}.tri-sum span.b{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}.tri-sum span.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}.tri-sum span.g{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
 .tri-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}@media (max-width:1100px){.tri-cols{grid-template-columns:1fr}}
 .tri-col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}.tri-col h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tri-col h3 small{font-weight:500;color:var(--muted);font-size:12px}.tri-col h3 .sp{flex:1}
-.plan-view{gap:10px}.plan-view .pltb{flex-direction:row!important;justify-content:flex-start}.pltb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px}.pltb select{max-width:200px}.pltb .seg{display:inline-flex;gap:2px}.plop{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.plop input{width:90px}
+.plan-view{gap:10px;overflow:hidden}.plan-view .pltb{flex-direction:row!important;justify-content:flex-start}.pltb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px}.pltb select{max-width:200px}.pltb .seg{display:inline-flex;gap:2px}.plop{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.plop input{width:90px}
 .plan-view .plcands,.plan-view .plsel{display:block}.plcands{padding:8px 10px}.plclist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;max-height:110px;overflow:auto}.plclist .chip{border:1px solid var(--line2);background:var(--soft);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}.plclist .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.plwrap{flex:1;min-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.plsize{position:relative}.plcv{position:absolute;left:0;top:0}.plcv .plcard{cursor:pointer}.plcv.editing .plcard,.plcv.editing .plshape{cursor:move}.plcv.placing{cursor:crosshair}.plrs{position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;border-radius:3px;background:#2563eb;cursor:nwse-resize}
+.plstage{flex:1 1 0;min-width:0;min-height:180px;display:flex;position:relative;order:1}
+.plwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.plsize{position:relative}.plcv{position:absolute;left:0;top:0}.plcv .plcard{cursor:pointer}.plcv.editing .plcard,.plcv.editing .plshape{cursor:move}.plcv.placing{cursor:crosshair}.plrs{position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;border-radius:3px;background:#2563eb;cursor:nwse-resize}
 .pltb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.plzoom,.plbgc{display:inline-flex;gap:4px;align-items:center}
-.plbody{flex:1;min-height:0;display:flex;gap:10px;position:relative}.plbox{width:270px;flex:none;overflow-y:auto;overflow-x:hidden;min-height:0}.plbox .rkcands>*,.plbox .rkrow{min-width:0;max-width:100%;box-sizing:border-box}.plbox.plmin{width:auto}.plbh{display:flex;align-items:center;gap:6px}.plbh small{margin-right:auto}.rkrow{flex-direction:row!important;align-items:center!important;gap:6px}.rkrow .rkinfo{display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer}.rkrow .rkinfo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rku{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}.rku input{width:44px;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:3px 4px;font:inherit;font-size:12px}.rkcands{max-height:260px;overflow:auto}#plRq{width:100%;box-sizing:border-box;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px}
+.plbody{flex:1;min-height:0;display:flex;gap:0;position:relative}.plbody.plswap .plstage{order:3}.plbody.plswap .plside{order:1}.plbox{width:270px;flex:none;overflow-y:auto;overflow-x:hidden;min-height:0;order:4;margin-left:8px}.plbox .rkcands>*,.plbox .rkrow{min-width:0;max-width:100%;box-sizing:border-box}.plbox.plmin{width:auto}.plbh{display:flex;align-items:center;gap:6px}.plbh small{margin-right:auto}.rkrow{flex-direction:row!important;align-items:center!important;gap:6px}.rkrow .rkinfo{display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer}.rkrow .rkinfo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rku{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)}.rku input{width:44px;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:3px 4px;font:inherit;font-size:12px}.rkcands{max-height:260px;overflow:auto}#plRq{width:100%;box-sizing:border-box;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px}
 .plcvrs{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:4px;background:var(--accent);cursor:nwse-resize;z-index:4;box-shadow:0 0 0 2px var(--panel)}.plcvrs.e{bottom:50%;height:40px;width:10px;right:-6px;cursor:ew-resize;border-radius:5px}.plcvrs.s{right:50%;width:40px;height:10px;bottom:-6px;cursor:ns-resize;border-radius:5px}.plbox .plclist{display:flex;flex-direction:column;gap:3px;max-height:none;overflow:visible}.plbox .plclist.rkcands{max-height:260px;overflow:auto}.pldev.in{opacity:.8}.plbox input[type=search]{width:100%;box-sizing:border-box;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px}
-.plhint{pointer-events:none}.plhint button{pointer-events:auto}.plhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:5px 8px 5px 14px;font-size:12.5px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap}.plan-view .plwrap{cursor:grab}.plan-view .plcv.placing{cursor:crosshair}.plbody>.plwrap{flex:1;min-width:0}
-.plside{width:280px;flex:none;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}.plsec{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:8px}.plsec>b{font-size:13px}
+.plhint{pointer-events:none}.plhint button{pointer-events:auto}.plhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:5px 8px 5px 14px;font-size:12.5px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap}.plan-view .plwrap{cursor:grab}.plan-view .plcv.placing{cursor:crosshair}
+.plsplit{flex:none;width:12px;order:2;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center;user-select:none;position:relative}
+.plsplit::before{content:'';display:block;width:4px;height:38px;border-radius:999px;background:var(--line2);transition:background .15s,transform .15s}
+.plsplit:hover::before,.plsplit.drag::before{background:var(--accent);transform:scaleY(1.2)}
+.plside{width:var(--pl-sw,280px);flex:none;order:3;display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding:0;background:transparent}.plsec{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:8px}.plsec>b{font-size:13px}
 .pltools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.pltool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer;font-size:10.5px}.pltool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.pltool.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .plprop input:not([type=range]),.plsec-dev input[type=search]{width:100%;box-sizing:border-box;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px}.plprop .acts{display:flex;gap:6px}
 .plty{display:flex;flex-wrap:wrap;gap:4px}.plty .chip{border:1px solid var(--line2);background:var(--soft);color:var(--ink);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer}.plty .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -910,7 +914,7 @@ svg.wires .flowarr{pointer-events:none}
 .plan-view .plcard{background:var(--panel);color:var(--ink);border-color:var(--line2);box-shadow:0 2px 6px rgba(0,0,0,.25)}.plan-view .plcard .pj i{background:var(--ink);color:var(--panel)}.plan-view .plcard .ps{color:var(--muted)}
 .plan-view .plcard.bad{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--panel))}
 .plan-view .plwrap{padding:0}body:not(.light) .plan-view .plwrap{padding:0}
-@media (max-width:760px){.plbody{flex-direction:column}.plside{width:auto;max-height:42vh}}
+@media (max-width:760px){.plan-view{padding:6px;gap:6px;left:6px;right:6px;bottom:6px}.plan-view .pltb{padding:5px 7px;gap:4px}.plan-view .pltb .btn,.plan-view .pltb select{font-size:11.5px;padding:4px 7px}.plbody{flex-direction:column}.plstage{min-height:170px}.plsplit{width:100%;height:16px;cursor:ns-resize}.plsplit::before{width:46px;height:4px}.plsplit:hover::before,.plsplit.drag::before{transform:scaleX(1.2)}.plside{width:auto;flex:0 0 var(--pl-sh,32%);height:var(--pl-sh,32%);min-height:42px;max-height:70%}.plside.plmcol{flex:none!important;height:auto!important;overflow:visible}.plbox{width:auto;max-height:34vh;margin-left:0;margin-top:6px}}
 .plpop{position:absolute;z-index:20;width:300px;overflow:auto;max-width:calc(100% - 8px);background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:10px 12px;font-size:12.5px}.plpop .pph{display:flex;align-items:baseline;gap:6px;margin:-10px -12px 6px;padding:10px 12px 4px;cursor:move;user-select:none;touch-action:none}.plpop .pph small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plpop .ppx{margin-left:auto;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1}.ppl{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}.ppt{font-size:13px}.ppn{color:#f59e0b;font-size:15px}.ppj{font-style:normal;background:var(--ink);color:var(--panel);border-radius:4px;padding:0 5px;font-family:var(--f-mono);font-size:11px}.pps{color:var(--muted);font-size:11.5px;margin:2px 0 6px}.ppst{font-size:11px;padding:0 6px;border-radius:99px}.ppst.up{background:rgba(34,197,94,.2);color:#22c55e}.ppst.down{background:rgba(239,68,68,.2);color:#ef4444}.ppg{max-height:150px;overflow:auto}.ppg button{min-width:26px;height:22px;font-size:10px}.ppk{margin-top:6px;font-size:11px}
 .rkback{display:block;width:100%;text-align:left;background:var(--soft);border:1px solid var(--line2);color:var(--accent);border-radius:9px;padding:7px 11px;margin-bottom:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.rkback:hover{border-color:var(--accent)}
 .rklist{display:flex;flex-direction:column;gap:4px;margin-top:6px}.rklist .rkrow{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);min-width:0}.rklist .rkrow:hover{border-color:var(--line2)}.rkst{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}.rkst.ok{background:#22c55e}.rkst.bad{background:#ef4444}.rklist .rkinfo{display:flex;flex-direction:column;flex:1;min-width:0;cursor:pointer}.rklist .rkinfo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.rklist .rkinfo small{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rklist .rkinfo[data-rkedit]:hover b{color:var(--accent);text-decoration:underline}
@@ -1465,12 +1469,14 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 .plmpop select{width:100%;box-sizing:border-box;background:var(--soft);color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:5px 7px;font:inherit;font-size:12.5px}
 .plmbar{max-width:calc(100% - 20px);flex-wrap:wrap!important;white-space:normal!important}
 .plmbar .plsep{width:1px;height:18px;background:var(--line2);margin:0 2px}
-.plside~.plmbar{left:calc(50% + 145px);max-width:calc(100% - 310px)}
-.plside-mob{display:none;align-items:center;justify-content:space-between;width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.plside-hd{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:12.5px;font-weight:700;flex:none}
+.plside-hd span{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plside-hd button{border:1px solid var(--line2);background:var(--soft);color:var(--ink);border-radius:7px;padding:3px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.plside-hd button:hover{border-color:var(--accent)}
+.plside-hd .plstog{display:none}
 @media (max-width:760px){
-  .plside-mob{display:flex}
+  .plside-hd .plstog{display:inline-flex}
   .plside.plmcol>.plsec{display:none}
-  .plside~.plmbar{left:50%;max-width:calc(100% - 16px)}
   .plfloat{right:8px;bottom:8px;padding:4px 5px}
 }
 /* 12. 獨立 2.5D 等角戰情室模式（全螢幕 Canvas 2D 等角機房／辦公室實景，離開即零耗能，零外部依賴） */
@@ -1513,10 +1519,14 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 #isoCanvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #isoCanvas.drag{cursor:grabbing}
 #isoCanvas.hit{cursor:pointer}
-.isoquest{position:absolute;top:16px;left:16px;z-index:4;width:254px;padding:10px 11px;border-radius:14px;background:rgba(10,19,36,.88);border:1px solid rgba(56,189,248,.34);box-shadow:0 12px 32px rgba(0,0,0,.5);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 100px);overflow-y:auto}
+.isoquest{position:absolute;top:16px;left:16px;z-index:5;width:254px;padding:10px 11px;border-radius:14px;background:rgba(10,19,36,.88);border:1px solid rgba(56,189,248,.34);box-shadow:0 12px 32px rgba(0,0,0,.5);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 100px);overflow-y:auto}
 .isoquest.col{width:auto;padding:6px 11px}
 .isoquest.col .iqlist{display:none}
-.isoquest .iqhd{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;letter-spacing:.03em;color:#e0f2fe}
+.isoquest.dragging,.isoinsp.dragging{border-color:rgba(34,211,238,.8);box-shadow:0 18px 44px rgba(0,0,0,.68),0 0 22px rgba(34,211,238,.26);z-index:7}
+.isoquest .iqhd{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;letter-spacing:.03em;color:#e0f2fe;cursor:grab;touch-action:none;user-select:none}
+.isoquest.dragging .iqhd{cursor:grabbing}
+.iqgrip,.iigrip{flex:none;font-size:12px;letter-spacing:-1px;color:#64748b;padding:0 2px;line-height:1;user-select:none}
+.isoquest .iqhd:hover .iqgrip,.isoquest.dragging .iqgrip,.isoinsp .iihd:hover .iigrip,.isoinsp.dragging .iigrip{color:#22d3ee}
 .isoquest .iqhd .iqn{font-family:var(--f-mono);font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(34,211,238,.18);color:#22d3ee}
 .isoquest .iqhd button{margin-left:auto;border:1px solid #244068;background:#0f1b33;color:#94a3b8;border-radius:7px;width:22px;height:22px;cursor:pointer;font-weight:800;line-height:1}
 .isoquest .iqhd button:hover{color:#fff;border-color:#22d3ee}
@@ -1533,13 +1543,21 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 .isoquest .iqrow.ok .iqbar i{background:#10b981}
 .isoquest .iqrow.bad .iqbar i{background:#f43f5e}
 .isoquest .iqrow.warn .iqbar i{background:#f59e0b}
-.isoinsp{position:absolute;right:16px;bottom:16px;z-index:4;width:302px;max-height:calc(100% - 92px);overflow-y:auto;padding:12px 13px;border-radius:15px;background:rgba(10,19,36,.94);border:1px solid rgba(56,189,248,.4);box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 22px rgba(34,211,238,.12);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:8px}
+.isoinsp{position:absolute;right:16px;bottom:16px;z-index:5;width:302px;max-height:calc(100% - 92px);overflow-y:auto;padding:12px 13px;border-radius:15px;background:rgba(10,19,36,.94);border:1px solid rgba(56,189,248,.4);box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 22px rgba(34,211,238,.12);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:8px}
 .isoinsp[hidden]{display:none!important}
-.isoinsp .iihd{display:flex;align-items:flex-start;gap:8px}
+.isoinsp.col{padding:8px 11px;gap:0;max-height:none;overflow:visible;width:auto;min-width:196px;max-width:min(302px,calc(100vw - 16px))}
+.isoinsp.col>:not(.iihd){display:none!important}
+.isoinsp .iihd{display:flex;align-items:flex-start;gap:7px;cursor:grab;touch-action:none;user-select:none}
+.isoinsp.col .iihd{align-items:center}
+.isoinsp.dragging .iihd{cursor:grabbing}
+.isoinsp .iihd>div{min-width:0;flex:1}
+.isoinsp .iibtnrow{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none}
 .isoinsp .iit{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#64748b;text-transform:uppercase}
 .isoinsp .iiname{font-size:15.5px;font-weight:900;color:#f8fafc;line-height:1.2;word-break:break-all}
+.isoinsp.col .iiname{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isoinsp.col .iit,.isoinsp.col .iisub{display:none}
 .isoinsp .iisub{font-size:11.5px;color:#94a3b8;font-family:var(--f-mono)}
-.isoinsp .iiclose{margin-left:auto;border:1px solid #244068;background:#0f1b33;color:#94a3b8;border-radius:7px;width:24px;height:24px;cursor:pointer;font-weight:800;flex:none}
+.isoinsp .iiclose{border:1px solid #244068;background:#0f1b33;color:#94a3b8;border-radius:7px;width:24px;height:24px;cursor:pointer;font-weight:800;flex:none;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .isoinsp .iiclose:hover{color:#fff;border-color:#22d3ee}
 .isoinsp .iitabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;border-radius:9px;background:#071020;border:1px solid #1b3254}
 .isoinsp .iitab{height:25px;border:0;border-radius:6px;background:transparent;color:#94a3b8;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:background .15s,color .15s}
@@ -1691,7 +1709,8 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
   .isoscale button{height:22px;min-width:20px;font-size:11px}
   .isoscale .isv{min-width:30px;font-size:10.5px}
   .isoquest{width:min(215px,calc(100% - 16px));top:8px;left:8px;max-height:38vh}
-  .isoinsp{left:8px;right:8px;bottom:64px;width:auto;max-height:50vh;padding:10px 11px}
+  .isoinsp{right:8px;left:auto;bottom:64px;width:min(300px,calc(100% - 16px));max-height:48vh;padding:10px 11px}
+  .isoinsp.col{width:auto;min-width:168px;max-width:calc(100% - 16px);padding:7px 10px}
   .isohotbar{bottom:8px;padding:4px 6px;gap:4px;max-width:calc(100vw - 16px);box-sizing:border-box;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:flex-start}
   .isohotbar::-webkit-scrollbar{display:none}
   .isohotbar .ihslot{width:44px;height:42px;flex:none;font-size:9.5px}
@@ -2167,8 +2186,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.48.1',MIN_EXE='1.18.0';let EXE_VERSION='1.20.26';
+const APP_VERSION='3.48.2',MIN_EXE='1.18.0';let EXE_VERSION='1.20.26';
 const CHANGELOG=[
+ {v:'3.48.2',d:'2026-12-03',t:'平面圖擴大畫布、可調分割與對調位置，2.5D 現場任務與管理卡預設收合並支援自由拖曳',i:['調整平面圖（#planView）編輯版面配置：預設改為平面圖畫布在上（桌機在左）佔約 2/3、工具與待放清單在下（桌機在右）佔約 1/3，並將縮放浮動列鎖定於畫布右下角不再偏移。','平面圖畫布與待放清單之間新增可拖曳分割條（#plSplit，桌機左右／手機上下調整並自動記憶比例），清單頂部加入黏頂控制列提供「⇄ 對調」一鍵互換位置與手機版「收合 ▾／展開 ▴」。','優化 2.5D 戰情室面板遮擋問題：無論桌機或手機，進入戰情模式時「現場任務」預設收合為膠囊且不自動彈出機櫃／設備卡；任務面板與三種管理／檢視卡皆加上「⋮⋮」拖曳把手可自由移動（雙擊標題列重設位置），卡片右上角並新增「–／+」單行收合切換。']},
  {v:'3.48.1',d:'2026-12-03',t:'2.5D 滑鼠提示改為實用平面資訊、補齊戰情室日常平面欄位編輯與手機版 2.5D 完整響應式修復',i:['升級 2.5D 滑鼠移入提示卡（isoTipHTML）：移除「長按移動／右鍵選單」等操作說明，改為結構化顯示設備與平面圖實用資訊，包含網路狀態標籤（在線＋延遲 ms／離線／空孔／待接線）、使用人姓名、主機名稱（HOSTNAME）、線號徽章＋上游交換器埠位（或 Wi-Fi 頻段）與即時流量，並自動防邊界裁切。','補齊 2.5D 戰情室「設備資訊」分頁的平面日常欄位：新增使用人／姓名、線號與牆上資訊座孔位編輯（含新增／刪除網路孔與電話孔並支援線號自動配對）、設備類型與子類型切換、Gateway、IP 追蹤依據（DHCP-MAC／固定 IP／DNS 名稱）、無線 Wi-Fi（切換有線／無線、選擇 AP／頻段／SSID）以及機櫃／U 位／高度上架；進階工程設定（埠數配置、VLAN、密碼位置、維修紀錄）保留一鍵前往 2D 完整卡。','修復並強化手機版（≤760px 觸控裝置）2.5D 戰情室體驗：頂部工具列改為零溢位雙排排版（固定保留編輯與返回鈕）、進入 2.5D 預設收合任務卡且不自動彈出大卡遮擋畫布、點選設備／機櫃改從下方彈出抽屜卡片、底部工具列支援橫向滑動與放置膠囊自動換行，並補上雙指縮放與平移（pinch-to-zoom）手勢。']},
  {v:'3.48.0',d:'2026-12-03',t:'補齊「數據機（ISP / 小烏龜）」與 NVR 新增選項、2.5D 戰情室機櫃整合為單一立體物件並支援原地新增與設備管理',i:['補齊「數據機（ISP / 小烏龜）」與「NVR 錄影主機」新增選項：統一 2D 平面圖機櫃「或新增一台」、2.5D 戰情室空白地板右鍵選單（🌐 在此放置數據機）、2.5D 編輯模式底部快捷列 [3]（+網通/機櫃 快速膠囊）與 2.5D 機櫃管理卡的設備清單。','修正 2.5D 戰情室將同一個機櫃內多台設備拆成多個重疊機櫃的問題：現在每座機櫃在 2.5D 皆渲染為單一立體機櫃物件（rack_cab），正面依實際上架設備繪製多層機架條與狀態 LED，所有對外連線整齊匯接到該機櫃並排除櫃內迴圈。','2.5D 戰情室支援直接新增機櫃與完整機櫃管理：可在空白地板右鍵點「🗄 在此新增機櫃」或從編輯快捷列 [3] 放置機櫃；點擊機櫃右側開啟「🗄 機櫃管理卡」，原地檢視櫃內設備（點擊深入埠位／屬性卡並支援「← 回到機櫃」返回）、搜尋放入既有設備、直接新增數據機／交換器等設備進櫃、單鍵移出，以及整座旋轉、縮放、長按／拖曳與方向鍵微調移動。']},
  {v:'3.47.3',d:'2026-12-03',t:'2.5D 長按跳出動態虛線框解鎖移動、右鍵選單自動避開物件並支援拖曳標題列移位',i:['新增 2.5D 長按解鎖移動機制：在一般檢視模式下對任意設備或居家物件長按約 0.28 秒（顯示環形進度提示），即於物件周圍跳出等角動態虛線外框、四角控制點與「✥ 可移動 · 拖曳搬移」標籤，免先切換編輯模式即可直接拖移（支援 0.25 格點對齊、Alt 自由定位與 Ctrl+Z 復原）；未滿 0.28 秒快速拖曳則維持順暢平移畫面，避免誤觸。','最佳化 2.5D 右鍵選單彈出位置與可調式移動：對設備或居家物件按右鍵時，選單自動依目標位置與大小偏移顯示在旁側（空間不足自動翻至左側），不再遮擋正在縮放或旋轉的物件；標題列並新增「⋮⋮」拖曳握把，按住即可自由拖移選單到畫面任意位置。']},
@@ -4033,7 +4053,7 @@ $('bTheme').onclick=()=>{prefs.skin=prefs.skin==='light'?'dark':'light';savePref
 const ISO={
   on:false,raf:0,lastT:0,t:0,scene:null,sceneId:'',cam:{x:0,y:0,z:1},
   selId:null,hovId:null,selPropId:null,hovPropId:null,filter:null,wireAll:true,traceIds:null,traceEdges:null,
-  hits:[],propHits:[],drag:null,nodeDrag:null,propDrag:null,hold:null,qCol:false,inited:false,
+  hits:[],propHits:[],drag:null,nodeDrag:null,propDrag:null,hold:null,qCol:true,inspCol:false,qPos:null,inspPos:null,inited:false,
   edit:false,tool:'move',wireFrom:null,ghost:null,ghostRot:0,delArm:false,
   inspTab:'ports',iconScale:1,showFlow:true,style:'office',floor:'auto',propKind:'sofa',
   TW:68,TH:34,
@@ -4041,6 +4061,48 @@ const ISO={
 function isoClearHold(){
   if(ISO.hold&&ISO.hold.timer)clearTimeout(ISO.hold.timer);
   ISO.hold=null;
+}
+function isoApplyPanelPos(el,pos){
+  if(!el)return;
+  if(!pos){el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';return}
+  const st=$('isoStage');
+  const sw=st?st.clientWidth:innerWidth,sh=st?st.clientHeight:innerHeight;
+  const w=el.offsetWidth||220,h=el.offsetHeight||44;
+  const lx=Math.max(6,Math.min(Math.max(6,sw-w-6),pos.left));
+  const ty=Math.max(6,Math.min(Math.max(6,sh-h-6),pos.top));
+  pos.left=lx;pos.top=ty;
+  el.style.left=lx+'px';el.style.top=ty+'px';el.style.right='auto';el.style.bottom='auto';
+}
+function isoBindPanelDrag(el,handleSel,posKey){
+  if(!el)return;
+  const hd=el.querySelector(handleSel);if(!hd)return;
+  let dr=null;
+  hd.onpointerdown=ev=>{
+    if(ev.target.closest('button,input,select,a'))return;
+    if(ev.button!==0&&ev.pointerType!=='touch')return;
+    const st=$('isoStage');if(!st)return;
+    const sr=st.getBoundingClientRect(),er=el.getBoundingClientRect();
+    ev.preventDefault();
+    hd.setPointerCapture&&hd.setPointerCapture(ev.pointerId);
+    dr={sx:ev.clientX,sy:ev.clientY,ox:er.left-sr.left,oy:er.top-sr.top,moved:false};
+    el.classList.add('dragging');
+  };
+  hd.onpointermove=ev=>{
+    if(!dr)return;
+    const dx=ev.clientX-dr.sx,dy=ev.clientY-dr.sy;
+    if(Math.hypot(dx,dy)>3)dr.moved=true;
+    if(!dr.moved)return;
+    const p={left:dr.ox+dx,top:dr.oy+dy};
+    ISO[posKey]=p;
+    isoApplyPanelPos(el,p);
+  };
+  const stop=()=>{if(!dr)return;dr=null;el.classList.remove('dragging')};
+  hd.onpointerup=stop;
+  hd.onpointercancel=stop;
+  hd.ondblclick=ev=>{
+    if(ev.target.closest('button,input,select,a'))return;
+    if(ISO[posKey]){ISO[posKey]=null;isoApplyPanelPos(el,null);toast('已重設視窗位置')}
+  };
 }
 const ISO_PROPS={
   sofa:{n:'沙發',ic:'🛋',defSc:1.05},
@@ -4475,10 +4537,6 @@ function isoBuildScene(){
   ISO.scene={gridW,gridH,nodes,walls,zones,edges,nodeMap,devToNode,planMap,props,propMap,stats:{total:monDevs.length,okN,badN,wiredN,pendN,hubN,emptyN,totalBps}};
   if(ISO.selId&&!nodeMap.has(ISO.selId)&&!devToNode.has(ISO.selId))ISO.selId=null;
   if(ISO.selPropId&&!propMap.has(ISO.selPropId))ISO.selPropId=null;
-  if(!ISO.selId&&!ISO.selPropId&&nodes.length&&innerWidth>760){
-    const def=nodes.find(n=>n.kind==='home_router')||nodes.find(n=>n.isRackCab)||nodes.find(n=>n.dev&&n.dev.type==='sw')||nodes.find(n=>n.kind==='rack')||nodes.find(n=>n.kind==='netbox')||nodes[0];
-    if(def)ISO.selId=def.id;
-  }
   isoComputeTrace();
 }
 function isoComputeTrace(){
@@ -4949,10 +5007,12 @@ function isoRenderHUD(){
   if(s.emptyN)missions.push({cls:'warn',ic:'🟡',t:`${isHome?'牆面預留孔':'可用空孔'}：${s.emptyN} 處`,sub:'點亮所有牆面發光黃色 RJ45 資訊孔',pct:65,fn:()=>{ISO.filter=ISO.filter==='empty'?null:'empty';const emp=ISO.scene.nodes.find(n=>n.empty);if(emp&&ISO.filter==='empty')isoFocusNode(emp.id);isoRenderHUD()}});
   const qEl=$('isoQuest');
   qEl.classList.toggle('col',ISO.qCol);
-  qEl.innerHTML=`<div class="iqhd"><span>${isHome?'🏠 居家概覽':'🎯 現場任務'}</span><span class="iqn">${missions.length}</span><button type="button" id="iqTog" title="${ISO.qCol?'展開':'收合'}">${ISO.qCol?'+':'–'}</button></div>
+  qEl.innerHTML=`<div class="iqhd" title="按住拖曳移動（雙擊回預設位置）"><span class="iqgrip">⋮⋮</span><span>${isHome?'🏠 居家概覽':'🎯 現場任務'}</span><span class="iqn">${missions.length}</span><button type="button" id="iqTog" title="${ISO.qCol?'展開':'收合'}">${ISO.qCol?'+':'–'}</button></div>
     <div class="iqlist">${missions.map((m,i)=>`<button type="button" class="iqrow ${m.cls}" data-iq="${i}"><span class="iqr1"><span>${m.ic}</span><span>${esc(m.t)}</span></span><span class="iqr2">${esc(m.sub)}</span><span class="iqbar"><i style="width:${m.pct}%"></i></span></button>`).join('')}</div>`;
   $('iqTog').onclick=()=>{ISO.qCol=!ISO.qCol;isoRenderHUD()};
   qEl.querySelectorAll('[data-iq]').forEach(b=>b.onclick=()=>{const m=missions[+b.dataset.iq];if(m&&m.fn)m.fn()});
+  isoBindPanelDrag(qEl,'.iqhd','qPos');
+  isoApplyPanelPos(qEl,ISO.qPos);
   /* 底部工具列（檢視模式＝戰術監控，編輯模式＝2.5D 建造器＋物件擺設） */
   const isInfraTool=['add:sw','add:router','add:modem','add:rack'].includes(ISO.tool);
   const slots=ISO.edit?[
@@ -5005,19 +5065,19 @@ function isoRunSlot(n){
   if(n===2){
     ISO.filter=null;
     const core=ISO.scene.nodes.find(x=>x.kind==='home_router')||ISO.scene.nodes.find(x=>x.isRackCab)||ISO.scene.nodes.find(x=>x.dev&&x.dev.type==='sw')||ISO.scene.nodes.find(x=>x.kind==='rack')||ISO.scene.nodes.find(x=>x.kind==='netbox');
-    if(core){ISO.selId=core.id;ISO.selPropId=null;isoComputeTrace();isoFocusNode(core.id);isoRenderInsp()}else isoFit();
+    if(core){ISO.selId=core.id;ISO.selPropId=null;ISO.inspCol=false;isoComputeTrace();isoFocusNode(core.id);isoRenderInsp()}else isoFit();
     isoRenderHUD();return;
   }
   if(n===3){
     ISO.filter=ISO.filter==='hub'?null:'hub';
     const h=ISO.scene.nodes.find(x=>x.kind==='hub');
-    if(h&&ISO.filter==='hub'){ISO.selId=h.id;ISO.selPropId=null;isoComputeTrace();isoFocusNode(h.id);isoRenderInsp()}
+    if(h&&ISO.filter==='hub'){ISO.selId=h.id;ISO.selPropId=null;ISO.inspCol=false;isoComputeTrace();isoFocusNode(h.id);isoRenderInsp()}
     isoRenderHUD();return;
   }
   if(n===4){
     ISO.filter=ISO.filter==='empty'?null:'empty';
     const e=ISO.scene.nodes.find(x=>x.empty);
-    if(e&&ISO.filter==='empty'){ISO.selId=e.id;ISO.selPropId=null;isoComputeTrace();isoFocusNode(e.id);isoRenderInsp()}
+    if(e&&ISO.filter==='empty'){ISO.selId=e.id;ISO.selPropId=null;ISO.inspCol=false;isoComputeTrace();isoFocusNode(e.id);isoRenderInsp()}
     isoRenderHUD();return;
   }
   if(n===5){openCoOutage();return}
@@ -5025,6 +5085,7 @@ function isoRunSlot(n){
 }
 function isoRenderInsp(){
   const el=$('isoInsp');if(!el||!ISO.scene)return;
+  const inspBtns=()=>`<span class="iibtnrow"><button type="button" class="iiclose" id="isoInspCol" title="${ISO.inspCol?'展開':'收合'}">${ISO.inspCol?'+':'–'}</button><button type="button" class="iiclose" id="isoInspX" title="關閉">✕</button></span>`;
   /* 若選取了居家裝飾物件：顯示專屬「物件編輯卡」 */
   if(ISO.selPropId&&ISO.scene.propMap&&ISO.scene.propMap.has(ISO.selPropId)){
     const p=ISO.scene.propMap.get(ISO.selPropId);
@@ -5033,15 +5094,14 @@ function isoRenderInsp(){
     const rot=((p.rot||0)%4+4)%4;
     const scPct=Math.round((p.sc||1)*100);
     el.hidden=false;
+    el.classList.toggle('col',!!ISO.inspCol);
     if(ISO._inlineCommit&&el.dataset.prop===p.id){
       const nm=el.querySelector('.iiname');if(nm)nm.textContent=p.name||meta.n;
       return;
     }
     el.dataset.dev='';el.dataset.prop=p.id;el.dataset.tab='prop';
     el.innerHTML=`
-      <div class="iihd"><span>${meta.ic} 居家物件編輯卡</span><button type="button" id="iiClose" title="關閉">×</button></div>
-      <div class="iiname">${esc(p.name||meta.n)}</div>
-      <div class="iisub">純視覺擺設 · 不計入網路設備清單</div>
+      <div class="iihd" title="按住拖曳移動（雙擊回預設位置）"><span class="iigrip">⋮⋮</span><div><div class="iit">${meta.ic} 居家物件編輯卡</div><div class="iiname">${esc(p.name||meta.n)}</div><div class="iisub">純視覺擺設 · 不計入網路設備清單</div></div>${inspBtns()}</div>
       <div class="iistrow">
         <span class="iist ok">${meta.ic} ${esc(meta.n)}</span>
         ${canEd?`<button type="button" class="iirot" data-ipa="rot" title="旋轉 90°（快捷鍵 R）">↻ ${ISO_DIRS[rot]}</button>`:''}
@@ -5060,7 +5120,10 @@ function isoRenderInsp(){
       </div>
       <div style="font-size:11px;color:#94a3b8;line-height:1.45">💡 長按物件跳出虛線框即可拖曳移動（或方向鍵微調 · Alt 自由定位）· 按 <b>R</b> 旋轉 · <b>Del</b> 刪除 · 支援復原</div>`:'<div style="font-size:11.5px;color:#94a3b8">目前為唯讀模式，解除唯讀後可移動或調整此物件。</div>'}
     `;
-    $('iiClose').onclick=()=>{ISO.selPropId=null;isoRenderInsp()};
+    $('isoInspCol').onclick=()=>{ISO.inspCol=!ISO.inspCol;isoRenderInsp()};
+    $('isoInspX').onclick=()=>{ISO.selPropId=null;ISO.inspCol=false;isoRenderInsp()};
+    isoBindPanelDrag(el,'.iihd','inspPos');
+    isoApplyPanelPos(el,ISO.inspPos);
     const nmIn=$('ipName');
     if(nmIn){
       let sn=false;
@@ -5096,15 +5159,14 @@ function isoRenderInsp(){
     const q=(ISO._rkQ||'').trim().toLowerCase();
     const cands=canEd?S.devices.filter(d=>!d.off&&rackable(d)&&d.rack!==rName&&(!q||[d.name,d.ip,d.model,d.kind,typeName(d)].join(' ').toLowerCase().includes(q))).slice(0,12):[];
     el.hidden=false;
+    el.classList.toggle('col',!!ISO.inspCol);
     if(ISO._inlineCommit&&el.dataset.dev===directNd.id){
       const scv=el.querySelector('[data-irscv]');if(scv)scv.textContent=scPct+'%';
       return;
     }
     el.dataset.dev=directNd.id;el.dataset.prop='';el.dataset.tab='rack';
     el.innerHTML=`
-      <div class="iihd"><span>🗄 機櫃管理卡</span><button type="button" id="iiClose" title="關閉">×</button></div>
-      <div class="iiname">機櫃 ${esc(rName)}</div>
-      <div class="iisub">${+rObj.size||42}U · ${devs.length} 台設備 · 已用 ${usedU}U</div>
+      <div class="iihd" title="按住拖曳移動（雙擊回預設位置）"><span class="iigrip">⋮⋮</span><div><div class="iit">🗄 機櫃管理卡</div><div class="iiname">機櫃 ${esc(rName)}</div><div class="iisub">${+rObj.size||42}U · ${devs.length} 台設備 · 已用 ${usedU}U</div></div>${inspBtns()}</div>
       <div class="iistrow">
         <span class="iist ${stCls}">${stTxt}</span>
         ${canEd?`<button type="button" class="iirot" data-ira="rot" title="旋轉 90°（快捷鍵 R）">↻ ${ISO_DIRS[rot]}</button>`:''}
@@ -5138,7 +5200,10 @@ function isoRenderInsp(){
         <button type="button" class="isoact" data-ira="torack">🗄 機櫃 U 位視圖</button>
         ${canEd?`<button type="button" class="isoact bad" data-ira="del">🗑 移除機櫃</button>`:''}
       </div>`;
-    $('iiClose').onclick=()=>{ISO.selId=null;isoComputeTrace();isoRenderInsp()};
+    $('isoInspCol').onclick=()=>{ISO.inspCol=!ISO.inspCol;isoRenderInsp()};
+    $('isoInspX').onclick=()=>{ISO.selId=null;ISO.inspCol=false;isoComputeTrace();isoRenderInsp()};
+    isoBindPanelDrag(el,'.iihd','inspPos');
+    isoApplyPanelPos(el,ISO.inspPos);
     const rq=$('irkQ');
     if(rq){
       imeInput(rq,()=>{
@@ -5347,9 +5412,10 @@ function isoRenderInsp(){
       </div>`;
   }
 
+  el.classList.toggle('col',!!ISO.inspCol);
   el.innerHTML=`
+    <div class="iihd" title="按住拖曳移動（雙擊回預設位置）"><span class="iigrip">⋮⋮</span><div><div class="iit">${editing?'2.5D 即時編輯':'設備檢視卡'}</div><div class="iiname">${esc(d.name)}</div><div class="iisub">${esc(typeName(d))}${d.ip?' · '+esc(d.ip):''}</div></div>${inspBtns()}</div>
     ${nd.rackHost?`<button type="button" class="iilink" data-ia="backrack" style="align-self:flex-start;margin-bottom:-2px">← 回到機櫃 ${esc(nd.rackHost)}</button>`:''}
-    <div class="iihd"><div><div class="iit">${editing?'2.5D 即時編輯':'設備檢視卡'}</div><div class="iiname">${esc(d.name)}</div><div class="iisub">${esc(typeName(d))}${d.ip?' · '+esc(d.ip):''}</div></div><button type="button" class="iiclose" id="isoInspX" title="關閉">✕</button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="iist ${stLbl[0]}">${stLbl[1]}</span>${canEd&&!nd.empty&&!nd.rackHost?`<button type="button" class="iilink" data-ia="rot" title="順時針旋轉 90°（快捷鍵 R）">↻ ${ISO_DIRS[rot]}</button>`:''}</div>
     <div class="iitabs" role="tablist">
       <button type="button" class="iitab${tab==='ports'?' on':''}" data-iatab="ports">概覽 / 埠</button>
@@ -5357,7 +5423,10 @@ function isoRenderInsp(){
       <button type="button" class="iitab${tab==='flow'?' on':''}" data-iatab="flow">即時流量</button>
     </div>
     ${bodyHTML}`;
-  $('isoInspX').onclick=()=>{ISO.selId=null;ISO.delArm=false;isoComputeTrace();isoRenderInsp()};
+  $('isoInspCol').onclick=()=>{ISO.inspCol=!ISO.inspCol;isoRenderInsp()};
+  $('isoInspX').onclick=()=>{ISO.selId=null;ISO.inspCol=false;ISO.delArm=false;isoComputeTrace();isoRenderInsp()};
+  isoBindPanelDrag(el,'.iihd','inspPos');
+  isoApplyPanelPos(el,ISO.inspPos);
   if(tab==='info'&&canEd){
     const did=d.id;
     const commit=(rebuildSprite)=>{
@@ -7217,8 +7286,8 @@ function isoInitEvents(){
       isoWireDevices(wf.devId,wireDevId,wf.portId,{x:e.clientX,y:e.clientY});
       return;
     }
-    if(hid){ISO.selId=hid;ISO.selPropId=null}
-    else if(pid){ISO.selId=null;ISO.selPropId=pid}
+    if(hid){ISO.selId=hid;ISO.selPropId=null;ISO.inspCol=false}
+    else if(pid){ISO.selId=null;ISO.selPropId=pid;ISO.inspCol=false}
     else{ISO.selId=null;ISO.selPropId=null}
     ISO.delArm=false;isoComputeTrace();isoRenderInsp();
   });
@@ -7228,7 +7297,7 @@ function isoInitEvents(){
     if(ISO.edit&&ISO.tool!=='move')return;
     const r=cv.getBoundingClientRect();
     const hid=isoHitTest(e.clientX-r.left,e.clientY-r.top);
-    if(hid){ISO.selId=hid;ISO.selPropId=null;ISO.delArm=false;isoComputeTrace();isoFocusNode(hid);isoRenderInsp()}
+    if(hid){ISO.selId=hid;ISO.selPropId=null;ISO.inspCol=false;ISO.delArm=false;isoComputeTrace();isoFocusNode(hid);isoRenderInsp()}
   });
   cv.addEventListener('wheel',e=>{
     isoClearHold();
@@ -7241,7 +7310,12 @@ function isoInitEvents(){
     ISO.cam.y=my-(my-ISO.cam.y)*(nz/ISO.cam.z);
     ISO.cam.z=nz;
   },{passive:false});
-  window.addEventListener('resize',()=>{if(ISO.on&&ISO.scene)isoFit()});
+  window.addEventListener('resize',()=>{
+    if(!ISO.on||!ISO.scene)return;
+    isoFit();
+    if(ISO.qPos)isoApplyPanelPos($('isoQuest'),ISO.qPos);
+    if(ISO.inspPos)isoApplyPanelPos($('isoInsp'),ISO.inspPos);
+  });
 }
 function setIsoMode(on){
   ISO.on=!!on;
@@ -7252,7 +7326,7 @@ function setIsoMode(on){
     ISO.floor=(S.isoFloor&&ISO_FLOORS[S.isoFloor])?S.isoFloor:(prefs.isoFloor&&ISO_FLOORS[prefs.isoFloor]?prefs.isoFloor:'auto');
     ISO.iconScale=Number.isFinite(+prefs.isoIconScale)?Math.max(0.6,Math.min(1.8,+prefs.isoIconScale)):1;
     ISO.showFlow=prefs.isoFlow!==false;
-    if(innerWidth<=760){ISO.qCol=true;ISO.selId=null;ISO.selPropId=null}
+    ISO.qCol=true;ISO.inspCol=false;ISO.selId=null;ISO.selPropId=null;ISO.qPos=null;ISO.inspPos=null;
     isoInitEvents();
     isoBuildScene();
     isoFit();
@@ -10415,7 +10489,7 @@ function planSideHTML(pl,C){const lay=[['select','選取／移動','<path d="M5 
   const pgLink=pl.page&&multiPage()?S.pages.find(p=>p.id===pl.page):null;
   const L=C.filter(d=>(!ty||(ty==='seat'?d.type==='seat':ty==='ap'?d.type==='ap':d.type==='end'&&(ty==='pc'?!/印表|電話|手機|平板/.test(d.kind||''):ty==='prn'?/印表/.test(d.kind||''):true)))&&(!q||[d.name,d.ip,d.mac,d.kind].join(' ').toLowerCase().includes(q)));
   const tb=([k,n,svg])=>`<button class="pltool${t===k?' on':''}" data-pltool="${k}" title="${n}" aria-label="${n}">${svg.startsWith('<svg')?svg:`<svg viewBox="0 0 24 24">${svg}</svg>`}<span>${n}</span></button>`;
-  return`<aside class="plside${ui.plSideCol?' plmcol':''}"><button type="button" class="plside-mob" data-pl="sidetog"><span>工具與待放設備（${C.length} 台）</span><span>${ui.plSideCol?'展開 ▾':'收合 ▴'}</span></button>${sh?`<div class="plsec plprop"><b>選取的物件${sh.k==='wall'?'：'+({part:'隔板',glass:'玻璃'}[sh.wk]||'牆壁'):''}</b>${sh.k==='rack'?`<select id="plShR" aria-label="對應的機櫃">${S.racks.map(r=>`<option${r.name===sh.rack?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`:sh.k!=='wall'?`<input id="plShT" value="${esc(sh.t||'')}" placeholder="名稱／文字" maxlength="40">`:''}${sh.k==='icon'||sh.k==='text'||sh.k==='wall'?`${sh.k!=='wall'?`<label class="plop">大小 <input type="range" id="plShS" min="${sh.k==='text'?10:20}" max="${sh.k==='text'?48:90}" value="${sh.k==='text'?(sh.fs||15):(sh.s||34)}"></label>`:''}${sh.k==='wall'?`<div class="plwk">${[['wall','牆壁'],['part','隔板'],['glass','玻璃']].map(([k,n])=>`<button class="btn sm${(sh.wk||'wall')===k?' primary':''}" data-plwk="${k}">${n}</button>`).join('')}</div><div class="plth">粗細 <button class="btn sm" data-plth="-1">−</button><b>${sh.th||WALL_TH[sh.wk||'wall']} px</b><button class="btn sm" data-plth="1">＋</button></div><small class="hint">拖曳兩端的藍點可以調整長度和方向，拖曳中間可以移動。</small>`:''}`:''}<div class="acts">${sh.k==='rack'?'<button class="btn sm primary" data-pl="rkm">機櫃裡的設備…</button>':''}<button class="btn sm" data-pl="shdup">複製</button><button class="btn sm" data-pl="shdel">刪除</button></div></div>`:''}<div class="plsec"><b>版面</b><div class="pltools">${tools.map(tb).join('')}</div><small class="hint plmqh">按住滑鼠左鍵拖曳空白處可以移動畫面；按住 Shift 拖曳可以框選多個物件，Ctrl／Shift＋點可以加選。選取一個物件後，拖右下角的藍點可以縮放大小。</small></div>
+  return`<aside class="plside${ui.plSideCol?' plmcol':''}"><div class="plside-hd"><span>工具與待放（${C.length} 台）</span><button type="button" data-pl="swap" title="對調平面圖與待放清單位置">⇄ 對調</button><button type="button" class="plstog" data-pl="sidetog">${ui.plSideCol?'展開 ▴':'收合 ▾'}</button></div>${sh?`<div class="plsec plprop"><b>選取的物件${sh.k==='wall'?'：'+({part:'隔板',glass:'玻璃'}[sh.wk]||'牆壁'):''}</b>${sh.k==='rack'?`<select id="plShR" aria-label="對應的機櫃">${S.racks.map(r=>`<option${r.name===sh.rack?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`:sh.k!=='wall'?`<input id="plShT" value="${esc(sh.t||'')}" placeholder="名稱／文字" maxlength="40">`:''}${sh.k==='icon'||sh.k==='text'||sh.k==='wall'?`${sh.k!=='wall'?`<label class="plop">大小 <input type="range" id="plShS" min="${sh.k==='text'?10:20}" max="${sh.k==='text'?48:90}" value="${sh.k==='text'?(sh.fs||15):(sh.s||34)}"></label>`:''}${sh.k==='wall'?`<div class="plwk">${[['wall','牆壁'],['part','隔板'],['glass','玻璃']].map(([k,n])=>`<button class="btn sm${(sh.wk||'wall')===k?' primary':''}" data-plwk="${k}">${n}</button>`).join('')}</div><div class="plth">粗細 <button class="btn sm" data-plth="-1">−</button><b>${sh.th||WALL_TH[sh.wk||'wall']} px</b><button class="btn sm" data-plth="1">＋</button></div><small class="hint">拖曳兩端的藍點可以調整長度和方向，拖曳中間可以移動。</small>`:''}`:''}<div class="acts">${sh.k==='rack'?'<button class="btn sm primary" data-pl="rkm">機櫃裡的設備…</button>':''}<button class="btn sm" data-pl="shdup">複製</button><button class="btn sm" data-pl="shdel">刪除</button></div></div>`:''}<div class="plsec"><b>版面</b><div class="pltools">${tools.map(tb).join('')}</div><small class="hint plmqh">按住滑鼠左鍵拖曳空白處可以移動畫面；按住 Shift 拖曳可以框選多個物件，Ctrl／Shift＋點可以加選。選取一個物件後，拖右下角的藍點可以縮放大小。</small></div>
     <div class="plsec"><b>設備工具 <small class="hint">放上去會同時加進拓樸圖</small></b><div class="pltools">${dtools.map(tb).join('')}</div>
     <small class="hint">${t==='select'?'點物件可以選取、拖曳移動；按 Delete 刪除。':t==='wall'||t==='part'?'在平面圖上按住拖曳，畫出一道'+(t==='part'?'隔板':'牆')+'；畫好後在上方「選取的物件」調整種類和粗細。':t.startsWith('dev:')?'點平面圖上的位置，新增這台設備；名稱可以在下方改。':'點平面圖上的位置放上去。'}</small></div>
    <div class="plsec plsec-dev"><b>設備 <small class="hint">還沒放上 ${C.length} 台</small></b><button class="btn sm primary" data-pl="add">＋ 新增座位／設備…</button>
@@ -10445,7 +10519,9 @@ function renderPlan(){const el=$('planView');const pl=curPlan();const ed=canEdit
   if(!pl){el.innerHTML=`<div class="card plempty"><h3>平面圖</h3><p class="hint">把座位圖或建築平面圖當底圖，把資訊座、電腦放到實際的位置：每個座位顯示線號、電腦燈號，以及接到哪台交換器的哪一埠。到現場找線、搬座位時，看這張比看拓樸直覺。</p>${ed?'<div class="actions"><button class="btn primary" data-pl="new">新增平面圖</button></div>':'<p class="hint">還沒有平面圖。</p>'}</div>`;return}
   if(!pl.bg&&!pl.sized&&((pl.w||0)<1200||(pl.h||0)<800)){pl.w=Math.max(1600,pl.w||0);pl.h=Math.max(1000,pl.h||0)}
   if(!ui.plEdit||!planDrag.moved){if(planNormOrigin(pl))save()}const doFit=!ui.plZoom||ui.plFitFor!==pl.id;ui.plFitFor=pl.id;
-  const side=ui.plEdit?Math.min(300,el.clientWidth*.4):0;const B=planBounds(pl);const z=ui.plZoom||(ui.plZoom=Math.min(1,Math.max(.25,Math.min((el.clientWidth-side-40)/(B.x2-B.x1+80),(Math.max(320,el.clientHeight-110))/(B.y2-B.y1+80)))));const{W,H}=planDims(pl,z,el.clientWidth-side-30,Math.max(320,el.clientHeight-100));const q=(ui.q||'').trim().toLowerCase();
+  const sideW=Math.max(200,Math.min(520,+prefs.plSideW||280));
+  const sideH=prefs.plSideH?Math.max(110,Math.min(Math.round(innerHeight*.72),+prefs.plSideH)):0;
+  const side=ui.plEdit&&innerWidth>760?Math.min(sideW,el.clientWidth*.48):0;const B=planBounds(pl);const z=ui.plZoom||(ui.plZoom=Math.min(1,Math.max(.25,Math.min((el.clientWidth-side-40)/(B.x2-B.x1+80),(Math.max(220,el.clientHeight-110))/(B.y2-B.y1+80)))));const{W,H}=planDims(pl,z,el.clientWidth-side-30,Math.max(220,el.clientHeight-100));const q=(ui.q||'').trim().toLowerCase();
   const sel=ui.plSel&&S.devices.find(d=>d.id===ui.plSel);const keepQ=document.activeElement&&document.activeElement.id==='plQ';const sc=$('plWrap')?[$('plWrap').scrollLeft,$('plWrap').scrollTop]:null;
   const oldBg=el.querySelector('.plbg');const reuseBg=!!(oldBg&&pl.bg&&oldBg.getAttribute('src')===pl.bg);
   _plC=planBuildCache();
@@ -10463,18 +10539,59 @@ function renderPlan(){const el=$('planView');const pl=curPlan();const ed=canEdit
     const snapG=prefs.plSnap==null?10:+prefs.plSnap;
     const lodMode=prefs.plLod||'auto';
     const legN=ed?legacySeats().length:0;
+    const bodyStyle=`--pl-sw:${sideW}px;${sideH?`--pl-sh:${sideH}px;`:''}`;
     el.innerHTML=`<div class="pltb"><select id="plSel" aria-label="平面圖">${S.plans.map(p=>`<option value="${p.id}"${p.id===pl.id?' selected':''}>${esc(p.name)}</option>`).join('')}${ed?'<option value="__new">＋ 新增平面圖…</option>':''}</select>
       ${ed?`<button class="btn sm${ui.plEdit?' primary':''}" data-pl="edit">${ui.plEdit?'完成編輯':'編輯版面'}</button>`:''}
       ${!ui.plEdit?`<span class="plstat"><span class="plpill" title="這張平面圖已放置的座位／設備數量">物件 ${plDevs.length}</span>${badItems.length?`<span class="plmwrap plstat-w"><button type="button" class="plpill bad${ui.plFilter==='bad'?' on':''}" data-pl="statpop" data-mode="bad" title="點一下同時標亮所有斷線位置並展開清單">● 斷線 ${badItems.length} ▾</button>${ui.plStatPop==='bad'?planStatPopHTML('bad',badItems,empItems,empDataN,empPhoneN):''}</span>`:okN?`<span class="plpill ok" title="所有已監控設備均在線">● 連線 ${okN}</span>`:''}${empItems.length?`<span class="plmwrap plstat-w"><button type="button" class="plpill warn${ui.plFilter==='empty'?' on':''}" data-pl="statpop" data-mode="empty" title="點一下同時標亮所有空孔座位並展開空孔清單">空孔 ${empTotal} ▾</button>${ui.plStatPop==='empty'?planStatPopHTML('empty',badItems,empItems,empDataN,empPhoneN):''}</span>`:''}${ui.plFilter?'<button type="button" class="plpill" data-pl="clrfilter" title="取消標亮，恢復顯示全部座位">✕ 顯示全部</button>':''}</span>`:''}
       ${ed&&ui.plEdit?`<button class="btn sm${ui.plTool==='box'?' primary':''}" data-pl="box" title="拖曳框選多個物件（也可以按住 Shift 拖曳）">框選</button><select id="plBoxSel" class="plsm" title="框選時要選到哪些" aria-label="框選範圍"><option value="all"${(prefs.plBoxSel||'all')==='all'?' selected':''}>框選：全部</option><option value="dev"${prefs.plBoxSel==='dev'?' selected':''}>框選：只選設備</option><option value="shape"${prefs.plBoxSel==='shape'?' selected':''}>框選：只選牆與框線</option></select><button class="btn sm${prefs.plLock?' primary':''}" data-pl="lock" title="鎖定牆、房間、隔板等框線：點不到也拖不動，只能操作座位、設備和機櫃">${prefs.plLock?'🔒 框線已鎖定':'🔓 鎖定框線'}</button><button class="btn sm${snapG?' primary':''}" data-pl="snap" title="拖曳物件自動對齊格點（10px → 20px → 關；拖曳時按住 Alt 可暫時微調）">🧲 ${snapG?snapG+'px':'關'}</button>${pl.bg&&ui.plBgAdj?'<button class="btn sm primary" data-pl="bgadj">完成調整底圖</button>':''}<span class="plmwrap"><button class="btn sm" data-pl="more" aria-expanded="false">底圖與管理 ▾</button><div class="plmpop" id="plMorePop" hidden><span class="pmsec">底圖</span><button class="btn sm" data-pl="bg">${pl.bg?'換底圖…':'上傳底圖…'}</button>${pl.bg?`<button class="btn sm${ui.plBgAdj?' primary':''}" data-pl="bgadj" title="移動、縮放底圖，對齊已經畫好的內容">${ui.plBgAdj?'✓ 完成調整底圖':'調整底圖位置與大小'}</button><button class="btn sm primary" data-pl="detect" title="從底圖自動找出座位方框、牆線，辨識方框裡的編號，對到現有的設備">自動辨識底圖…</button><label class="plop">淡 <input type="range" id="plOp" min="10" max="100" value="${Math.round((pl.op??.7)*100)}"> 濃</label><button class="btn sm" data-pl="bgdel">移除底圖</button>`:''}<hr><span class="pmsec">配置與樓層</span><button class="btn sm" data-pl="layoutimp" title="匯入座位配置檔（.json），依編號或線號自動排好">匯入配置…</button>${multiPage()?`<label class="pmsec" for="plPgLink">關聯拓樸樓層</label><select id="plPgLink" aria-label="關聯拓樸樓層"><option value="">全部樓層（不限）</option>${S.pages.map(p=>`<option value="${p.id}"${pl.page===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}<hr><span class="pmsec">這張平面圖</span><button class="btn sm" data-pl="rename">改名…</button><button class="btn sm danger" data-pl="delplan">刪除這張…</button></div></span>`:''}
       ${legN?`<button class="btn sm primary" data-pl="seatconv" title="把串在線路中間的舊座位轉成新格式">座位轉換（${legN}）</button>`:''}<button class="btn sm" data-pl="print" style="margin-left:auto">列印</button></div>
-     <div class="plbody">${ui.plEdit?planSideHTML(pl,planCands(pl)):''}${ui.plEdit&&ui.plMulti&&ui.plMulti.size?planMultiHTML():''}${planHintHTML()}
-     <div class="plwrap" id="plWrap"><div class="plsize" style="width:${W*z}px;height:${H*z}px"><div class="plcv${ui.plEdit?' editing':''}${ui.plEdit&&prefs.plLock?' lockshp':''}${ui.plPlace||ui.plTool&&ui.plTool!=='select'?' placing':''}${planIsLod(z)?' pl-lod':''}${fCls}" id="plCv" style="width:${W}px;height:${H}px;transform:scale(${z})">
-       ${pl.bg?(reuseBg?'<i class="plbg-slot"></i>':`<img class="plbg" src="${pl.bg}" width="${pl.bw||pl.w||1600}" height="${pl.bh||pl.h||1000}" alt="" style="opacity:${pl.op??.7};left:${pl.bgx||0}px;top:${pl.bgy||0}px">`):''}${pl.bg&&ui.plEdit&&ui.plBgAdj?`<div class="plbgadj" data-plbgadj style="left:${pl.bgx||0}px;top:${pl.bgy||0}px;width:${pl.bw}px;height:${pl.bh}px"><span>拖曳移動底圖・右下角縮放</span><em data-plbgsz></em></div>`:''}
-       ${(pl.shapes||[]).map(s=>planShapeHTML(s,ui.plEdit)).join('')}
-       ${plDevs.map(d=>planCardHTML(d,q)).join('')}</div></div></div>${ui.plEdit?planBoxHTML(pl):''}
-     <div class="plfloat" aria-label="縮放與顯示控制"><button class="btn sm" data-pl="zout" aria-label="縮小" title="縮小">−</button><button class="btn sm plzval" data-pl="fit" title="符合畫面">${Math.round(z*100)}%</button><button class="btn sm" data-pl="zin" aria-label="放大" title="放大">＋</button><button class="btn sm" data-pl="fit" title="符合畫面" aria-label="符合畫面">⌂</button><button class="btn sm${lodMode==='on'?' primary':''}" data-pl="lod" title="切換卡片精簡顯示（自動：縮小時隱藏 IP 與交換器埠；可切換強制精簡／完整）">${lodMode==='on'?'精簡':lodMode==='off'?'完整':'自動'}</button></div></div>`;
+     <div class="plbody${prefs.plSwap?' plswap':''}" id="plBody" style="${bodyStyle}">
+      <div class="plstage">${ui.plEdit&&ui.plMulti&&ui.plMulti.size?planMultiHTML():''}${planHintHTML()}
+      <div class="plwrap" id="plWrap"><div class="plsize" style="width:${W*z}px;height:${H*z}px"><div class="plcv${ui.plEdit?' editing':''}${ui.plEdit&&prefs.plLock?' lockshp':''}${ui.plPlace||ui.plTool&&ui.plTool!=='select'?' placing':''}${planIsLod(z)?' pl-lod':''}${fCls}" id="plCv" style="width:${W}px;height:${H}px;transform:scale(${z})">
+        ${pl.bg?(reuseBg?'<i class="plbg-slot"></i>':`<img class="plbg" src="${pl.bg}" width="${pl.bw||pl.w||1600}" height="${pl.bh||pl.h||1000}" alt="" style="opacity:${pl.op??.7};left:${pl.bgx||0}px;top:${pl.bgy||0}px">`):''}${pl.bg&&ui.plEdit&&ui.plBgAdj?`<div class="plbgadj" data-plbgadj style="left:${pl.bgx||0}px;top:${pl.bgy||0}px;width:${pl.bw}px;height:${pl.bh}px"><span>拖曳移動底圖・右下角縮放</span><em data-plbgsz></em></div>`:''}
+        ${(pl.shapes||[]).map(s=>planShapeHTML(s,ui.plEdit)).join('')}
+        ${plDevs.map(d=>planCardHTML(d,q)).join('')}</div></div></div>
+      <div class="plfloat" aria-label="縮放與顯示控制"><button class="btn sm" data-pl="zout" aria-label="縮小" title="縮小">−</button><button class="btn sm plzval" data-pl="fit" title="符合畫面">${Math.round(z*100)}%</button><button class="btn sm" data-pl="zin" aria-label="放大" title="放大">＋</button><button class="btn sm" data-pl="fit" title="符合畫面" aria-label="符合畫面">⌂</button><button class="btn sm${lodMode==='on'?' primary':''}" data-pl="lod" title="切換卡片精簡顯示（自動：縮小時隱藏 IP 與交換器埠；可切換強制精簡／完整）">${lodMode==='on'?'精簡':lodMode==='off'?'完整':'自動'}</button></div></div>
+      ${ui.plEdit?`<div class="plsplit" id="plSplit" role="separator" title="拖曳調整平面圖與工具／待放清單大小"></div>${planSideHTML(pl,planCands(pl))}${planBoxHTML(pl)}`:''}</div>`;
     if(reuseBg){const sl=el.querySelector('.plbg-slot');if(sl){oldBg.width=pl.bw||pl.w||1600;oldBg.height=pl.bh||pl.h||1000;oldBg.style.opacity=pl.op??.7;oldBg.style.left=(pl.bgx||0)+'px';oldBg.style.top=(pl.bgy||0)+'px';sl.replaceWith(oldBg)}}
+    const spl=$('plSplit'),pb=$('plBody');
+    if(spl&&pb){
+      let spDr=null;
+      spl.onpointerdown=ev=>{
+        if(ev.button!==0&&ev.pointerType!=='touch')return;
+        ev.preventDefault();
+        spl.setPointerCapture&&spl.setPointerCapture(ev.pointerId);
+        const vert=innerWidth<=760;
+        const sideEl=pb.querySelector('.plside');
+        if(sideEl&&ui.plSideCol){ui.plSideCol=false;sideEl.classList.remove('plmcol')}
+        const curSz=sideEl?(vert?sideEl.getBoundingClientRect().height:sideEl.getBoundingClientRect().width):(vert?220:280);
+        spDr={vert,s:vert?ev.clientY:ev.clientX,cur:curSz,swap:!!prefs.plSwap};
+        spl.classList.add('drag');
+      };
+      spl.onpointermove=ev=>{
+        if(!spDr)return;
+        const d=(spDr.vert?ev.clientY:ev.clientX)-spDr.s;
+        const dir=spDr.swap?1:-1;
+        if(spDr.vert){
+          const maxH=Math.max(160,Math.round(pb.clientHeight-170));
+          const nh=Math.max(84,Math.min(maxH,Math.round(spDr.cur+d*dir)));
+          pb.style.setProperty('--pl-sh',nh+'px');
+          spDr.val=nh;
+        }else{
+          const maxW=Math.max(220,Math.min(540,Math.round(pb.clientWidth-260)));
+          const nw=Math.max(200,Math.min(maxW,Math.round(spDr.cur+d*dir)));
+          pb.style.setProperty('--pl-sw',nw+'px');
+          spDr.val=nw;
+        }
+      };
+      const endSp=()=>{
+        if(!spDr)return;
+        if(spDr.val!=null){if(spDr.vert)prefs.plSideH=spDr.val;else prefs.plSideW=spDr.val;savePrefs()}
+        spDr=null;spl.classList.remove('drag');
+      };
+      spl.onpointerup=endSp;
+      spl.onpointercancel=endSp;
+    }
     planApplyHi();planDecorate();
     if(sc&&$('plWrap')&&!doFit){$('plWrap').scrollLeft=sc[0];$('plWrap').scrollTop=sc[1]}
     if(doFit&&$('plWrap')){const w=$('plWrap');w.scrollLeft=Math.max(0,(B.x1-40)*z);w.scrollTop=Math.max(0,(B.y1-40)*z)}
@@ -10568,6 +10685,7 @@ function planWire(){const el=$('planView');
       if(a==='snap'){const cur=prefs.plSnap==null?10:+prefs.plSnap;prefs.plSnap=cur===10?20:cur===20?0:10;savePrefs();renderPlan();toast(prefs.plSnap?`格點吸附：${prefs.plSnap}px（拖曳時按住 Alt 可暫時微調）`:'已關閉格點吸附');return}
       if(a==='lod'){prefs.plLod=prefs.plLod==='on'?'off':prefs.plLod==='off'?'auto':'on';savePrefs();renderPlan();toast({on:'卡片顯示：強制精簡（只看名稱與線號）',off:'卡片顯示：強制完整',auto:'卡片顯示：自動（縮小時精簡、放大時完整）'}[prefs.plLod]);return}
       if(a==='sidetog'){ui.plSideCol=!ui.plSideCol;return renderPlan()}
+      if(a==='swap'){prefs.plSwap=!prefs.plSwap;savePrefs();return renderPlan()}
       if(a==='pgonly'){ui.plPageOnly=ui.plPageOnly===false?true:false;return renderPlan()}
       if(a==='statpop'){const m=b.dataset.mode;if(ui.plStatPop===m){ui.plStatPop=null;ui.plFilter=null;ui.plEmpKind=''}else{ui.plFilter=m;ui.plStatPop=m;if(m!=='empty')ui.plEmpKind=''}return renderPlan()}
       if(a==='clrfilter'){ui.plFilter=null;ui.plStatPop=null;ui.plEmpKind='';return renderPlan()}

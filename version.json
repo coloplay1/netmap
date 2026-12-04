@@ -1,8 +1,8 @@
 {
- "web": "3.48.1",
+ "web": "3.48.2",
  "exe": "1.20.26",
  "date": "2026-12-03",
- "title": "2.5D 滑鼠提示改為實用平面資訊、補齊戰情室日常平面欄位編輯與手機版 2.5D 完整響應式修復",
+ "title": "平面圖擴大畫布、可調分割與對調位置，2.5D 現場任務與管理卡預設收合並支援自由拖曳",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
