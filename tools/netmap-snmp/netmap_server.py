@@ -33,7 +33,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.27"
+VERSION = "1.20.28"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -542,7 +542,14 @@ DEFAULT_SETTINGS = {"port": 8080, "interval": 60, "retention_days": 7, "lan_edit
 
 def ndc_key(x): return "%s|%s" % (x.get("status"), x.get("name") or x.get("ip"))
 
-PROJECT_KEYS = ("devices", "cables", "racks", "faults", "repairs", "pages", "trunks", "chkign", "plans")
+PROJECT_KEYS = ("devices", "cables", "racks", "faults", "repairs", "pages", "trunks", "chkign", "plans", "isoProps", "coIgnore")
+PROJECT_OPT_KEYS = ("mode", "isoFloor")
+def _pack_project(src):
+    d = src if isinstance(src, dict) else {}
+    out = {k: d.get(k, []) for k in PROJECT_KEYS}
+    for k in PROJECT_OPT_KEYS:
+        if d.get(k): out[k] = d[k]
+    return out
 
 def norm_mac(m):
     h = re.sub(r"[^0-9a-fA-F]", "", str(m or "")).lower()
@@ -786,7 +793,7 @@ class Store:
                     except Exception: src = None
             pid = "p" + secrets.token_hex(4)
             d = s._pdir(pid); os.makedirs(d, exist_ok=True)
-            proj = {k: (src or {}).get(k, []) for k in PROJECT_KEYS}
+            proj = _pack_project(src)
             _write_json_atomic(os.path.join(d, "project.json"), {"rev": 1, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": proj})
             s.reg["list"].append({"id": pid, "name": name, "created": int(time.time())}); s._save_reg()
             return pid, None
@@ -875,7 +882,7 @@ class Store:
     def set_project(s, project, base_rev=None, who="", note=None):
         with s.lock:
             if base_rev is not None and int(base_rev) != s.rev: return False
-            project = {k: project.get(k, []) for k in PROJECT_KEYS}
+            project = _pack_project(project)
             before = s.project
             s.project = project; s.rev += 1
             _write_json_atomic(os.path.join(s.dir, "project.json"), {"rev": s.rev, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": project})

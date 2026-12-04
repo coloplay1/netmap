@@ -312,6 +312,19 @@ assert ns.guess_kind([445, 3389], "", "", False, "PC-01") == ("end", "PC 桌機"
 assert all(p in ns.PROBE_PORTS for p in (53, 88, 389, 636, 3268))
 print("AD/DC detection OK")
 
+# Server project persistence for 2.5D isoProps / isoFloor / mode / coIgnore
+import netmap_server as _nmsrv
+with tempfile.TemporaryDirectory() as td_iso:
+    st_iso = _nmsrv.Store(td_iso)
+    sample_prop = {"id": "ip_1", "scene": "auto", "kind": "sofa", "name": "沙發", "gx": 5.5, "gy": 4.0, "rot": 1, "sc": 1.2}
+    assert st_iso.set_project({"devices": [], "cables": [], "racks": [], "isoProps": [sample_prop], "coIgnore": ["k1"], "mode": "home", "isoFloor": "walnut"})
+    st_iso2 = _nmsrv.Store(td_iso)
+    assert st_iso2.project.get("isoProps") == [sample_prop], st_iso2.project
+    assert st_iso2.project.get("coIgnore") == ["k1"]
+    assert st_iso2.project.get("mode") == "home"
+    assert st_iso2.project.get("isoFloor") == "walnut"
+print("Server isoProps/isoFloor/mode persistence OK")
+
 
 
 

@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.49.2 · netmap.exe v1.20.27</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.49.3 · netmap.exe v1.20.28</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.49.2</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.49.3</a>
   </div>
 </div>
 
@@ -1240,7 +1240,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.49.2　手機 2.5D 流量動畫預設關閉、閒置時降低重畫；範例座位改新格式；使用手冊補 2.5D、VM、搜尋全選與重拍截圖</b><span class="tag new">最新 · 2026-12-04</span></div><ul><li>2.5D 戰情室在手機上（觸控＋窄螢幕）預設關閉線路流量動畫，自己切換過就照設定；沒有流量動畫、1.5 秒內沒有操作也沒有狀態變化時，畫面從每秒約 30 張降到 2 張，手機開著放著比較省電、不發熱。</li><li>範例專案的座位直接用新格式（座位不串在線路中間），不再一開範例就出現「座位轉換」。</li><li>使用手冊：新增「2.5D 戰情室」「實體伺服器與虛擬機（VM）」章節、搜尋結果全選／框選、網域控制站辨識、平面圖可調分割與對調；重拍開始頁、拓樸、平面圖、平面圖編輯、2.5D、手機畫面等截圖（scripts/shots.js 可重新產生）。</li><li>測試：修正 2.5D 單台縮放測試誤選到機櫃節點的問題。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.49.3　修正 2.5D 居家裝飾物件與地板設定重開網頁後重置消失的問題</b><span class="tag new">最新 · 2026-12-04</span><span class="tag">netmap.exe 1.20.28</span></div><ul><li>修正本機監控服務（netmap_server.py v1.20.28）儲存專案時 PROJECT_KEYS 漏掉 isoProps、coIgnore、mode 與 isoFloor，導致每次存檔都會把 2.5D 居家物件與自訂地板清掉的問題。</li><li>網頁版同時加入本機備援鏡像（isoLocalSave／isoLocalMerge）：就算還沒更新到 netmap.exe v1.20.28，先更新網頁到 v3.49.3 就能在本機瀏覽器保留 2.5D 居家物件與地板設定，更新 exe 後即可全區網同步保存於 project.json。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.49.2　手機 2.5D 流量動畫預設關閉、閒置時降低重畫；範例座位改新格式；使用手冊補 2.5D、VM、搜尋全選與重拍截圖</b><span class="tag">2026-12-04</span></div><ul><li>2.5D 戰情室在手機上（觸控＋窄螢幕）預設關閉線路流量動畫，自己切換過就照設定；沒有流量動畫、1.5 秒內沒有操作也沒有狀態變化時，畫面從每秒約 30 張降到 2 張，手機開著放著比較省電、不發熱。</li><li>範例專案的座位直接用新格式（座位不串在線路中間），不再一開範例就出現「座位轉換」。</li><li>使用手冊：新增「2.5D 戰情室」「實體伺服器與虛擬機（VM）」章節、搜尋結果全選／框選、網域控制站辨識、平面圖可調分割與對調；重拍開始頁、拓樸、平面圖、平面圖編輯、2.5D、手機畫面等截圖（scripts/shots.js 可重新產生）。</li><li>測試：修正 2.5D 單台縮放測試誤選到機櫃節點的問題。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.49.1　修正 2.5D 戰情模式縮放乘積被 2.4 上限卡住（超過 135% 不再放大）的問題</b><span class="tag">2026-12-04</span></div><ul><li>修正 2.5D 繪製設備（isoDrawNode）、裝飾物件（isoDrawProp）與長按／拖曳虛線框時，全域縮放（最高 180%）乘以單一物件縮放（最高 180%／220%）被舊上限 2.4／2.6 截斷，導致超過約 135% 後數字雖繼續增加但畫面不再放大的問題；現已放寬至 4.0，完整支援 60%～180%（裝飾物件至 220%）順暢縮放。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.49.0　實體伺服器旗下虛擬機（VM）狀態管理、搜尋結果一鍵「全選」與「框選」工具</b><span class="tag">2026-12-03</span></div><ul><li>新增「實體伺服器 → 虛擬機（VM）」收合模式：可將掃進來的 VM（例如 .10 網段的 AD、ERP 主機）單台或批次「歸入伺服器(VM)…」，歸入後不佔拓樸／平面／2.5D 獨立節點與接線，自動以固定 IP 保留各台即時 Ping 燈號與延遲（ms）。</li><li>實體伺服器在拓樸圖與 2.5D 戰情室顯示「VM X/Y」在線狀態徽章（異常自動亮紅），點開 2D 右側欄或 2.5D 設備卡即可檢視旗下所有 VM 清單、新增 VM、批次歸入既有設備或移出為獨立設備；搜尋 VM 名稱或 IP 會直接高亮並對焦所屬實體主機。</li><li>頂部搜尋結果新增「全選」與「框選」按鈕：搜尋列出多台設備時，可點「全選」一次選取全部符合設備直接叫出批次操作列（含「歸入伺服器(VM)…」），或點「框選」直接在畫布拖曳框出想要的部分設備（搜尋中框選優先選取符合搜尋的項目，不會誤框背景設備）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.48.4　修正連線監控服務時頂部工具列過寬導致「檔案」按鈕被擠出畫面</b><span class="tag">2026-12-03</span></div><ul><li>連線本機監控服務（顯示在線狀態、流量圖、設定與登入鈕）時，頂部工具列在 1100–1680px 寬度下會向右溢位並把最右側的「檔案 ▾」擠出視窗。</li><li>新增漸進式響應斷點：依序精簡主題文字、流量圖文字、頁籤圖示、編輯／戰情文字，並在 901–1120px 窄視窗自動將搜尋框換行到第二列，確保所有桌面與手機寬度下「檔案 ▾」與搜尋文字皆完整顯示不裁切。</li></ul></div>
@@ -1495,7 +1496,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.49.2 · netmap.exe v1.20.27 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.49.3 · netmap.exe v1.20.28 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

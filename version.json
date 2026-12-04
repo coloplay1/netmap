@@ -1,8 +1,8 @@
 {
- "web": "3.49.2",
- "exe": "1.20.27",
+ "web": "3.49.3",
+ "exe": "1.20.28",
  "date": "2026-12-04",
- "title": "修正 2.5D 戰情模式縮放乘積被 2.4 上限卡住（超過 135% 不再放大）的問題",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.27.exe",
+ "title": "修正 2.5D 居家裝飾物件與地板設定重開網頁後重置消失的問題",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.28.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
