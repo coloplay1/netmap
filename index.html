@@ -67,9 +67,27 @@ svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .search:focus{border-color:var(--accent);background:var(--panel);outline:none}
 .qcount{flex:none;display:flex;gap:4px;align-items:center}
 .qcount span{font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
-.qcount button{border:0;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
-.qcount.qslim button{display:none}
+.qcount button{border:0;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.qcount button.qalt{background:var(--soft);color:var(--ink);border:1px solid var(--line2)}
+.qcount button.qalt:hover,.qcount button.qalt.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.qcount.qslim #qbox{display:none}
+.qcount.qslim2 button{display:none}
 .searchbox.has-q .kbdhint{display:none}
+.vmbadge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);vertical-align:middle;margin-left:4px;white-space:nowrap}
+.vmbadge.ok{background:color-mix(in srgb,#22c55e 16%,var(--panel));color:#22c55e;border-color:color-mix(in srgb,#22c55e 40%,transparent)}
+.vmbadge.bad{background:color-mix(in srgb,#ef4444 18%,var(--panel));color:#ef4444;border-color:color-mix(in srgb,#ef4444 45%,transparent)}
+.vmlist{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.vmrow{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;background:var(--soft);border:1px solid var(--line);font-size:12px}
+.vmrow.vmhit{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.vmrow .vmdot{width:8px;height:8px;border-radius:50%;flex:none;background:#64748b}
+.vmrow .vmdot.ok{background:#22c55e;box-shadow:0 0 6px #22c55e}
+.vmrow .vmdot.bad{background:#ef4444;box-shadow:0 0 6px #ef4444}
+.vmrow .vminfo{flex:1;min-width:0;cursor:pointer}
+.vmrow .vminfo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vmrow .vminfo small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vmrow .vmrtt{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.vmrow .vmrtt.ok{color:#22c55e}.vmrow .vmrtt.bad{color:#ef4444}
+.vmbar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);margin-bottom:8px;font-size:12px;flex-wrap:wrap}
 .popwrap{position:relative}
 .pop{position:absolute;top:calc(100% + 8px);right:0;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px;min-width:250px;display:flex;flex-direction:column;gap:10px}
 .pop{max-height:calc(100vh - 260px);max-height:calc(100dvh - 260px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -1816,7 +1834,7 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
   <button class="topfold" id="topFold" type="button" aria-expanded="true" title="收合／展開上方工具列" aria-label="收合或展開上方工具列"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
   </div>
   <div class="tmid">
-    <label class="searchbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="search" id="q" type="search" placeholder="搜尋設備、IP 或線號…" aria-label="搜尋"><span class="qcount" id="qcount" hidden><span id="qn"></span><button type="button" id="qfocus">對焦</button></span><button type="button" class="kbdhint" id="bCmd" title="快速指令面板 (Ctrl+K / ⌘K)" aria-label="快速指令面板">Ctrl K</button></label>
+    <label class="searchbox"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input class="search" id="q" type="search" placeholder="搜尋設備、IP 或線號…" aria-label="搜尋"><span class="qcount" id="qcount" hidden><span id="qn"></span><button type="button" id="qfocus" title="縮放對焦到符合搜尋的設備">對焦</button><button type="button" id="qsel" class="qalt" title="一次選取全部符合搜尋的設備，方便批次歸入 VM、移動或修改">全選</button><button type="button" id="qbox" class="qalt" title="開啟畫布框選工具，拖曳框出想要的多台設備">框選</button></span><button type="button" class="kbdhint" id="bCmd" title="快速指令面板 (Ctrl+K / ⌘K)" aria-label="快速指令面板">Ctrl K</button></label>
   </div>
   <div class="tright"><span class="livechip" id="liveChip" hidden></span><button class="livebtn" id="bMrtg" hidden title="MRTG 流量圖：每個埠的日／週／月／年流量" aria-label="流量圖"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg><span class="lt">流量圖</span></button><button class="livebtn evbtn" id="bEvents" hidden title="事件紀錄：斷線、恢復、新設備" aria-label="事件紀錄"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b id="evBadge"></b></button><div class="popwrap"><button class="livebtn evbtn chkbtn" id="bCheck" data-popbtn="popCheck" aria-expanded="false" title="檢查：資料檢查、圖面比對、DNS 對帳" aria-label="檢查"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="lt">檢查</span><b id="chkBadge"></b></button><div class="pop" id="popCheck" hidden></div></div><button class="livebtn" id="bSettings" hidden title="告警、心跳與權限設定" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm" id="bAuth" hidden>登入</button>
     <div class="urgrp"><button id="bUndo" title="復原 (Ctrl+Z)" aria-label="復原"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="bRedo" title="重做 (Ctrl+Y)" aria-label="重做"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
@@ -2191,8 +2209,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.48.4',MIN_EXE='1.18.0';let EXE_VERSION='1.20.27';
+const APP_VERSION='3.49.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.27';
 const CHANGELOG=[
+ {v:'3.49.0',d:'2026-12-03',t:'實體伺服器旗下虛擬機（VM）狀態管理、搜尋結果一鍵「全選」與「框選」工具',i:['新增「實體伺服器 → 虛擬機（VM）」收合模式：可將掃進來的 VM（例如 .10 網段的 AD、ERP 主機）單台或批次「歸入伺服器(VM)…」，歸入後不佔拓樸／平面／2.5D 獨立節點與接線，自動以固定 IP 保留各台即時 Ping 燈號與延遲（ms）。','實體伺服器在拓樸圖與 2.5D 戰情室顯示「VM X/Y」在線狀態徽章（異常自動亮紅），點開 2D 右側欄或 2.5D 設備卡即可檢視旗下所有 VM 清單、新增 VM、批次歸入既有設備或移出為獨立設備；搜尋 VM 名稱或 IP 會直接高亮並對焦所屬實體主機。','頂部搜尋結果新增「全選」與「框選」按鈕：搜尋列出多台設備時，可點「全選」一次選取全部符合設備直接叫出批次操作列（含「歸入伺服器(VM)…」），或點「框選」直接在畫布拖曳框出想要的部分設備（搜尋中框選優先選取符合搜尋的項目，不會誤框背景設備）。']},
  {v:'3.48.4',d:'2026-12-03',t:'修正連線監控服務時頂部工具列過寬導致「檔案」按鈕被擠出畫面',i:['連線本機監控服務（顯示在線狀態、流量圖、設定與登入鈕）時，頂部工具列在 1100–1680px 寬度下會向右溢位並把最右側的「檔案 ▾」擠出視窗。','新增漸進式響應斷點：依序精簡主題文字、流量圖文字、頁籤圖示、編輯／戰情文字，並在 901–1120px 窄視窗自動將搜尋框換行到第二列，確保所有桌面與手機寬度下「檔案 ▾」與搜尋文字皆完整顯示不裁切。']},
  {v:'3.48.3',exe:'1.20.27',d:'2026-12-03',t:'修正頂部搜尋框輸入文字被遮住、AD 網域控制站自動辨識與掃描選單常駐引導',i:['修正頂部搜尋框在較窄螢幕下打字被結果筆數與「對焦」按鈕蓋住的問題：將 .qcount 改為輸入框右側並排顯示、移除固定 70px 右內距，輸入關鍵字或寬度 ≤1380px 時自動隱藏 Ctrl K 提示。','netmap.exe（v1.20.27）網段探索新增 AD 網域控制站連接埠（53／88／389／636／3268）偵測：關閉 ping 時也能判定在線、自動歸類為「伺服器」並標註網域控制站，且跨網段無 MAC 或 AD 主機預設設為「固定 IP」追蹤。','「檔案 ▸ 掃描設備（SNMP／網段）…」改為常駐顯示：在線上版或從其他電腦唯讀連線時，點開會清楚說明原因，並提供開啟本機服務（127.0.0.1:8080）、安裝教學與匯入 .json 快捷按鈕。']},
  {v:'3.48.2',d:'2026-12-03',t:'平面圖擴大畫布、可調分割與對調位置，2.5D 現場任務與管理卡預設收合並支援自由拖曳',i:['調整平面圖（#planView）編輯版面配置：預設改為平面圖畫布在上（桌機在左）佔約 2/3、工具與待放清單在下（桌機在右）佔約 1/3，並將縮放浮動列鎖定於畫布右下角不再偏移。','平面圖畫布與待放清單之間新增可拖曳分割條（#plSplit，桌機左右／手機上下調整並自動記憶比例），清單頂部加入黏頂控制列提供「⇄ 對調」一鍵互換位置與手機版「收合 ▾／展開 ▴」。','優化 2.5D 戰情室面板遮擋問題：無論桌機或手機，進入戰情模式時「現場任務」預設收合為膠囊且不自動彈出機櫃／設備卡；任務面板與三種管理／檢視卡皆加上「⋮⋮」拖曳把手可自由移動（雙擊標題列重設位置），卡片右上角並新增「–／+」單行收合切換。']},
@@ -2859,6 +2878,123 @@ function upstream(d,adjIn){const adj=adjIn||runGraph();const ds=S.devices.filter
   const out=[];starts.forEach(x=>{let g=0;while(dist[x]>0&&g++<64){const e=(adj[x]||[]).find(e=>dist[e.to]===dist[x]-1);if(!e)break;out.push(...e.t);x=e.to}});return out}
 function runText(t){return t.map(x=>x.k==='port'?`${I.owner[x.p].name} ${pshort(x.p)}`:x.k==='cable'?`[${x.c.label}]`:x.k==='wifi'?`((Wi-Fi ${x.band||''}))`:'⇄').join(' ➔ ').replace(/ ➔ ⇄ ➔ /g,' ⇄ ')}
 
+/* ---------- 虛擬機（VM）歸屬與狀態 ---------- */
+function vmHostOf(d){if(!d||!d.vmHost)return null;const h=S.devices.find(x=>x.id===d.vmHost&&x.id!==d.id);return h||null}
+function isVm(d){return!!vmHostOf(d)}
+function vmsOf(host){if(!host)return[];return S.devices.filter(x=>x.vmHost===host.id)}
+function vmStateOf(v){
+  const ld=liveDev(v.id),pg=liveOn()&&pingOf(v);
+  if(pg&&pg.st==='down')return{st:'bad',txt:'斷線',rtt:null};
+  if(pg&&(pg.st==='up'||pg.st==='slow'))return{st:'ok',txt:pg.rtt!=null?`${Math.round(pg.rtt)}ms`:'在線',rtt:pg.rtt};
+  if(ld)return{st:ld.up?'ok':'bad',txt:ld.up?'在線':'無回應',rtt:null};
+  return{st:'none',txt:v.ip?'未監控':'無 IP',rtt:null};
+}
+function vmSummary(host){
+  const list=vmsOf(host);let up=0,down=0,unmon=0;
+  list.forEach(v=>{const s=vmStateOf(v);if(s.st==='ok')up++;else if(s.st==='bad')down++;else unmon++});
+  return{list,total:list.length,up,down,unmon};
+}
+function vmBadgeHTML(host){
+  const s=vmSummary(host);if(!s.total)return'';
+  if(s.up+s.down>0)return`<span class="vmbadge ${s.down?'bad':'ok'}" title="虛擬機 ${s.up}/${s.total} 在線${s.down?` · ${s.down} 台離線`:''}">VM ${s.up}/${s.total}</span>`;
+  return`<span class="vmbadge" title="旗下 ${s.total} 台虛擬機（點開檢視）">VM ${s.total}</span>`;
+}
+function vmCardHTML(d,compact){
+  const list=vmsOf(d);
+  const canHost=!isVm(d)&&(list.length>0||(d.type==='end'&&(d.kind==='伺服器'||d.kind==='NAS'))||['fw','router','sw'].includes(d.type));
+  if(!canHost)return'';
+  const s=vmSummary(d),q=(ui.q||'').trim().toLowerCase();
+  const sumTxt=s.total?(s.up+s.down>0?`共 ${s.total} 台 · ${s.up} 在線${s.down?` · ${s.down} 離線`:''}`:`共 ${s.total} 台`):'尚無虛擬機';
+  const rows=list.map(v=>{
+    const vs=vmStateOf(v),hit=q&&devText(v).includes(q);
+    return`<div class="vmrow${hit?' vmhit':''}" data-vmrow="${v.id}"><span class="vmdot ${vs.st}"></span><div class="vminfo" data-vmopen="${v.id}" title="點一下檢視或編輯這台 VM"><b>${esc(v.name)}</b><small>${esc([v.ip,v.note].filter(Boolean).join(' · ')||'未填 IP')}</small></div><span class="vmrtt ${vs.st}">${esc(vs.txt)}</span>${!ui.ro&&canEdit()?`<button type="button" class="btn sm" data-vmeject="${v.id}" title="從實體主機移出，恢復為獨立設備">移出</button>`:''}</div>`;
+  }).join('');
+  return`<div class="card vmcard"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="label" style="margin:0">虛擬機（VM）</span><small style="color:var(--muted);font-weight:700">${esc(sumTxt)}</small></div>${rows?`<div class="vmlist">${rows}</div>`:'<p class="hint" style="margin:6px 0 0">可把同主機跑的 VM（例如 AD、ERP、檔案伺服器）歸入此處，圖面更乾淨且保留各台即時 Ping 狀態。</p>'}${!ui.ro&&canEdit()?`<div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-vmadd="${d.id}">＋ 新增 VM</button><button type="button" class="btn sm" data-vmpick="${d.id}">歸入既有設備…</button></div>`:''}</div>`;
+}
+function assignVmHost(ids,hostId){
+  if(!canEdit())return 0;
+  const host=S.devices.find(x=>x.id===hostId);if(!host)return 0;
+  const arr=[...new Set(ids)].map(id=>S.devices.find(x=>x.id===id)).filter(d=>d&&d.id!==hostId&&!vmsOf(d).length);
+  if(!arr.length){toast('沒有可歸入的設備（實體主機本身或已有 VM 的主機不能再歸入）');return 0}
+  snap();
+  const pids=new Set();
+  arr.forEach(d=>{
+    d.vmHost=hostId;
+    if(d.ip&&(!d.track||d.track==='auto'))d.track='ip';
+    if(d.ip&&d.ping===false)d.ping=true;
+    d.rack='';d.u='';delete d.plan;delete d.behind;delete d.pending;
+    d.ports.forEach(p=>pids.add(p.id));
+  });
+  S.cables=S.cables.filter(c=>!pids.has(c.a)&&!pids.has(c.b));
+  ui.grp.clear();ui.grpRoot=null;ui.multi.clear();ui.sel={dev:hostId};ui.detail=hostId;
+  save();renderAll();
+  toast(`已將 ${arr.length} 台設備歸入「${host.name}」作為虛擬機（VM）`,true);
+  return arr.length;
+}
+function ejectVm(vmId){
+  if(!canEdit())return;
+  const v=S.devices.find(x=>x.id===vmId);if(!v||!v.vmHost)return;
+  const h=vmHostOf(v);snap();delete v.vmHost;
+  if(h){v.x=(h.x||200)+210;v.y=(h.y||200)+20;v.page=pageOf(h)}
+  ui.sel={dev:v.id};ui.detail=v.id;save();renderAll();
+  toast(`已將「${v.name}」移出為獨立設備`,true);
+}
+function openAssignVmModal(ids){
+  if(!canEdit())return;
+  const idSet=new Set(ids);
+  const cands=S.devices.filter(d=>!idSet.has(d.id)&&!isVm(d)&&!TYPES[d.type].pass)
+    .sort((a,b)=>((b.kind==='伺服器')-(a.kind==='伺服器'))||((vmsOf(b).length>0)-(vmsOf(a).length>0))||String(a.name).localeCompare(String(b.name),'zh-Hant',{numeric:true}));
+  modal(`<h2>歸入實體伺服器（設為 VM）</h2>
+  <p class="hint">已選 <b>${idSet.size}</b> 台設備。歸入後會收在所選實體伺服器底下，不佔拓樸／平面空間，並自動以固定 IP 保留即時 Ping 狀態（若原為探索自動拉的線會自動移除）。</p>
+  <label class="field"><span class="label">選擇所屬實體主機</span><select id="vmHostSel">${cands.map(h=>`<option value="${h.id}">${esc(h.name)}${h.ip?' · '+esc(h.ip):''}${h.kind==='伺服器'?'（伺服器）':''}${vmsOf(h).length?` · 已有 ${vmsOf(h).length} VM`:''}</option>`).join('')}<option value="__new">＋ 建立新的實體伺服器並歸入…</option></select></label>
+  <div id="vmNewHost" ${cands.length?'hidden':''}><div class="row2"><label class="field"><span class="label">新實體主機名稱</span><input id="vmNHName" placeholder="例：ESXi-01 / Hyper-V-01"></label><label class="field"><span class="label">實體主機 IP（選填）</span><input id="vmNHIp" placeholder="例：192.168.10.2"></label></div></div>
+  <div class="actions"><button class="btn primary" id="vmGo">確定歸入</button><button class="btn" data-close style="margin-left:auto">取消</button></div>`);
+  const sel=$('vmHostSel'),box=$('vmNewHost');
+  sel.onchange=()=>{box.hidden=sel.value!=='__new';if(!box.hidden)$('vmNHName').focus()};
+  $('vmGo').onclick=()=>{
+    let hid=sel.value;
+    if(hid==='__new'){
+      const nm=($('vmNHName').value||'').trim()||'虛擬化主機';
+      const ip=($('vmNHIp').value||'').trim();
+      const first=S.devices.find(x=>idSet.has(x.id));
+      const h=addDev('end',{name:nm,kind:'伺服器',ip,track:ip?'ip':'auto',x:first?first.x:300,y:first?first.y:240,page:first?pageOf(first):curPage()});
+      hid=h.id;
+    }
+    closeModal();assignVmHost([...idSet],hid);
+  };
+}
+function openAddVmModal(hostId){
+  if(!canEdit())return;const h=S.devices.find(x=>x.id===hostId);if(!h)return;
+  modal(`<h2>新增虛擬機（VM）到 ${esc(h.name)}</h2>
+  <div class="row2"><label class="field"><span class="label">VM 名稱</span><input id="avName" placeholder="例：AD01" autocomplete="off"></label><label class="field"><span class="label">IP 位址</span><input id="avIp" placeholder="例：192.168.10.11" autocomplete="off"></label></div>
+  <label class="field"><span class="label">角色／備註（選填）</span><input id="avNote" placeholder="例：網域控制站（AD）、ERP 主機…" autocomplete="off"></label>
+  <div class="actions"><button class="btn primary" id="avGo">新增</button><button class="btn" data-close style="margin-left:auto">取消</button></div>`);
+  $('avName').focus();
+  const go=()=>{const nm=($('avName').value||'').trim();if(!nm){toast('請填 VM 名稱');return}
+    const ip=($('avIp').value||'').trim(),note=($('avNote').value||'').trim();
+    snap();const v=addDev('end',{name:nm,kind:'伺服器',ip,note,track:'ip',ping:true,x:h.x,y:h.y,page:pageOf(h)});
+    v.vmHost=h.id;save();closeModal();renderAll();if(typeof ISO!=='undefined'&&ISO.on)isoRenderInsp();toast(`已新增 VM「${nm}」`,true)};
+  $('avGo').onclick=go;$('avIp').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+function openPickVmsModal(hostId){
+  if(!canEdit())return;const h=S.devices.find(x=>x.id===hostId);if(!h)return;
+  const pool=S.devices.filter(d=>d.id!==hostId&&!isVm(d)&&!vmsOf(d).length&&!TYPES[d.type].pass);
+  modal(`<h2>將既有設備歸入 ${esc(h.name)}（VM）</h2>
+  <label class="field"><input id="vpQ" placeholder="篩選名稱或 IP（例如 .10.）…" autocomplete="off"></label>
+  <div id="vpList" style="max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:6px 0"></div>
+  <div class="actions"><button class="btn sm" id="vpAll" type="button">全選目前顯示</button><button class="btn primary" id="vpGo">歸入勾選項目</button><button class="btn" data-close style="margin-left:auto">取消</button></div>`);
+  const picked=new Set();
+  const draw=()=>{
+    const q=($('vpQ').value||'').trim().toLowerCase();
+    const rows=pool.filter(d=>!q||devText(d).includes(q));
+    $('vpList').innerHTML=rows.length?rows.map(d=>`<label class="vmrow" style="cursor:pointer"><input type="checkbox" value="${d.id}"${picked.has(d.id)?' checked':''}><div class="vminfo"><b>${esc(d.name)}</b><small>${esc([d.ip,typeName(d),d.note].filter(Boolean).join(' · '))}</small></div></label>`).join(''):'<p class="hint">沒有符合條件的設備</p>';
+    $('vpList').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{if(cb.checked)picked.add(cb.value);else picked.delete(cb.value)});
+  };
+  draw();$('vpQ').oninput=draw;$('vpQ').focus();
+  $('vpAll').onclick=()=>{$('vpList').querySelectorAll('input[type=checkbox]').forEach(cb=>{cb.checked=true;picked.add(cb.value)})};
+  $('vpGo').onclick=()=>{if(!picked.size){toast('請先勾選至少一台設備');return}closeModal();assignVmHost([...picked],hostId);if(typeof ISO!=='undefined'&&ISO.on){isoBuildScene();isoRenderInsp()}};
+}
+
 /* ---------- search ---------- */
 function devText(d){return[d.name,d.loc,d.note,d.pwref,d.brand,brandKw(d.brand),d.model,d.ip,d.mac,d.gw,d.rack,typeName(d)].join(' ').toLowerCase()}
 function portText(p){return[p.label,p.note,p.vlan?'vlan'+p.vlan+' vlan '+p.vlan:'',p.tagged,p.lag].join(' ').toLowerCase()}
@@ -2866,7 +3002,9 @@ function cabText(c){return[c.label,c.type,c.speed].join(' ').toLowerCase()}
 function computeMatches(){const q=ui.q.trim().toLowerCase();if(!q)return null;const devs=new Set(),ports=new Set(),cabs=new Set();
   S.devices.forEach(d=>{if(devText(d).includes(q))devs.add(d.id);d.ports.forEach(p=>{if(portText(p).includes(q))ports.add(p.id)})});
   S.cables.forEach(c=>{if(cabText(c).includes(q))cabs.add(c.id)});
-  const lit=new Set(devs);ports.forEach(p=>lit.add(I.owner[p].id));S.cables.forEach(c=>{if(cabs.has(c.id)){lit.add(I.owner[c.a].id);lit.add(I.owner[c.b].id)}});
+  const lit=new Set(devs);
+  devs.forEach(id=>{const h=vmHostOf(S.devices.find(x=>x.id===id));if(h)lit.add(h.id)});
+  ports.forEach(p=>lit.add(I.owner[p].id));S.cables.forEach(c=>{if(cabs.has(c.id)){lit.add(I.owner[c.a].id);lit.add(I.owner[c.b].id)}});
   return{devs,ports,cabs,lit,count:devs.size+ports.size+cabs.size}}
 function devBox(ids){let l=1e9,t=1e9,r=-1e9,b=-1e9;document.querySelectorAll('#devs .dev').forEach(el=>{if(ids&&!ids.has(el.dataset.dev))return;l=Math.min(l,el.offsetLeft);t=Math.min(t,el.offsetTop);r=Math.max(r,el.offsetLeft+el.offsetWidth);b=Math.max(b,el.offsetTop+el.offsetHeight)});return r<l?null:{l,t,r,b}}
 /* 總覽會畫樓層框和標籤，框住的範圍要比設備本身大一圈 */
@@ -2877,6 +3015,24 @@ function fitTo(box,maxZ){if(!box)return;const st=stage;const tb=document.querySe
   const w=box.r-box.l+80,h=box.b-box.t+80;const z=Math.min(maxZ||1.2,Math.max(.35,Math.min(W/w,H/h)));setZoom(z);
   st.scrollTo({left:PAD+(box.l+box.r)/2*ui.zoom-lo-W/2,top:PAD+(box.t+box.b)/2*ui.zoom-top-H/2,behavior:'smooth'})}
 function focusMatches(){if(ui.view!=='map')setView('map');const m=ui.match;if(!m||!m.lit.size){toast('沒有符合的結果');return}fitTo(devBox(m.lit),1.2)}
+function selectMatches(){
+  if(ui.view!=='map')setView('map');
+  const m=ui.match;if(!m||!m.lit.size){toast('沒有符合的結果');return}
+  const vis=[...m.lit].filter(id=>{const d=S.devices.find(x=>x.id===id);return d&&onPage(d)&&!isVm(d)});
+  if(!vis.length){toast('目前頁面沒有符合的獨立設備');return}
+  if(vis.length===1){ui.sel={dev:vis[0]};ui.detail=vis[0];ui.grp.clear();renderAll();fitTo(devBox(new Set(vis)),1.2);return}
+  selectGroup(vis,null,`已選取符合搜尋的 ${vis.length} 台設備，可直接批次歸入 VM、移動或修改`);
+  fitTo(devBox(new Set(vis)),1.2);
+}
+function toggleSearchBox(){
+  if(ui.view==='plan'){ui.plEdit=true;renderPlan();toast('平面圖已進入編輯模式：直接在空白處拖曳即可框選多台設備');return}
+  if(ui.view!=='map')setView('map');
+  ui.boxMode=!ui.boxMode;
+  if($('bBox'))$('bBox').setAttribute('aria-pressed',String(ui.boxMode));
+  if($('qbox'))$('qbox').classList.toggle('on',ui.boxMode);
+  canvas.classList.toggle('boxmode',ui.boxMode);
+  toast(ui.boxMode?'框選模式已開啟：在畫布空白處拖曳框出想要的設備（右鍵或再按一次關閉）':'已關閉框選模式');
+}
 
 /* ---------- canvas render ---------- */
 function pairCol(c){return PAL[(ui.pcIdx&&ui.pcIdx[c.id]||0)%PAL.length]}
@@ -2943,7 +3099,7 @@ function renderCanvas(){updateLod();I=idx();prepFault();ui.match=computeMatches(
   $('stat').textContent=`${S.devices.length} 台設備 · ${S.cables.length} 條線 · ${total} 埠${multiPage()?` · ${S.pages.length} 頁`:''}`;renderPages();
   const tr=traceSet(),m=ui.match,L=prefs.layers;
   $('qcount').hidden=!m;if(m)$('qn').textContent=m.count?`${m.count} 筆`:'沒有結果';qPad();
-  $('devs').innerHTML=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)).map(d=>{const ls=layersOf(d);
+  $('devs').innerHTML=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d)).map(d=>{const ls=layersOf(d);
     const cls=['dev'];if(d.off)cls.push('devoff');if(ui.sel&&ui.sel.dev===d.id)cls.push('sel');if(ui.grp.has(d.id))cls.push('grp');if(tr.devs.has(d.id)||(m&&m.devs.has(d.id)))cls.push('trace');if(m&&!m.lit.has(d.id))cls.push('faded');if(ui.layer&&!ls.includes(ui.layer))cls.push('dimmed');if(ui.popId===d.id)cls.push('popin');
     const sub=(L.brand&&[d.brand,d.model].filter(Boolean).join(' '))||typeName(d);
     const foot=[L.ip&&d.ip,L.mac&&d.mac&&'MAC '+d.mac,L.gw&&d.gw&&'GW '+d.gw,L.loc&&locText(d)].filter(Boolean).join(' · ');
@@ -2951,7 +3107,7 @@ function renderCanvas(){updateLod();I=idx();prepFault();ui.match=computeMatches(
     let tags='';if(view==='icon'){const cs=d.ports.map(p=>I.cab[p.id]).filter(c=>c&&!wireShown(c)&&!tr.cabs.has(c.id));if(cs.length)tags=`<div class="ctags">${cs.slice(0,6).map(c=>`<span class="ctag" style="--k:${pairCol(c)}">${esc(c.label||'線')}</span>`).join('')}${cs.length>6?`<span class="ctag more">+${cs.length-6}</span>`:''}</div>`}
     const lb=(()=>{const ld=liveDev(d.id),pg=liveOn()&&pingOf(d);if(pg&&pg.st==='down'&&quietDown(d))return`<span class="lbadge off" title="手機離線 ${tDur(Date.now()/1000-pg.since)}（手機離開、休眠很常見，不列入排障）">離線</span>`;if(pg&&pg.st==='down')return`<span class="lbadge" title="Ping 不通 ${tDur(Date.now()/1000-pg.since)}${ld&&!ld.up?'；SNMP：'+esc(ld.err||'沒有回應'):''}">斷線</span>`;return ld&&!ld.up?`<span class="lbadge" title="SNMP：${esc(ld.err||'沒有回應')}（設備可能離線，或 SNMP 沒開）${pg&&pg.st!=='down'&&pg.st!=='wait'?'；Ping 正常':''}">${pg&&(pg.st==='up'||pg.st==='slow')?'SNMP 無回應':'無回應'}</span>`:''})()+auditBadge(d)+pingDot(d);
     const pend=(d.behind||d.pending)&&!d.ports.some(p=>I.cab[p.id])?(()=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);return`<span class="lbadge pend" data-pbadge="1" role="button" title="點一下打開待接線清單。${h?'在 '+esc(h.name)+' 後面，':''}，接在哪個孔要現場確認：右鍵「連線到其他設備…」或從埠拉線">待接線</span>`})():'';
-    const lbl=`<div class="dlabel">${d.off?'<span class="lbadge offd" title="設備還在原地但已經沒作用">停用</span>':lb||pend}<b>${esc(d.name)}</b><small>${esc(sub)}${d.wifi&&d.wifi.ap?' · '+wifiPill(d):''}</small></div>${foot?`<div class="foot">${esc(foot)}</div>`:''}${tags}`;
+    const lbl=`<div class="dlabel">${d.off?'<span class="lbadge offd" title="設備還在原地但已經沒作用">停用</span>':lb||pend}<b>${esc(d.name)}</b>${vmBadgeHTML(d)}<small>${esc(sub)}${d.wifi&&d.wifi.ap?' · '+wifiPill(d):''}</small></div>${foot?`<div class="foot">${esc(foot)}</div>`:''}${tags}`;
     const hact=`<span class="hact"><button data-act="edit" data-id="${d.id}" title="編輯" aria-label="編輯 ${esc(d.name)}">${ICON.edit}</button><button class="del" data-act="del" data-id="${d.id}" title="刪除" aria-label="刪除 ${esc(d.name)}">${ICON.del}</button></span>`;
     if(view==='icon')return`<div class="${cls.join(' ')}" data-dev="${d.id}" style="left:${d.x}px;top:${d.y}px;--tc:${tc(d.type)}${dsc(d)}"><div class="ico" data-drag="${d.id}" title="拖曳移動，雙擊展開網路埠">${devArt(d)}</div>${lbl}${hact}</div>`;
     return`<div class="${cls.join(' ')}" data-dev="${d.id}" style="left:${d.x}px;top:${d.y}px;--tc:${tc(d.type)}${dsc(d)}"><div class="plate" data-drag="${d.id}" title="拖曳移動，雙擊收成圖示"><div class="pleft"><span class="tile">${iconOf(d)}</span><span class="leds"><i></i><i></i></span></div><div class="body">${portsHTML(d,tr,m)}</div></div>${lbl}${hact}</div>`}).join('');
@@ -2967,7 +3123,7 @@ function renderCanvas(){updateLod();I=idx();prepFault();ui.match=computeMatches(
 /* 未配對＝這台和它接著的設備（座位、電腦、配線架…）整串都沒有接到任何交換器／路由器／防火牆／Hub */
 function unpairedSet(){const par={};const f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};S.devices.forEach(d=>par[d.id]=d.id);const u=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b};
   S.cables.forEach(c=>{const a=I.owner[c.a],b=I.owner[c.b];if(a&&b)u(a.id,b.id)});S.devices.forEach(d=>{if(d.wifi&&d.wifi.ap&&par[d.wifi.ap]!==undefined)u(d.id,d.wifi.ap)});
-  const anch=new Set();S.devices.forEach(d=>{if(['fw','router','sw','hub'].includes(d.type))anch.add(f(d.id))});const out=new Set();S.devices.forEach(d=>{if(!anch.has(f(d.id))&&!d.off&&!(d.type==='seat'&&!d.ports.some(p=>I.cab[p.id])))out.add(d.id)});ui._unzRoot=f;return out}
+  const anch=new Set();S.devices.forEach(d=>{if(['fw','router','sw','hub'].includes(d.type))anch.add(f(d.id))});const out=new Set();S.devices.forEach(d=>{if(!anch.has(f(d.id))&&!d.off&&!isVm(d)&&!(d.type==='seat'&&!d.ports.some(p=>I.cab[p.id])))out.add(d.id)});ui._unzRoot=f;return out}
 function isUnpaired(d){return(ui._unz||(ui._unz=unpairedSet())).has(d.id)}
 function gatherUnpaired(user,quiet,anchor){I=idx();ui._unz=unpairedSet();if(user)S.devices.forEach(d=>delete d.unzOut);const L=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&isUnpaired(d)&&!d.unzOut);if(!L.length){S.devices.forEach(d=>delete d.unz);return 0}if(user)snap();
   const C=S.devices.filter(d=>onPage(d)&&!L.includes(d)&&!isUnpaired(d));
@@ -3317,9 +3473,11 @@ function inspDev(el,d){const T=TYPES[d.type];const ls=layersOf(d);const used=d.p
   const info=T.variants?T.variants[d.variant]:T;
   const nMain=T.pass?d.ports.length/2:d.ports.filter(p=>p.kind!=='sfp').length,nSfp=T.pass?0:d.ports.filter(p=>p.kind==='sfp').length;
   const hasList=!!BRANDS[d.type];const sp=SPECS[d.model];
+  const vmH=vmHostOf(d);
+  const vmBar=vmH?`<div class="vmbar"><b>虛擬機（VM）</b><span>所屬實體主機：<b>${esc(vmH.name)}</b></span><button type="button" class="btn sm" data-vmopen="${vmH.id}">前往主機</button>${!ui.ro&&canEdit()?`<button type="button" class="btn sm" data-vmeject="${d.id}">移出為獨立設備</button>`:''}</div>`:'';
   el.innerHTML=`<div class="ihead"><span class="tile">${iconOf(d)}</span><div style="min-width:0"><div class="kicker"><span class="pill">${esc(typeName(d))}</span><span class="pill lyr">OSI ${range(ls)}</span></div>${ui.dnEdit===d.id&&canEdit()&&!ui.ro?`<div class="rkren"><input id="dnIn" data-dnid="${d.id}" value="${esc(d.name)}" maxlength="60" aria-label="名稱"></div>`:`<h2 class="rkh2">${esc(d.name)}${canEdit()&&!ui.ro?'<button class="rkpen" data-dnpen title="改名稱" aria-label="改名稱"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>':''}</h2>`}</div></div>
   <div class="sub">${esc([d.brand,d.model].filter(Boolean).join(' ')||'尚未填廠牌型號')}${d.ip?' · '+esc(d.ip):''} · ${used} / ${d.ports.length} 埠已接線${d.ports.some(p=>p.poe)?` · PoE ${d.ports.filter(p=>p.poe).length} 埠`:''}</div>
-  ${ui.ro?'':dupHint(d)}${d.off?`<div class="offbar"><b>停用</b><span>設備還在原地，但已經沒作用；不監控、不列入排障。</span>${canEdit()&&!ui.ro?'<button class="btn sm" data-ia="unoff">恢復使用</button>':''}</div>`:''}${ui.view==='plan'?planInspHTML(d):''}<div class="card"><span class="label">設定</span>
+  ${vmBar}${ui.ro?'':dupHint(d)}${d.off?`<div class="offbar"><b>停用</b><span>設備還在原地，但已經沒作用；不監控、不列入排障。</span>${canEdit()&&!ui.ro?'<button class="btn sm" data-ia="unoff">恢復使用</button>':''}</div>`:''}${ui.view==='plan'?planInspHTML(d):''}${vmCardHTML(d)}<div class="card"><span class="label">設定</span>
   ${inp('名稱','d.name',d.name)}
   ${!T.pass&&canEdit()?`<div class="field"><label class="label" for="chType">設備類型</label><select id="chType">${['fw','router','sw','hub','ap','end'].map(k=>`<option value="${k}"${k===d.type?' selected':''}>${esc(TYPES[k].n)}</option>`).join('')}</select></div>`:''}
   ${T.variants?sel('類型','d.variant',d.variant,Object.entries(T.variants).map(([k,v])=>[k,v.n])):''}
@@ -3340,7 +3498,7 @@ function inspDev(el,d){const T=TYPES[d.type];const ls=layersOf(d);const used=d.p
   <div class="actions"><button class="btn" data-ia="ports">套用埠數</button>${!T.pass&&d.type!=='end'&&d.type!=='ap'?`<button class="btn" data-ia="poeall">全部 RJ45 設為 PoE</button>`:''}</div></div>
   ${ui.view==='plan'?'':inspPortsCard(d)}
   <details class="card"><summary>設備介紹與 OSI 層級（${range(ls)}）</summary><div class="about"><p>${info.intro||T.intro}</p><ul>${(info.points||T.points).map(x=>`<li>${x}</li>`).join('')}</ul></div>${ladder(ls)}</details>
-  <div class="actions">${ui.ro||d.off?'':'<button class="btn" data-ia="off" title="設備還在原地但已經沒作用">標示停用</button>'}${ui.ro?'':'<button class="btn" data-ia="fault">從這裡查線</button><button class="btn" data-ia="repair" data-nav="1">記錄維修</button><button class="btn" data-ia="sim" data-nav="1">如果這台壞了</button>'}<button class="btn" data-ia="qr" data-nav="1">${ICON.qr} QR / 連結</button><button class="btn" data-ia="dup">${si(ICON.dup)} 複製</button>${ui.ro?'':'<button class="btn" data-ia="merge" title="同一台設備建了兩個：把這台的資料、位置、接線併到另一台">合併到…</button>'}<button class="btn danger" data-ia="deldev">${si(ICON.del)} 刪除</button></div>`;
+  <div class="actions">${ui.ro||d.off?'':'<button class="btn" data-ia="off" title="設備還在原地但已經沒作用">標示停用</button>'}${ui.ro||vmH||vmsOf(d).length||T.pass?'':'<button class="btn" data-ia="tovm" title="把這台歸入某台實體伺服器底下作為虛擬機（VM）">歸入伺服器(VM)…</button>'}${ui.ro?'':'<button class="btn" data-ia="fault">從這裡查線</button><button class="btn" data-ia="repair" data-nav="1">記錄維修</button><button class="btn" data-ia="sim" data-nav="1">如果這台壞了</button>'}<button class="btn" data-ia="qr" data-nav="1">${ICON.qr} QR / 連結</button><button class="btn" data-ia="dup">${si(ICON.dup)} 複製</button>${ui.ro?'':'<button class="btn" data-ia="merge" title="同一台設備建了兩個：把這台的資料、位置、接線併到另一台">合併到…</button>'}<button class="btn danger" data-ia="deldev">${si(ICON.del)} 刪除</button></div>`;
 }
 function inspPortsCard(d){return`<div class="card"><span class="label">網路埠 · 點一下查整條路徑</span><div class="portgrid">${d.ports.map(p=>{const c=I.cab[p.id];return`<button data-gport="${p.id}" data-nav="1" class="${c?'used':''}" style="${c?'--c:'+cableStyle(c).color:''}" title="${esc(pname(p.id)+(c?' · '+c.label:' · 未接線'))}">${esc(p.label)}${TYPES[d.type].pass?(p.side?'後':'前'):''}</button>`}).join('')}</div>
   <div class="actions"><button class="btn sm" data-ia="toggleview" data-nav="1">${viewOf(d)==='icon'?'在畫布展開網路埠':'在畫布收成圖示'}</button></div></div>`}
@@ -3424,7 +3582,12 @@ insp.addEventListener('click',e=>{
   const pg=e.target.closest('[data-plgo]');if(pg){planScrollHi(pg.dataset.plgo);return}
   const hp=e.target.closest('[data-plhp]');if(hp){ui.plHi=hp.dataset.plhp==='all'?null:hp.dataset.plhp;renderAll();planScrollHi();if(ui.plHi){const d=curObj('d')||S.devices.find(x=>x.id===(ui.sel&&ui.sel.dev));if(d)planPortAsk(d,ui.plHi)}return}
   const gp=e.target.closest('[data-gport]');if(gp){ui.sel={port:gp.dataset.gport};ui.detail=gp.dataset.gport;ui.multi.clear();renderAll();return}
+  const vo=e.target.closest('[data-vmopen]');if(vo){ui.sel={dev:vo.dataset.vmopen};ui.detail=vo.dataset.vmopen;renderAll();return}
+  const ve=e.target.closest('[data-vmeject]');if(ve){ejectVm(ve.dataset.vmeject);return}
+  const va=e.target.closest('[data-vmadd]');if(va){openAddVmModal(va.dataset.vmadd);return}
+  const vp=e.target.closest('[data-vmpick]');if(vp){openPickVmsModal(vp.dataset.vmpick);return}
   const b=e.target.closest('[data-ia]');if(!b)return;const a=b.dataset.ia;
+  if(a==='tovm'){const d=curObj('d');if(d)openAssignVmModal([d.id]);return}
   if(a==='toggleview'){toggleView(curObj('d'));return}
   if(a==='ports'){const d=curObj('d');if(!canEdit())return;const n=Math.min(96,Math.max(1,parseInt($('pc-main').value)||1));const sf=$('pc-sfp')?Math.min(8,Math.max(0,parseInt($('pc-sfp').value)||0)):null;setCounts(d,n,sf,null)}
   if(a==='poeall'){const d=curObj('d');if(!canEdit())return;snap();applyPoe(d,'all');save();renderAll();toast('RJ45 埠已全部設為 PoE',true)}
@@ -3511,6 +3674,7 @@ function connect(from,to){if(!canEdit())return;const bad=badTarget(from,to);if(b
   ui.pending=null;ui.sel={cable:c.id};ui.multi.clear();save();renderAll()}
 function delCable(id){if(!canEdit())return;const c=S.cables.find(x=>x.id===id);if(!c)return;snap();const da=I.owner[c.a],db=I.owner[c.b];S.cables=S.cables.filter(x=>x!==c);I=idx();ui._unz=unpairedSet();[da,db].forEach(d=>{if(d&&isUnpaired(d)){delete d.unz;d.unzOut=true}});if(ui.sel&&ui.sel.cable===id)ui.sel=null;save();toast('已拔除 '+c.label,true);renderAll()}
 function delDev(id){if(!canEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;snap();const ids=new Set(d.ports.map(p=>p.id));const n=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;
+  S.devices.forEach(x=>{if(x.vmHost===id)delete x.vmHost});
   S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));S.devices=S.devices.filter(x=>x!==d);ui.sel=null;ui.pending=null;ui.multi.clear();save();toast(`已刪除 ${d.name}${n?`（含 ${n} 條線）`:''}`,true);renderAll()}
 function dupDev(d){if(!canEdit())return;snap();const nd=JSON.parse(JSON.stringify(d));nd.id=uid('d');nd.name=d.name+' 複本';nd.x=d.x+30;nd.y=d.y+40;nd.ip='';nd.mac='';nd.u='';nd.rack='';delete nd.unz;nd.unzOut=true;
   const map={};nd.ports.forEach(p=>{const o=p.id;p.id=uid('p');map[o]=p.id});nd.ports.forEach(p=>{if(p.pair)p.pair=map[p.pair]});
@@ -3593,10 +3757,11 @@ function renderTable(){if(ui.tab==='faults'||ui.tab==='repairs')ui.tab='runs';I=
 }
 
 /* ---------- render all ---------- */
-/* 搜尋框：有搜尋字時隱藏 Ctrl K 提示；輸入框太窄時先收掉「對焦」按鈕，避免蓋住輸入的字 */
+/* 搜尋框：有搜尋字時隱藏 Ctrl K 提示；輸入框太窄時先收「框選」、再收其餘按鈕，確保輸入字永遠看得到 */
 function qPad(){const q=$('q'),qc=$('qcount'),sb=q&&q.closest('.searchbox');if(!q||!qc||!sb)return;
   const on=!qc.hidden;sb.classList.toggle('has-q',on);
-  if(on){qc.classList.remove('qslim');if(q.offsetWidth<96)qc.classList.add('qslim')}}
+  if($('qbox'))$('qbox').classList.toggle('on',!!ui.boxMode);
+  if(on){qc.classList.remove('qslim','qslim2');if(q.offsetWidth<110)qc.classList.add('qslim');if(q.offsetWidth<78)qc.classList.add('qslim2')}}
 addEventListener('resize',()=>{try{qPad()}catch(e){}});
 function renderAll(){if(ui.view==='map')renderCanvas();else{I=idx();computeRunVlans();ui.match=computeMatches();$('qcount').hidden=!ui.match;if(ui.match)$('qn').textContent=ui.match.count?`${ui.match.count} 筆`:'沒有結果';qPad()}
   renderInsp();renderFault();if(ui.view==='table')renderTable();if(ui.view==='rack')renderRack();if(ui.view==='triage')renderTriage();if(ui.view==='plan')renderPlan();updateTriBadge();renderGameHUD();
@@ -4023,8 +4188,10 @@ document.addEventListener('pointerup',e=>{
   if((link&&link.active)||(drag&&drag.moved)||(wpd&&wpd.moved)||(mq&&mq.x1!=null)){ui.suppress=true;setTimeout(()=>ui.suppress=false,50)}
   if(wpd){const W=wpd;wpd=null;if(W.moved){save();renderAll()}return}
   if(mq){const M=mq;mq=null;M.box.remove();if(M.x1==null)return;const l=Math.min(M.x0,M.x1),r=Math.max(M.x0,M.x1),t=Math.min(M.y0,M.y1),b=Math.max(M.y0,M.y1);
-    // 框到整台設備 → 選設備（可以一起移動）；只框到埠 → 選埠
-    const gd=[...document.querySelectorAll('#devs .dev[data-dev]')].map(el=>({el,d:S.devices.find(x=>x.id===el.dataset.dev)})).filter(o=>o.d&&o.d.x>=l&&o.d.y>=t&&o.d.x+o.el.offsetWidth<=r&&o.d.y+o.el.offsetHeight<=b).map(o=>o.d.id);
+    // 框到整台設備 → 選設備（可以一起移動）；搜尋中有符合項目時優先選符合的設備，避免誤框背景淡化設備
+    const hits=[...document.querySelectorAll('#devs .dev[data-dev]')].map(el=>({el,d:S.devices.find(x=>x.id===el.dataset.dev)})).filter(o=>o.d&&o.d.x+o.el.offsetWidth>=l&&o.d.x<=r&&o.d.y+o.el.offsetHeight>=t&&o.d.y<=b).map(o=>o.d.id);
+    const mHits=ui.match&&ui.match.lit&&ui.match.lit.size?hits.filter(id=>ui.match.lit.has(id)):[];
+    const gd=mHits.length?mHits:hits;
     if(gd.length){const old=M.add?new Set([...ui.grp,...(ui.sel&&ui.sel.dev&&!ui.grp.size?[ui.sel.dev]:[])]):new Set();const all=new Set([...old,...gd]);ui.grp=all;ui.grpRoot=null;ui.delArm=false;ui.multi.clear();ui.sel=all.size===1?{dev:[...all][0]}:null;if(all.size===1)ui.grp.clear();renderAll();if(all.size>1)toast(`${M.add&&old.size?'已加入框選，共':'已框選'} ${all.size} 台設備：拖曳其中任一台就會一起移動；Shift＋拖曳可以再加，右鍵或 Esc 取消`);return}
     ui.grp.clear();
     const sel=S.devices.flatMap(d=>d.ports).filter(p=>{const c=center(p.id);return c&&c.x>=l&&c.x<=r&&c.y>=t&&c.y<=b}).map(p=>p.id);
@@ -4235,7 +4402,7 @@ function isoBuildScene(){
     if(!ISO.sceneId||!opts.some(o=>o.id===ISO.sceneId))ISO.sceneId=plans.length?'plan:'+plans[0].id:'auto';
     selEl.innerHTML=opts.map(o=>`<option value="${esc(o.id)}"${o.id===ISO.sceneId?' selected':''}>${esc(o.name)}</option>`).join('');
   }
-  const active=S.devices.filter(d=>!d.off);
+  const active=S.devices.filter(d=>!d.off&&!isVm(d));
   const byId=new Map(active.map(d=>[d.id,d]));
   const nodes=[],walls=[],zones=[],edges=[];
   const nodeMap=new Map(),devToNode=new Map();
@@ -5433,6 +5600,7 @@ function isoRenderInsp(){
       d.note?['備註',d.note.slice(0,48)+(d.note.length>48?'…':'')]:null,
     ].filter(Boolean);
     bodyHTML=`${flowSumHTML}
+      ${vmCardHTML(d,true)}
       ${portHTML}
       ${kv.length?`<div class="iikv">${kv.map(([k,v])=>`<span>${esc(k)}</span><b>${esc(v)}</b>`).join('')}</div>`:''}
       <div class="isoacts">
@@ -5444,7 +5612,7 @@ function isoRenderInsp(){
 
   el.classList.toggle('col',!!ISO.inspCol);
   el.innerHTML=`
-    <div class="iihd" title="按住拖曳移動（雙擊回預設位置）"><span class="iigrip">⋮⋮</span><div><div class="iit">${editing?'2.5D 即時編輯':'設備檢視卡'}</div><div class="iiname">${esc(d.name)}</div><div class="iisub">${esc(typeName(d))}${d.ip?' · '+esc(d.ip):''}</div></div>${inspBtns()}</div>
+    <div class="iihd" title="按住拖曳移動（雙擊回預設位置）"><span class="iigrip">⋮⋮</span><div><div class="iit">${editing?'2.5D 即時編輯':'設備檢視卡'}</div><div class="iiname">${esc(d.name)}${vmBadgeHTML(d)}</div><div class="iisub">${esc(typeName(d))}${d.ip?' · '+esc(d.ip):''}</div></div>${inspBtns()}</div>
     ${nd.rackHost?`<button type="button" class="iilink" data-ia="backrack" style="align-self:flex-start;margin-bottom:-2px">← 回到機櫃 ${esc(nd.rackHost)}</button>`:''}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="iist ${stLbl[0]}">${stLbl[1]}</span>${canEd&&!nd.empty&&!nd.rackHost?`<button type="button" class="iilink" data-ia="rot" title="順時針旋轉 90°（快捷鍵 R）">↻ ${ISO_DIRS[rot]}</button>`:''}</div>
     <div class="iitabs" role="tablist">
@@ -5454,6 +5622,10 @@ function isoRenderInsp(){
     </div>
     ${bodyHTML}`;
   $('isoInspCol').onclick=()=>{ISO.inspCol=!ISO.inspCol;isoRenderInsp()};
+  el.querySelectorAll('[data-vmopen]').forEach(n=>n.onclick=()=>{const vid=n.dataset.vmopen;setIsoMode(false);ui.sel={dev:vid};ui.detail=vid;renderAll()});
+  el.querySelectorAll('[data-vmeject]').forEach(n=>n.onclick=()=>{ejectVm(n.dataset.vmeject);isoBuildScene();isoRenderInsp()});
+  el.querySelectorAll('[data-vmadd]').forEach(n=>n.onclick=()=>openAddVmModal(n.dataset.vmadd));
+  el.querySelectorAll('[data-vmpick]').forEach(n=>n.onclick=()=>openPickVmsModal(n.dataset.vmpick));
   $('isoInspX').onclick=()=>{ISO.selId=null;ISO.inspCol=false;ISO.delArm=false;isoComputeTrace();isoRenderInsp()};
   isoBindPanelDrag(el,'.iihd','inspPos');
   isoApplyPanelPos(el,ISO.inspPos);
@@ -7026,6 +7198,8 @@ function isoTipHTML(nd,pr){
     const ap=S.devices.find(x=>x.id===d.wifi.ap);
     rows+=`<div class="it-row"><span>無線</span><code>${esc((ap?ap.name:'Wi-Fi')+(d.wifi.band?' · '+d.wifi.band:''))}</code></div>`;
   }
+  const vmS=vmSummary(d);
+  if(vmS.total)rows+=`<div class="it-row"><span>VM</span><code>${vmS.up+vmS.down>0?`${vmS.up}/${vmS.total} 在線${vmS.down?` · ${vmS.down} 離線`:''}`:`共 ${vmS.total} 台虛擬機`}</code></div>`;
   if(fl&&fl.hasRate)rows+=`<div class="it-row"><span>流量</span><code>↓ ${esc(fmtBps(fl.rx))} ↑ ${esc(fmtBps(fl.tx))}</code></div>`;
   return`<div class="it-hd"><b>${esc(nd.label)}</b><span class="it-st ${stPair[0]}">${stPair[1]}</span></div>`
     +(subParts.length?`<div class="it-sub">${esc(subParts.join(' · '))}</div>`:'')
@@ -7396,6 +7570,8 @@ $('vMap').onclick=()=>setView('map');$('vRack').onclick=()=>setView('rack');$('v
 let qT;$('q').oninput=()=>{ui.q=$('q').value;ui.plHitI=-1;renderCanvas();if(ui.view==='table')renderTable();if(ui.view==='plan'){planApplySearch(ui.q);clearTimeout(qT);if(ui.q.trim())qT=setTimeout(()=>planSearchGo(false),500);return}clearTimeout(qT);if(ui.q.trim())qT=setTimeout(()=>{if(ui.view==='map'&&ui.match&&ui.match.lit.size)focusMatches()},600)};
 $('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);if(ui.view==='plan'){planSearchGo(true,e.shiftKey);return}focusMatches()}if(e.key==='Escape'){$('q').value='';ui.q='';renderAll()}};
 $('qfocus').onclick=()=>focusMatches();
+if($('qsel'))$('qsel').onclick=()=>selectMatches();
+if($('qbox'))$('qbox').onclick=()=>toggleSearchBox();
 document.querySelectorAll('[data-popbtn]').forEach(b=>b.onclick=e=>{e.stopPropagation();const p=$(b.dataset.popbtn);const open=p.hidden;document.querySelectorAll('.popwrap>.pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-popbtn]').forEach(x=>x.setAttribute('aria-expanded','false'));p.hidden=!open;b.setAttribute('aria-expanded',open)});
 document.addEventListener('click',e=>{if(!e.target.closest('.popwrap')){document.querySelectorAll('.popwrap>.pop').forEach(x=>x.hidden=true);document.querySelectorAll('[data-popbtn]').forEach(x=>x.setAttribute('aria-expanded','false'))}});
 function renderViewPop(){{const sm=$('seatMode');if(sm)sm.querySelectorAll('[data-sm]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sm==='show')===!!prefs.showSeats))}const lt=$('lodTog');if(lt)lt.checked=lodOn();const em=$('endMode');if(em)em.querySelectorAll('[data-em]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.em==='hide')===!!prefs.hideEnds));const wm=$('wireMode');if(wm)wm.querySelectorAll('[data-wm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.wm===prefs.wireMode));
@@ -8531,7 +8707,7 @@ function faultCSV(){const rows=[['開單時間','起點設備','狀態','已檢�
     rows.push([f.created,f.name||'',f.closed?'已結案':'處理中',Object.values(f.items).filter(v=>v.st).length,pick('bad'),pick('sus'),f.closed?f.closed.note:f.note||'',f.closed?f.closed.at:''])});
   return'﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n')}
 function initFault(){
-  $('bBox').onclick=()=>{ui.boxMode=!ui.boxMode;$('bBox').setAttribute('aria-pressed',ui.boxMode);canvas.classList.toggle('boxmode',ui.boxMode);toast(ui.boxMode?'框選模式：在空白處拖出範圍，框到的設備可以一起移動。再按一次「框選」恢復拖曳捲動':'已關閉框選模式')};
+  $('bBox').onclick=()=>{ui.boxMode=!ui.boxMode;$('bBox').setAttribute('aria-pressed',ui.boxMode);if($('qbox'))$('qbox').classList.toggle('on',ui.boxMode);canvas.classList.toggle('boxmode',ui.boxMode);toast(ui.boxMode?'框選模式：在空白處拖出範圍，框到的設備可以一起移動。再按一次「框選」恢復拖曳捲動':'已關閉框選模式')};
   $('bFault').onclick=()=>{if(ui.fopen||ui.fpick){closeFault();return}ui.fopen=true;ui.sim=null;
     if(ui.sel&&ui.sel.dev&&!ui.ro){startFault(ui.sel.dev);return}ui.fpick=!ui.ro;renderAll();if(ui.fpick)toast('查線模式：點選有問題的設備')};
   $('fClose').onclick=closeFault;
@@ -9338,6 +9514,7 @@ function scaleDevs(d,a){if(!canEdit())return;const ds=ui.grp.size>1&&ui.grp.has(
 function grpMoveTo(pt){const ds=grpDevs();if(!ds.length)return;snap();const x0=Math.min(...ds.map(d=>d.x)),y0=Math.min(...ds.map(d=>d.y));const dx=Math.round((pt.x-x0)/10)*10,dy=Math.round((pt.y-y0)/10)*10;
   ds.forEach(d=>{d.x=Math.max(0,d.x+dx);d.y=Math.max(0,d.y+dy)});ui.placeGrp=false;canvas.classList.remove('placing');edgeFix();save();renderAll();toast(`已把 ${ds.length} 台設備移到指定位置`,true)}
 function grpDelete(){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;snap();const ids=new Set(ds.flatMap(d=>d.ports.map(p=>p.id)));const n=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;
+  const delIds=new Set(ds.map(d=>d.id));S.devices.forEach(x=>{if(x.vmHost&&delIds.has(x.vmHost))delete x.vmHost});
   S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));const gs=new Set(ds);S.devices=S.devices.filter(x=>!gs.has(x));ui.grp.clear();ui.grpRoot=null;ui.sel=null;ui.delArm=false;save();renderAll();toast(`已刪除 ${ds.length} 台設備${n?`（含 ${n} 條線）`:''}`,true)}
 function grpToPage(pid){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;snap();ds.forEach(d=>{d.page=pid});ui.grp.clear();save();renderAll();const pg=pageList().find(p=>p.id===pid);toast(`已把 ${ds.length} 台設備移到「${pg?pg.name:'主圖'}」`,true)}
 function grpToNewPage(){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;
@@ -9345,8 +9522,9 @@ function grpToNewPage(){if(!canEdit())return;const ds=grpDevs();if(!ds.length)re
   $('pgName2').focus();const go=()=>{const n=$('pgName2').value.trim()||`第 ${pageList().length+1} 頁`;snap();ensurePages();const p={id:uid('pg'),name:n};S.pages.push(p);ds.forEach(d=>{d.page=p.id});ui.grp.clear();save();closeModal();if(curPage()!==ALLP)setPage(ALLP);renderAll();toast(`已建立「${n}」並移入 ${ds.length} 台設備`,true)};
   $('pgOk2').onclick=go;$('pgName2').onkeydown=e=>{if(e.key==='Enter')go()}}
 function renderGrpBar(){const el=$('grpbar');if(!el)return;const n=ui.grp.size;if(n<2||ui.view!=='map'||ui.ro){el.hidden=true;el.innerHTML='';return}
-  el.hidden=false;el.innerHTML=`<b>已選 ${n} 台</b>${ui.grpRoot?`<label class="gnet" title="勾選：連底下的別台交換器／Hub 和它們的設備一起選；不勾：只選這台直接底下的終端"><input type="checkbox" data-g="net" ${ui.grpNet?'checked':''}> 含底下的交換器／Hub</label>`:''}<button data-g="tidy" title="排成整齊的格子（有選「這台底下」時，這台在最上面）">整理排列</button><button data-g="tohub" title="建立一台新的傻瓜交換器／HUB，並把選取的設備集中接到它底下">接到新 HUB…</button><button data-g="plan" title="把選到的設備放到平面圖上">放到平面圖…</button><button data-g="ipdhcp" title="選到的設備改成 DHCP：跟著 MAC 自動對齊 IP">設為 DHCP</button><button data-g="ipfix" title="選到的設備改成固定 IP">設為固定 IP</button><button data-g="move" class="${ui.placeGrp?'on':''}" title="按下後，點畫布上要放的位置（左上角）">${ui.placeGrp?'點畫布放置位置…':'移到指定位置'}</button>${true?`<select data-g="page" aria-label="移到分頁"><option value="">移到分頁…</option><option value="__new">＋ 新增樓層並移入…</option>${pageList().filter(p=>p.id!==curPage()).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>`:''}<button data-g="del" class="dng${ui.delArm?' arm':''}">${ui.delArm?`確定刪除 ${n} 台？再按一次`:'刪除'}</button><button data-g="x" aria-label="取消選取" title="取消選取（Esc）">✕</button>`}
+  el.hidden=false;el.innerHTML=`<b>已選 ${n} 台</b>${ui.grpRoot?`<label class="gnet" title="勾選：連底下的別台交換器／Hub 和它們的設備一起選；不勾：只選這台直接底下的終端"><input type="checkbox" data-g="net" ${ui.grpNet?'checked':''}> 含底下的交換器／Hub</label>`:''}<button data-g="tovm" title="把選到的設備歸入某台實體伺服器底下作為虛擬機（VM）">歸入伺服器(VM)…</button><button data-g="tidy" title="排成整齊的格子（有選「這台底下」時，這台在最上面）">整理排列</button><button data-g="tohub" title="建立一台新的傻瓜交換器／HUB，並把選取的設備集中接到它底下">接到新 HUB…</button><button data-g="plan" title="把選到的設備放到平面圖上">放到平面圖…</button><button data-g="ipdhcp" title="選到的設備改成 DHCP：跟著 MAC 自動對齊 IP">設為 DHCP</button><button data-g="ipfix" title="選到的設備改成固定 IP">設為固定 IP</button><button data-g="move" class="${ui.placeGrp?'on':''}" title="按下後，點畫布上要放的位置（左上角）">${ui.placeGrp?'點畫布放置位置…':'移到指定位置'}</button>${true?`<select data-g="page" aria-label="移到分頁"><option value="">移到分頁…</option><option value="__new">＋ 新增樓層並移入…</option>${pageList().filter(p=>p.id!==curPage()).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>`:''}<button data-g="del" class="dng${ui.delArm?' arm':''}">${ui.delArm?`確定刪除 ${n} 台？再按一次`:'刪除'}</button><button data-g="x" aria-label="取消選取" title="取消選取（Esc）">✕</button>`}
 $('grpbar').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;
+  if(g==='tovm'){openAssignVmModal([...ui.grp]);return}
   if(g==='tidy'){grpTidy();return}
   if(g==='tohub'){openGroupToHub([...ui.grp]);return}
   if(g==='plan'){grpToPlan();return}
@@ -9946,7 +10124,7 @@ function planCardHTML(d,q){const f=planInfo(d);const st=f.pcs.map(devState);cons
 function planCands(pl){if(!_plC)I=idx();const inSeat=new Set();S.devices.filter(d=>d.type==='seat').forEach(s=>planInfo(s).pcs.forEach(x=>inSeat.add(x.id)));
   const rkOn=new Set((pl&&pl.shapes||[]).filter(s=>s.k==='rack'&&s.rack).map(s=>s.rack));
   const pgId=pl&&pl.page&&ui.plPageOnly!==false&&multiPage()&&S.pages.some(p=>p.id===pl.page)?pl.page:null;
-  return S.devices.filter(d=>!(d.plan&&S.plans.some(p=>p.id===d.plan.id))&&!(d.rack&&rkOn.has(d.rack))&&(!pgId||pageOf(d)===pgId)&&(d.type==='seat'||d.type==='ap'||d.type==='end'&&!inSeat.has(d.id)&&d.kind!=='手機'))}
+  return S.devices.filter(d=>!isVm(d)&&!(d.plan&&S.plans.some(p=>p.id===d.plan.id))&&!(d.rack&&rkOn.has(d.rack))&&(!pgId||pageOf(d)===pgId)&&(d.type==='seat'||d.type==='ap'||d.type==='end'&&!inSeat.has(d.id)&&d.kind!=='手機'))}
 const PLAN_ICONS={door:['門','<path d="M4 20V4h9v16M13 4l5 2v16l-5-2"/><circle cx="11" cy="12" r=".8"/>'],stairs:['樓梯','<path d="M3 20h4v-4h4v-4h4V8h4V4"/>'],printer:['印表機','<path d="M6 9V3h12v6M6 17H4v-6h16v6h-2M6 14h12v7H6z"/>'],ap:['無線 AP','<path d="M5 12a10 10 0 0 1 14 0M8 15a6 6 0 0 1 8 0"/><circle cx="12" cy="18" r="1.2"/>'],ups:['UPS','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M13 7l-3 5h4l-3 5"/>'],fw:['防火牆','<path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>'],modem:['數據機','<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M11 15.5h.01M8 9a5 5 0 0 1 8 0"/>'],cam:['攝影機','<path d="M3 8h12v8H3zM15 11l6-3v8l-6-3"/>'],plant:['植物','<path d="M12 21v-8M12 13c-4 0-6-3-6-7 4 0 6 3 6 7zM12 13c4 0 6-3 6-7-4 0-6 3-6 7zM8 21h8"/>']};
 const PLAN_CSS2=`.plshape.desk{background:#e2e8f0;border:1.5px solid #64748b}.plshape.desk>b{font-weight:500;font-size:11px;color:#334155}
 .plshape.wall{background:transparent!important;border:0;transform-origin:0 50%;display:flex;align-items:center}.plshape.wall>i{display:block;width:100%;background:#1f2937;border-radius:2px}.plshape.wk-part>i{background:#94a3b8}.plshape.wk-glass>i{background:repeating-linear-gradient(90deg,#7dd3fc 0 10px,transparent 10px 14px);border:1px solid #38bdf8;box-sizing:border-box}.plshape.wall.psel{outline-offset:1px}.plwe{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#2563eb;border:2px solid #fff;cursor:crosshair;z-index:5}.plwe.a{left:-7px}.plwe.b{right:-7px}

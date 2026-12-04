@@ -1,8 +1,8 @@
 {
- "web": "3.48.4",
+ "web": "3.49.0",
  "exe": "1.20.27",
  "date": "2026-12-03",
- "title": "修正連線監控服務時頂部工具列過寬導致「檔案」按鈕被擠出畫面",
+ "title": "實體伺服器旗下虛擬機（VM）狀態管理、搜尋結果一鍵「全選」與「框選」工具",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.27.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
