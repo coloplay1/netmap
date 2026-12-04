@@ -1,8 +1,8 @@
 {
- "web": "3.49.0",
+ "web": "3.49.1",
  "exe": "1.20.27",
- "date": "2026-12-03",
- "title": "實體伺服器旗下虛擬機（VM）狀態管理、搜尋結果一鍵「全選」與「框選」工具",
+ "date": "2026-12-04",
+ "title": "修正 2.5D 戰情模式縮放乘積被 2.4 上限卡住（超過 135% 不再放大）的問題",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.27.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
