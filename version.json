@@ -1,8 +1,8 @@
 {
- "web": "3.48.0",
+ "web": "3.48.1",
  "exe": "1.20.26",
  "date": "2026-12-03",
- "title": "補齊「數據機（ISP / 小烏龜）」與 NVR 新增選項、2.5D 戰情室機櫃整合為單一立體物件並支援原地新增與設備管理",
+ "title": "2.5D 滑鼠提示改為實用平面資訊、補齊戰情室日常平面欄位編輯與手機版 2.5D 完整響應式修復",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.26.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
