@@ -21,10 +21,23 @@ const SHOTS={
   async plan(b){const {c,p}=await open(b,{width:1360,height:820});await addPlan(p);await p.evaluate(()=>setView('plan'));await p.waitForTimeout(700);
     await p.evaluate(()=>{const s=S.devices.find(d=>d.type==='seat');ui.plSel=s.id;ui.sel={dev:s.id};ui.detail=s.id;renderAll()});await p.waitForTimeout(600);await quiet(p);await p.screenshot({path:OUT('plan'),...Q});await c.close()},
   async 'plan-smart'(b){const {c,p}=await open(b,{width:1360,height:820});await addPlan(p);
-    await p.evaluate(()=>{const pl=S.plans[0];pl.shapes.push({id:'z4',k:'rect',x:840,y:480,w:320,h:300,t:'行政區'},{id:'w2',k:'wall',x:830,y:470,x2:1170,y2:470,wk:'part'});
-      const cam=addDev('end',{name:'CAM-大門',kind:'IP Cam',ip:'192.168.1.61',x:0,y:0});cam.plan={id:'pl3f',x:1080,y:700};const pc=addDev('end',{name:'PC-行政01',kind:'PC 桌機',ip:'192.168.1.71',x:0,y:0});pc.plan={id:'pl3f',x:930,y:640};
-      const pr=S.devices.find(d=>d.name==='影印區印表機');if(pr)pr.plan={id:'pl3f',x:960,y:560};normalize(S);prefs.plTheme='smart';setView('plan')});await p.waitForTimeout(800);await quiet(p);
-    await p.screenshot({path:OUT('plan-smart'),...Q});await p.evaluate(()=>{prefs.plTheme='light';savePrefs()});await c.close()},
+    await p.evaluate(()=>{const pl=S.plans[0];
+      pl.shapes=pl.shapes.filter(x=>x.id!=='w1');
+      pl.shapes.push({id:'z4',k:'rect',x:840,y:480,w:320,h:300,t:'行政區'},{id:'rk',k:'rack',rack:'R1',x:120,y:110},
+        {id:'d1',k:'desk',x:450,y:190,w:150,h:70,t:''},{id:'d2',k:'desk',x:690,y:190,w:150,h:70,t:''},{id:'d3',k:'desk',x:930,y:190,w:150,h:70,t:''},
+        {id:'d4',k:'desk',x:470,y:580,w:240,h:110,t:'會議桌'},{id:'d5',k:'desk',x:880,y:600,w:130,h:64,t:''},
+        {id:'i1',k:'icon',ic:'door',x:1110,y:400,s:30,t:'門'},{id:'i2',k:'icon',ic:'plant',x:1120,y:60,s:30},{id:'i3',k:'icon',ic:'ups',x:270,y:250,s:30,t:'UPS'},{id:'i4',k:'icon',ic:'door',x:760,y:730,s:30,t:'門'});
+      S.devices.filter(d=>d.type==='seat').forEach((d,i)=>d.plan={id:'pl3f',x:525+i*240,y:290});
+      const ap=S.devices.find(d=>d.name==='AP-3F-01');if(ap)ap.plan={id:'pl3f',x:1040,y:380};
+      const hub=S.devices.find(d=>d.name==='HUB-會議室');if(hub)hub.plan={id:'pl3f',x:640,y:530};
+      const cam=addDev('end',{name:'CAM-大門',kind:'IP Cam',ip:'192.168.1.61',x:0,y:0});cam.plan={id:'pl3f',x:1080,y:730};const pc=addDev('end',{name:'PC-行政01',kind:'PC 桌機',ip:'192.168.1.71',x:0,y:0});pc.plan={id:'pl3f',x:945,y:690};
+      const pr=S.devices.find(d=>d.name==='影印區印表機');if(pr)pr.plan={id:'pl3f',x:1060,y:560};normalize(S);
+      /* 截圖用：讓攝影機看起來斷線，其餘在線（不寫回資料） */
+      const ds=devState;window.devState=d=>d&&d.name==='CAM-大門'?'bad':d&&!d.off&&d.type!=='seat'?'ok':ds(d);
+      prefs.plTheme='smart';setView('plan')});await p.waitForTimeout(900);await quiet(p);
+    await p.screenshot({path:OUT('plan-smart'),...Q});
+    await p.hover('#plCv .plcard.pst-ok');await p.waitForTimeout(400);await p.screenshot({path:OUT('plan-smart-hover'),...Q});
+    await p.evaluate(()=>{prefs.plTheme='light';savePrefs()});await c.close()},
   async 'plan-edit'(b){const {c,p}=await open(b,{width:1360,height:820});await addPlan(p);await p.evaluate(()=>{setView('plan');ui.plEdit=true;ui.plMulti=new Set(S.devices.filter(d=>d.type==='seat').map(d=>d.id));renderAll()});await p.waitForTimeout(800);await quiet(p);await p.screenshot({path:OUT('plan-edit'),...Q});await c.close()},
   async gamemode(b){const {c,p}=await open(b,{width:1080,height:675},{dpr:2});await p.evaluate(()=>{setIsoMode(true)});await p.waitForTimeout(1200);
     await p.evaluate(()=>{const n=ISO.scene.nodes.find(n=>n.dev&&n.dev.name==='SW-CORE-01');if(n){ISO.selId=n.id;isoComputeTrace();isoRenderInsp();isoRenderHUD()}});await p.waitForTimeout(800);await quiet(p);await p.screenshot({path:OUT('gamemode'),...Q});await c.close()},

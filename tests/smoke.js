@@ -67,9 +67,9 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const bar=[...document.querySelectorAll('#planView .plcat')];const cnt=k=>+(document.querySelector(`#planView .plcat[data-cat="${k}"] b`)||{}).textContent;const nOk=bar.length===7&&cnt('prn')===1&&cnt('cam')===1&&cnt('pc')===1;
     document.querySelector('#planView .plcat[data-cat="prn"]').click();const hiP=document.querySelector(`#planView [data-pdev="${b.id}"]`),loP=document.querySelector(`#planView [data-pdev="${a.id}"]`);const filt=hiP.classList.contains('plcm')&&!loP.classList.contains('plcm')&&+getComputedStyle(loP).opacity<.5&&+getComputedStyle(hiP).opacity>.9&&$('plCv').classList.contains('plcat-on');
     document.querySelector('#planView .plcat[data-cat="prn"]').click();const clr=!ui.plCat&&!$('plCv').classList.contains('plcat-on');
-    const card=getComputedStyle(document.querySelector(`#planView [data-pdev="${a.id}"]`));const glass=/blur/.test(card.backdropFilter||card.webkitBackdropFilter||'')&&parseFloat(card.borderTopLeftRadius)>=12;
+    const card=getComputedStyle(document.querySelector(`#planView [data-pdev="${a.id}"] .pn`));const det=document.querySelector(`#planView [data-pdev="${a.id}"] .pdet`);const tip=!!det&&getComputedStyle(det).display==="none";const room=getComputedStyle(document.querySelector('#planView .plshape.rect'));const floor=/gradient/.test(room.backgroundImage)&&parseFloat(room.borderTopWidth)>=6;const glass=/blur/.test(card.backdropFilter||card.webkitBackdropFilter||'')&&parseFloat(card.borderTopLeftRadius)>=12;
     document.querySelector('#planView [data-pl="theme"]').click();const back=!$('planView').classList.contains('pl-smart')&&prefs.plTheme==='light';
-    prefs.plTheme=th;savePrefs();S=JSON.parse(keep);I=idx();ui.plCat=null;setView('map');renderAll();return std&&smart&&nOk&&filt&&clr&&glass&&back}),'平面圖暗色智慧平面切換、分類膠囊篩選（其餘淡化）');
+    prefs.plTheme=th;savePrefs();S=JSON.parse(keep);I=idx();ui.plCat=null;setView('map');renderAll();return std&&smart&&nOk&&filt&&clr&&glass&&tip&&floor&&back}),'平面圖暗色智慧平面切換（明亮地板、厚牆、單行膠囊、細節收合）與分類膠囊篩選');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
