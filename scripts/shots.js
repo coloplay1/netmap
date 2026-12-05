@@ -20,6 +20,11 @@ const SHOTS={
   async map(b){const {c,p}=await open(b,{width:1440,height:840});await p.evaluate(()=>{fitTo(devBoxR(),1)});await p.waitForTimeout(500);await quiet(p);await p.screenshot({path:OUT('map'),...Q});await c.close()},
   async plan(b){const {c,p}=await open(b,{width:1360,height:820});await addPlan(p);await p.evaluate(()=>setView('plan'));await p.waitForTimeout(700);
     await p.evaluate(()=>{const s=S.devices.find(d=>d.type==='seat');ui.plSel=s.id;ui.sel={dev:s.id};ui.detail=s.id;renderAll()});await p.waitForTimeout(600);await quiet(p);await p.screenshot({path:OUT('plan'),...Q});await c.close()},
+  async 'plan-smart'(b){const {c,p}=await open(b,{width:1360,height:820});await addPlan(p);
+    await p.evaluate(()=>{const pl=S.plans[0];pl.shapes.push({id:'z4',k:'rect',x:840,y:480,w:320,h:300,t:'行政區'},{id:'w2',k:'wall',x:830,y:470,x2:1170,y2:470,wk:'part'});
+      const cam=addDev('end',{name:'CAM-大門',kind:'IP Cam',ip:'192.168.1.61',x:0,y:0});cam.plan={id:'pl3f',x:1080,y:700};const pc=addDev('end',{name:'PC-行政01',kind:'PC 桌機',ip:'192.168.1.71',x:0,y:0});pc.plan={id:'pl3f',x:930,y:640};
+      const pr=S.devices.find(d=>d.name==='影印區印表機');if(pr)pr.plan={id:'pl3f',x:960,y:560};normalize(S);prefs.plTheme='smart';setView('plan')});await p.waitForTimeout(800);await quiet(p);
+    await p.screenshot({path:OUT('plan-smart'),...Q});await p.evaluate(()=>{prefs.plTheme='light';savePrefs()});await c.close()},
   async 'plan-edit'(b){const {c,p}=await open(b,{width:1360,height:820});await addPlan(p);await p.evaluate(()=>{setView('plan');ui.plEdit=true;ui.plMulti=new Set(S.devices.filter(d=>d.type==='seat').map(d=>d.id));renderAll()});await p.waitForTimeout(800);await quiet(p);await p.screenshot({path:OUT('plan-edit'),...Q});await c.close()},
   async gamemode(b){const {c,p}=await open(b,{width:1080,height:675},{dpr:2});await p.evaluate(()=>{setIsoMode(true)});await p.waitForTimeout(1200);
     await p.evaluate(()=>{const n=ISO.scene.nodes.find(n=>n.dev&&n.dev.name==='SW-CORE-01');if(n){ISO.selId=n.id;isoComputeTrace();isoRenderInsp();isoRenderHUD()}});await p.waitForTimeout(800);await quiet(p);await p.screenshot({path:OUT('gamemode'),...Q});await c.close()},
