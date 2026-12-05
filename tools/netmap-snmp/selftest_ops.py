@@ -314,7 +314,8 @@ print("AD/DC detection OK")
 
 # Server project persistence for 2.5D isoProps / isoFloor / mode / coIgnore
 import netmap_server as _nmsrv
-with tempfile.TemporaryDirectory() as td_iso:
+# Windows 上 sqlite（metrics.db）還開著時刪不掉暫存資料夾：先關掉連線，並忽略清理錯誤
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td_iso:
     st_iso = _nmsrv.Store(td_iso)
     sample_prop = {"id": "ip_1", "scene": "auto", "kind": "sofa", "name": "沙發", "gx": 5.5, "gy": 4.0, "rot": 1, "sc": 1.2}
     assert st_iso.set_project({"devices": [], "cables": [], "racks": [], "isoProps": [sample_prop], "coIgnore": ["k1"], "mode": "home", "isoFloor": "walnut"})
@@ -323,6 +324,11 @@ with tempfile.TemporaryDirectory() as td_iso:
     assert st_iso2.project.get("coIgnore") == ["k1"]
     assert st_iso2.project.get("mode") == "home"
     assert st_iso2.project.get("isoFloor") == "walnut"
+    for _st in (st_iso, st_iso2):
+        try:
+            _st.db.close()
+        except Exception:
+            pass
 print("Server isoProps/isoFloor/mode persistence OK")
 
 
