@@ -269,6 +269,23 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const mergeGathered=!!sc1.unz;
     prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
     return tokOk&&noJunkPc&&hasCleanBtn&&preCheckedAll&&cleanedAll&&mergeGathered}),'平面圖辨識不誤建純數字空殼電腦（-1/01/02）、掃描／匯入自動收進未配對框與一鍵清理空殼');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+    /* 1. 已有 1 台在未配對框內，再框選 14 台散布在遠處的設備批量「放入未配對框」→ 15 台全部成功收進且互不重疊 */
+    const u0=addDev('end',{name:'U-INIT',ip:'192.168.9.1',x:120,y:620});
+    normalize(S);I=idx();putIntoUnz([u0.id]);
+    const far=[];
+    for(let i=0;i<14;i++){const d=addDev('end',{name:'FAR-PC-'+String(i+1).padStart(2,'0'),ip:'192.168.9.'+(i+10),x:900+(i%5)*220,y:120+Math.floor(i/5)*180});d.unzOut=true;far.push(d)}
+    normalize(S);I=idx();
+    putIntoUnz(far.map(d=>d.id));
+    const all15=[u0,...far];
+    const allIn=all15.every(d=>d.unz&&!d.unzOut);
+    const noOverlap=list=>{for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j],sa=devVisSize(a),sb=devVisSize(b);if(a.x<b.x+sb.w-2&&a.x+sa.w>b.x+2&&a.y<b.y+sb.h-2&&a.y+sa.h>b.y+2)return false}return true};
+    const packClean=noOverlap(all15);
+    /* 2. 在未配對框內全選按「整理排列」→ 不被 drawUnz 反蓋、全部留在框內且互不重疊 */
+    ui.grp=new Set(all15.map(d=>d.id));ui.grpRoot=null;grpTidy();
+    const tidyInUnzOk=all15.every(d=>d.unz)&&noOverlap(all15);
+    prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.grp.clear();ui.sel=null;ui.detail=null;renderAll();
+    return allIn&&packClean&&tidyInUnzOk}),'未配對框可不限距離一次收入大量設備且不重疊，框內「整理排列」穩定生效不被反蓋');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

@@ -1,8 +1,8 @@
 {
- "web": "3.51.9",
+ "web": "3.51.10",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "修正平面圖辨識誤建純數字空殼電腦（-1、01、02…）、掃描／匯入未配對設備自動收進虛線框與一鍵清理空殼",
+ "title": "修正「未配對設備」框無法一次收入大量遠處設備，以及重新排列（整理排列／自動排列）失效或互相重疊的問題",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

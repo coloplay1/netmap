@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.9 · netmap.exe v1.20.29</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.10 · netmap.exe v1.20.29</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.51.9</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.51.10</a>
   </div>
 </div>
 
@@ -1252,7 +1252,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.51.9　修正平面圖辨識誤建純數字空殼電腦（-1、01、02…）、掃描／匯入未配對設備自動收進虛線框與一鍵清理空殼</b><span class="tag new">最新 · 2026-12-07</span></div><ul><li>修正平面圖底圖辨識（OCR）會把純數字／負號雜訊（如 -1、01、02、13、14、3514）當成電腦名稱並自動建立無 IP／無接線「PC 桌機」空殼的問題：現在會自動濾除開頭負號，且只有像主機名稱的代碼（含英文字母，如 PJ20、PC-01）才會自動建立電腦。</li><li>修正 SNMP 合併掃描（placeIfNeeded）、平面圖匯入（planLayoutApply）、IP／MAC 匯入與 DNS 對帳加入的未配對設備沒有自動收進「未配對設備」虛線框的問題（原本只會在畫布已有虛線框或整圖重排時才收攏）；手動拖出或拔線的設備（unzOut）仍維持原位不動。</li><li>強化「整理重複設備」（openDupClean）並於未配對提示列／虛線框標題直接加上「清理 N 台空殼」按鈕：同名空殼（如多台 01）不再互併，會一起列為空殼電腦並預設勾選純數字雜訊名稱一鍵刪除（同步清掉座位上殘留引用、支援 Ctrl+Z 復原）。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.10　修正「未配對設備」框無法一次收入大量遠處設備，以及重新排列（整理排列／自動排列）失效或互相重疊的問題</b><span class="tag new">最新 · 2026-12-07</span></div><ul><li>修正批量「放入未配對框」（putIntoUnz）的關鍵缺陷：原本整理中途重繪畫布會誤觸舊框範圍（±80px）檢查，把距離舊框較遠的新設備全部彈出並標成 unzOut，導致框選多台總是塞不進。現在不限距離與數量，框選多少台都能一次完整收入。</li><li>修正「未配對框」排版尺寸計算與防重疊邏輯（gatherUnpaired）：改依設備實際標籤寬度與縮放倍率排版，且當框內設備增加後若原地展開會撞到其他設備，會自動移到無重疊的空白處，同時排除框外未配對設備避免互疊。</li><li>修正「已選 N 台 ▸ 整理排列」（grpTidy）在框內或跨框設備上被自動整理反蓋回原位並造成重疊的問題：同步更新未配對框邊界與簽章，並以實際卡片／標籤寬高計算間距，確保重新排列穩定生效、互不覆蓋。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.9　修正平面圖辨識誤建純數字空殼電腦（-1、01、02…）、掃描／匯入未配對設備自動收進虛線框與一鍵清理空殼</b><span class="tag">2026-12-07</span></div><ul><li>修正平面圖底圖辨識（OCR）會把純數字／負號雜訊（如 -1、01、02、13、14、3514）當成電腦名稱並自動建立無 IP／無接線「PC 桌機」空殼的問題：現在會自動濾除開頭負號，且只有像主機名稱的代碼（含英文字母，如 PJ20、PC-01）才會自動建立電腦。</li><li>修正 SNMP 合併掃描（placeIfNeeded）、平面圖匯入（planLayoutApply）、IP／MAC 匯入與 DNS 對帳加入的未配對設備沒有自動收進「未配對設備」虛線框的問題（原本只會在畫布已有虛線框或整圖重排時才收攏）；手動拖出或拔線的設備（unzOut）仍維持原位不動。</li><li>強化「整理重複設備」（openDupClean）並於未配對提示列／虛線框標題直接加上「清理 N 台空殼」按鈕：同名空殼（如多台 01）不再互併，會一起列為空殼電腦並預設勾選純數字雜訊名稱一鍵刪除（同步清掉座位上殘留引用、支援 Ctrl+Z 復原）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.8　修正拓樸視圖交換器間線路無法順利新增／保留線號的問題，並支援從埠位與平行線視窗直接編輯線號</b><span class="tag">2026-12-07</span></div><ul><li>修正點擊拓樸線路後在浮動屬性列（#ctx）輸入線號、直接點擊空白處收合會導致線號遺失，以及打字後點「詳細」無法開啟線材面板的問題：線號改為即時寫入、補上「輸入線號」提示字，按 Enter 或點擊畫布任意處皆可完整保存。</li><li>點擊已接線的交換器／路由器／防火牆網路埠時，浮動屬性列與右側「網路埠詳細」面板現在皆直接提供「這條線的線號」輸入欄，免先找細線即可直接幫交換器間連線新增或修改線號。</li><li>兩台交換器間多條平行線收成一條粗線（openBundle）時，列表的「線號」欄支援直接原地輸入修改，點擊任一列也會同步展開右側「線材詳細」面板。</li><li>交換器／網通主幹連線填入自訂線號後，即使「顯示 ▸ 線號」未全開也會自動在拓樸線上顯示線號標籤（掃描自動線號 S-xxx／C-00x 維持隱藏不干擾畫面）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.7　修正座位線號與拓樸自動線號同步邏輯，避免重複跳出未命名網路孔並支援直接改線號不斷線</b><span class="tag">2026-12-07</span></div><ul><li>在平面圖座位「加入設備」時，若原本孔位已填好牆上線號（如 C42）而設備在拓樸上為掃描自動線號（S-xxx）或預設線號（C-00x）／空白線號，不再把牆上線號覆蓋成 S-xxx，改為保留牆上線號並自動回寫同步到拓樸連線。</li><li>座位原本已有同名但「還沒接到交換器」的佔位設備時，接上已連交換器的同名設備會直接取代該孔位，不再多開第二個重複孔；若因所有孔位皆已被其他設備佔用而新增孔位，會明確提示原因。</li><li>在 2D 平面圖與 2.5D 戰情室直接修改已連線孔位的線號（例如將 S-044 或空白孔改成 C42／C16）時，會同步更新拓樸上的該條線號並維持連線不斷開（並自動清理同座位多餘的空重複孔）。</li><li>多餘的空白未命名網路孔現在固定顯示「刪除孔」按鈕可直接移除；對未命名多餘孔按「拔掉」時也會一併清除空孔，單孔座位則改為「清空」避免誤刪最後一孔。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.6　設備右鍵選單與批次工具框新增「放入未配對框」，方便集中收納無法辨識的設備</b><span class="tag">2026-12-06</span></div><ul><li>在拓樸圖對任一終端／AP／配線架按右鍵，新增「放入未配對框」（若原本誤接線或無線會自動顯示「拔線並放入未配對框」），一鍵將無法辨識或待確認的設備收進未配對虛線框整理，不影響其他已手動拉出框外的設備，並支援 Ctrl+Z 復原。</li><li>已在未配對框內的設備右鍵提供「移出未配對框」；框選多台設備時的「已選 N 台」批次工具框也同步新增「放入未配對框」按鈕。</li></ul></div>
@@ -1519,7 +1520,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.51.9 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.51.10 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
