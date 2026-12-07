@@ -141,6 +141,21 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const unplugOk=!I.cab[sp]&&!I.cab[rp];
     S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return ctxHas&&inspHas&&modHas&&relinkOk&&unplugOk}),'點擊已接線埠位可直接「改接到其他設備（保留線號）」或「取消連線」');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),z0=ui.zoom;setZoom(1);ui.sel=null;ui.detail=null;renderAll();
+    const wClosed=parseFloat($('sizer').style.width);
+    const rightMost=[...document.querySelectorAll('#devs .dev')].sort((a,b)=>(b.offsetLeft+b.offsetWidth)-(a.offsetLeft+a.offsetWidth))[0];
+    const id=rightMost.dataset.dev;
+    /* 先滾到最右側，點最右邊設備 → #sizer 應加上右側面板緩衝寬度，讓最右設備可以完全滑到 #insp 左側不被擋 */
+    stage.scrollLeft=stage.scrollWidth;
+    ui.sel={dev:id};ui.detail=id;renderAll();
+    const wOpen=parseFloat($('sizer').style.width);
+    stage.scrollLeft=stage.scrollWidth;
+    const dr=document.querySelector(`#devs .dev[data-dev="${id}"]`).getBoundingClientRect();
+    const ir=$('insp').getBoundingClientRect();
+    const cleared=wOpen>wClosed+300&&dr.right<=ir.left;
+    ui.sel=null;ui.detail=null;renderAll();
+    const shrunkBack=Math.abs(parseFloat($('sizer').style.width)-wClosed)<10;
+    S=JSON.parse(keep);I=idx();ui.zoom=z0;renderAll();return cleared&&shrunkBack}),'點選靠右設備展開屬性面板時自動補上右側捲動緩衝並可完全露在面板左側，關閉後恢復緊湊');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

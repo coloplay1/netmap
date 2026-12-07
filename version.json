@@ -1,8 +1,8 @@
 {
- "web": "3.51.4",
+ "web": "3.51.5",
  "exe": "1.20.29",
  "date": "2026-12-06",
- "title": "修正手機工具框重疊並支援自由拖曳收合；點擊已接線埠位可直接「取消連線」或「變更連線設備」",
+ "title": "修正拓樸畫布收緊邊界後，點靠右／靠下設備被屬性面板遮住的問題",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
