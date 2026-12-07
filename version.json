@@ -1,8 +1,8 @@
 {
- "web": "3.51.5",
+ "web": "3.51.6",
  "exe": "1.20.29",
  "date": "2026-12-06",
- "title": "修正拓樸畫布收緊邊界後，點靠右／靠下設備被屬性面板遮住的問題",
+ "title": "設備右鍵選單與批次工具框新增「放入未配對框」，方便集中收納無法辨識的設備",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
