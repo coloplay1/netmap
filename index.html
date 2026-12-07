@@ -1519,10 +1519,11 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 #planView.pl-smart .plshape.icon>b{color:#0f2747;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.6)}
 #planView.pl-smart .plshape.text>b{color:#f1f5f9;text-shadow:0 1px 3px rgba(4,10,24,.9)}
 /* ── 設備：非編輯時是「發光圖示＋單行懸浮膠囊」，細節在滑鼠移入／選取時展開 ── */
-#planView.pl-smart .plcv:not(.editing) .plcard{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:230px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
-#planView.pl-smart .plcv:not(.editing) .plcard .pn{display:inline-flex;align-items:center;gap:6px;max-width:230px;padding:3px 11px 3px 3px;border-radius:999px;background:rgba(9,16,30,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,.28);color:#fff;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 6px 16px rgba(4,10,24,.5)}
-#planView.pl-smart .plcv:not(.editing) .plcard .pnt{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#planView.pl-smart .plcv:not(.editing) .plcard .psub{display:inline;font-weight:500;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#planView.pl-smart .plcv:not(.editing) .plcard{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:320px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+#planView.pl-smart .plcv:not(.editing) .plcard .pn{display:inline-flex;align-items:center;gap:6px;max-width:320px;padding:3px 11px 3px 3px;border-radius:999px;background:rgba(9,16,30,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,.28);color:#fff;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 6px 16px rgba(4,10,24,.5)}
+#planView.pl-smart .plcv:not(.editing) .plcard .pnt{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#planView.pl-smart .plcv:not(.editing) .plcard .psub{display:inline;font-weight:500;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 4 auto}
+#planView.pl-smart .plcv.pl-noip:not(.editing) .plcard .psub{display:none}
 #planView.pl-smart .plcv:not(.editing) .plcard .pdot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:#64748b;text-decoration:none}
 #planView.pl-smart .plcv:not(.editing) .plcard .pdot.ok{background:#4ade80;box-shadow:0 0 6px #22c55e}#planView.pl-smart .plcv:not(.editing) .plcard .pdot.bad{background:#fff;box-shadow:0 0 6px #fff}
 #planView.pl-smart .plcard .pic{display:inline-flex;flex:none;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#334155,#0f172a);color:#94a3b8;box-shadow:0 0 0 1px rgba(148,163,184,.35)}
@@ -1538,10 +1539,25 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 #planView.pl-smart .plcv:not(.editing) .plcard.off .pn{opacity:.6;background-image:repeating-linear-gradient(45deg,rgba(148,163,184,.12) 0 6px,transparent 6px 12px)}
 #planView.pl-smart .plcv:not(.editing) .plcard .pltagoff{display:none}
 /* 細節（IP、線號、交換器埠）：滑鼠移入或選取時，在膠囊下方展開 */
-#planView.pl-smart .plcv:not(.editing) .plcard .pdet{display:none;position:absolute;left:0;top:calc(100% + 6px);min-width:180px;max-width:240px;padding:7px 10px 8px;border-radius:10px;background:rgba(9,16,30,.95);border:1px solid rgba(56,189,248,.35);color:#e2e8f0;font-size:11px;line-height:1.45;box-shadow:0 12px 26px rgba(4,10,24,.6);z-index:2;pointer-events:none}
+#planView.pl-smart .plcv:not(.editing) .plcard .pdet{display:none;position:absolute;left:0;top:calc(100% + 6px);min-width:190px;max-width:270px;padding:7px 10px 8px;border-radius:10px;background:rgba(9,16,30,.95);border:1px solid rgba(56,189,248,.35);color:#e2e8f0;font-size:11px;line-height:1.45;box-shadow:0 12px 26px rgba(4,10,24,.6);z-index:2;pointer-events:none}
 #planView.pl-smart .plcv:not(.editing) .plcard:is(:hover,.sel) .pdet{display:block}
 #planView.pl-smart .plcv:not(.editing) .plcard:is(:hover,.sel){z-index:8}
 #planView.pl-smart .plcv.pl-lod:not(.editing) .plcard .psub{display:none}
+/* 白底建築圖反轉為暗色藍圖濾鏡 */
+.plcv>img.plbg.plbg-bp{filter:invert(1) hue-rotate(195deg) saturate(1.35) contrast(1.12) brightness(.88)!important}
+#planView.pl-smart .plcv>img.plbg.plbg-bp{mix-blend-mode:screen;filter:invert(1) hue-rotate(195deg) saturate(1.55) contrast(1.16) brightness(.92)!important}
+/* 空白智慧平面引導條 */
+.plguide{position:absolute;left:14px;bottom:14px;z-index:12;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(600px,calc(100% - 190px));padding:8px 12px;border-radius:12px;background:rgba(9,16,30,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,.35);color:#cbd5e1;font-size:12px;line-height:1.45;box-shadow:0 10px 26px rgba(4,10,24,.55)}
+.plguide b{color:#7dd3fc}
+.plguide .btn{padding:3px 9px;font-size:11.5px}
+.plguide .plgx{border:0;background:none;color:#94a3b8;cursor:pointer;font-size:14px;padding:0 4px;margin-left:auto}
+.plguide .plgx:hover{color:#fff}
+/* PDF／PPTX 多頁底圖挑選器 */
+.plpickg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;max-height:56vh;overflow:auto;margin:10px 0;padding:2px}
+.plpickc{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:10px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.plpickc:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.plpickc img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#fff;border-radius:6px}
+.plpickc span{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 選取、搜尋命中、篩選命中：外框放在膠囊上 */
 #planView.pl-smart .plcv:not(.editing) .plcard:is(.sel,.hit,.plhi,.plself){outline:none!important;box-shadow:none!important}
 #planView.pl-smart .plcv:not(.editing) .plcard.sel .pn{outline:2px solid #22d3ee;outline-offset:3px}
@@ -1561,7 +1577,7 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 #planView.pl-smart .plcv.pl-lod .plcard .pn{-webkit-backdrop-filter:none;backdrop-filter:none}
 #planView.pl-smart .plfloat .btn{background:rgba(9,16,30,.86);color:#e2e8f0;border-color:rgba(148,163,184,.25)}
 @media (prefers-reduced-motion:reduce){#planView.pl-smart .plcard.bad .pn{animation:none}}
-@media (max-width:760px){#planView.pl-smart .plstage{padding:6px;border-radius:12px}.plcats{padding-bottom:6px}.plcat{font-size:12px;padding:3px 5px 3px 10px}}
+@media (max-width:760px){#planView.pl-smart .plstage{padding:6px;border-radius:12px}.plcats{padding-bottom:6px}.plcat{font-size:12px;padding:3px 5px 3px 10px}.plguide{left:8px;right:8px;bottom:52px;max-width:none}}
 
 .plcv.pl-lod .plcard{padding:3px 6px;min-width:60px}
 .plstat{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -2321,8 +2337,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.51.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.28';
+const APP_VERSION='3.51.1',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
 const CHANGELOG=[
+ {v:'3.51.1',exe:'1.20.29',d:'2026-12-06',t:'智慧平面支援白底轉暗色藍圖、膠囊防截斷與底圖匯入支援 PDF／PPTX／Ctrl+V 貼上',i:['平面圖底圖匯入擴充支援 PDF（多頁縮圖挑選）、PPT／PPTX 與 Ctrl+V 剪貼簿直接貼圖：本機服務（netmap.exe v1.20.29）在 Windows 可原生透過 PowerPoint COM／WinRT 轉檔，純瀏覽器端則內建零套件 PPTX 圖片抽取與按需 PDF 頁面渲染。','新增「🔷 藍圖」濾鏡開關（pl.bgMode）：可把常見的白底黑線建築／CAD 平面圖一鍵反轉為科技感暗色藍圖，完美融入深藍智慧平面。','智慧平面膠囊寬度放寬至 320px 並新增「含 IP／僅名稱」切換，避免長主機名被截斷；尚未畫房間或底圖的空白智慧平面角落新增引導列，一鍵開始編輯或上傳底圖。']},
  {v:'3.51.0',d:'2026-12-05',t:'智慧平面升級為「暗外景＋明亮室內」俯視建築儀表板',i:['房間內部改成明亮的俯視地板（淺冷灰藍木紋＋中央頂燈光暈），機房是深科技藍高架地板格紋；房間外框是 7px 厚牆（上緣高光、下右立面、往底板投影），獨立畫的牆也有頂面與立面。全部在線時房間泛青色微光，有異常時厚牆與邊緣轉紅橘警示光；上傳底圖時地板自動透明，不蓋住渲染圖。','設備改成「發光類型圖示＋單行懸浮膠囊」：名稱加使用人或 IP，在線青色光暈、斷線紅色實心警報膠囊、未監控灰藍；線號、IP、交換器埠收進滑鼠移入或點選時展開的小卡。編輯模式仍是完整卡片。','房間標題改成實心深藍圓角狀態條；桌子有木紋與俯視螢幕、鍵盤剪影，機櫃是深灰機身加發光 LED 條，門、樓梯等圖示在亮地板上改成深色線條加柔光底。']},
  {v:'3.50.0',d:'2026-12-05',t:'平面圖「暗色智慧平面」風格與分類篩選膠囊',i:['平面圖頂列新增「🌃 智慧平面」切換（記在偏好設定）：深藍夜色畫布、牆面立體高光與地面陰影、房間微光邊框與室內光暈，房間左上角顯示名稱與在線統計（例如「機房 · 8/8 在線」「業務部 · 1 台異常」）；設備與座位改成毛玻璃圓角膠囊，在線青綠微光、斷線紅色呼吸警示、空孔／未監控低調灰藍，並加上類型小圖示。底圖（例如 3D 俯視渲染圖）會直接融合在深藍背景裡。','平面圖畫布上方新增分類膠囊：全部、網通／AP、電腦／座位、印表機、攝影機、異常、空孔，並顯示數量；點選後只標亮該類，其餘自動淡化，再點一次或按 Esc 恢復。標準風格也能用。','原本的互動都保留：點設備看交換器埠、右鍵選單、編輯時拖曳／框選／縮放、可調分割條、⇄ 對調與手機收合；列印仍是白底標準樣式。']},
  {v:'3.49.3',exe:'1.20.28',d:'2026-12-04',t:'修正 2.5D 居家裝飾物件與地板設定重開網頁後重置消失的問題',i:['修正本機監控服務（netmap_server.py v1.20.28）儲存專案時 PROJECT_KEYS 漏掉 isoProps、coIgnore、mode 與 isoFloor，導致每次存檔都會把 2.5D 居家物件與自訂地板清掉的問題。','網頁版同時加入本機備援鏡像（isoLocalSave／isoLocalMerge）：就算還沒更新到 netmap.exe v1.20.28，先更新網頁到 v3.49.3 就能在本機瀏覽器保留 2.5D 居家物件與地板設定，更新 exe 後即可全區網同步保存於 project.json。']},
@@ -10900,20 +10917,22 @@ function renderPlan(){const el=$('planView');const pl=curPlan();const ed=canEdit
     const lodMode=prefs.plLod||'auto';
     const legN=ed?legacySeats().length:0;
     const bodyStyle=`--pl-sw:${sideW}px;${sideH?`--pl-sh:${sideH}px;`:''}`;
+    const showGuide=plSmart()&&!ui.plEdit&&!pl.bg&&!(pl.shapes||[]).length&&!ui.plGuideOff;
     el.innerHTML=`<div class="pltb"><select id="plSel" aria-label="平面圖">${S.plans.map(p=>`<option value="${p.id}"${p.id===pl.id?' selected':''}>${esc(p.name)}</option>`).join('')}${ed?'<option value="__new">＋ 新增平面圖…</option>':''}</select>
       ${ed?`<button class="btn sm${ui.plEdit?' primary':''}" data-pl="edit">${ui.plEdit?'完成編輯':'編輯版面'}</button>`:''}
       ${!ui.plEdit?`<span class="plstat"><span class="plpill" title="這張平面圖已放置的座位／設備數量">物件 ${plDevs.length}</span>${badItems.length?`<span class="plmwrap plstat-w"><button type="button" class="plpill bad${ui.plFilter==='bad'?' on':''}" data-pl="statpop" data-mode="bad" title="點一下同時標亮所有斷線位置並展開清單">● 斷線 ${badItems.length} ▾</button>${ui.plStatPop==='bad'?planStatPopHTML('bad',badItems,empItems,empDataN,empPhoneN):''}</span>`:okN?`<span class="plpill ok" title="所有已監控設備均在線">● 連線 ${okN}</span>`:''}${empItems.length?`<span class="plmwrap plstat-w"><button type="button" class="plpill warn${ui.plFilter==='empty'?' on':''}" data-pl="statpop" data-mode="empty" title="點一下同時標亮所有空孔座位並展開空孔清單">空孔 ${empTotal} ▾</button>${ui.plStatPop==='empty'?planStatPopHTML('empty',badItems,empItems,empDataN,empPhoneN):''}</span>`:''}${ui.plFilter?'<button type="button" class="plpill" data-pl="clrfilter" title="取消標亮，恢復顯示全部座位">✕ 顯示全部</button>':''}</span>`:''}
-      ${ed&&ui.plEdit?`<button class="btn sm${ui.plTool==='box'?' primary':''}" data-pl="box" title="拖曳框選多個物件（也可以按住 Shift 拖曳）">框選</button><select id="plBoxSel" class="plsm" title="框選時要選到哪些" aria-label="框選範圍"><option value="all"${(prefs.plBoxSel||'all')==='all'?' selected':''}>框選：全部</option><option value="dev"${prefs.plBoxSel==='dev'?' selected':''}>框選：只選設備</option><option value="shape"${prefs.plBoxSel==='shape'?' selected':''}>框選：只選牆與框線</option></select><button class="btn sm${prefs.plLock?' primary':''}" data-pl="lock" title="鎖定牆、房間、隔板等框線：點不到也拖不動，只能操作座位、設備和機櫃">${prefs.plLock?'🔒 框線已鎖定':'🔓 鎖定框線'}</button><button class="btn sm${snapG?' primary':''}" data-pl="snap" title="拖曳物件自動對齊格點（10px → 20px → 關；拖曳時按住 Alt 可暫時微調）">🧲 ${snapG?snapG+'px':'關'}</button>${pl.bg&&ui.plBgAdj?'<button class="btn sm primary" data-pl="bgadj">完成調整底圖</button>':''}<span class="plmwrap"><button class="btn sm" data-pl="more" aria-expanded="false">底圖與管理 ▾</button><div class="plmpop" id="plMorePop" hidden><span class="pmsec">底圖</span><button class="btn sm" data-pl="bg">${pl.bg?'換底圖…':'上傳底圖…'}</button>${pl.bg?`<button class="btn sm${ui.plBgAdj?' primary':''}" data-pl="bgadj" title="移動、縮放底圖，對齊已經畫好的內容">${ui.plBgAdj?'✓ 完成調整底圖':'調整底圖位置與大小'}</button><button class="btn sm primary" data-pl="detect" title="從底圖自動找出座位方框、牆線，辨識方框裡的編號，對到現有的設備">自動辨識底圖…</button><label class="plop">淡 <input type="range" id="plOp" min="10" max="100" value="${Math.round((pl.op??.7)*100)}"> 濃</label><button class="btn sm" data-pl="bgdel">移除底圖</button>`:''}<hr><span class="pmsec">配置與樓層</span><button class="btn sm" data-pl="layoutimp" title="匯入座位配置檔（.json），依編號或線號自動排好">匯入配置…</button>${multiPage()?`<label class="pmsec" for="plPgLink">關聯拓樸樓層</label><select id="plPgLink" aria-label="關聯拓樸樓層"><option value="">全部樓層（不限）</option>${S.pages.map(p=>`<option value="${p.id}"${pl.page===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}<hr><span class="pmsec">這張平面圖</span><button class="btn sm" data-pl="rename">改名…</button><button class="btn sm danger" data-pl="delplan">刪除這張…</button></div></span>`:''}
-      ${legN?`<button class="btn sm primary" data-pl="seatconv" title="把串在線路中間的舊座位轉成新格式">座位轉換（${legN}）</button>`:''}<button class="btn sm plthm${plSmart()?' primary':''}" data-pl="theme" aria-pressed="${plSmart()}" title="切換平面圖風格：標準／暗色智慧平面（設定會記住）" style="margin-left:auto">🌃 智慧平面</button><button class="btn sm" data-pl="print">列印</button></div>
+      ${ed&&ui.plEdit?`<button class="btn sm${ui.plTool==='box'?' primary':''}" data-pl="box" title="拖曳框選多個物件（也可以按住 Shift 拖曳）">框選</button><select id="plBoxSel" class="plsm" title="框選時要選到哪些" aria-label="框選範圍"><option value="all"${(prefs.plBoxSel||'all')==='all'?' selected':''}>框選：全部</option><option value="dev"${prefs.plBoxSel==='dev'?' selected':''}>框選：只選設備</option><option value="shape"${prefs.plBoxSel==='shape'?' selected':''}>框選：只選牆與框線</option></select><button class="btn sm${prefs.plLock?' primary':''}" data-pl="lock" title="鎖定牆、房間、隔板等框線：點不到也拖不動，只能操作座位、設備和機櫃">${prefs.plLock?'🔒 框線已鎖定':'🔓 鎖定框線'}</button><button class="btn sm${snapG?' primary':''}" data-pl="snap" title="拖曳物件自動對齊格點（10px → 20px → 關；拖曳時按住 Alt 可暫時微調）">🧲 ${snapG?snapG+'px':'關'}</button>${pl.bg&&ui.plBgAdj?'<button class="btn sm primary" data-pl="bgadj">完成調整底圖</button>':''}<span class="plmwrap"><button class="btn sm" data-pl="more" aria-expanded="false">底圖與管理 ▾</button><div class="plmpop" id="plMorePop" hidden><span class="pmsec">底圖（支援圖檔／PDF／PPT／Ctrl+V 貼上）</span><button class="btn sm" data-pl="bg">${pl.bg?'換底圖（圖／PDF／PPT）…':'上傳底圖（圖／PDF／PPT）…'}</button>${pl.bg?`<button class="btn sm${pl.bgMode==='blueprint'?' primary':''}" data-pl="bgbp" title="把白底建築圖／CAD 轉成暗色藍圖，完美融入智慧平面">${pl.bgMode==='blueprint'?'✓ 暗色藍圖濾鏡（已開啟）':'白底轉暗色藍圖'}</button><button class="btn sm${ui.plBgAdj?' primary':''}" data-pl="bgadj" title="移動、縮放底圖，對齊已經畫好的內容">${ui.plBgAdj?'✓ 完成調整底圖':'調整底圖位置與大小'}</button><button class="btn sm primary" data-pl="detect" title="從底圖自動找出座位方框、牆線，辨識方框裡的編號，對到現有的設備">自動辨識底圖…</button><label class="plop">淡 <input type="range" id="plOp" min="10" max="100" value="${Math.round((pl.op??.7)*100)}"> 濃</label><button class="btn sm" data-pl="bgdel">移除底圖</button>`:''}<hr><span class="pmsec">配置與樓層</span><button class="btn sm" data-pl="layoutimp" title="匯入座位配置檔（.json），依編號或線號自動排好">匯入配置…</button>${multiPage()?`<label class="pmsec" for="plPgLink">關聯拓樸樓層</label><select id="plPgLink" aria-label="關聯拓樸樓層"><option value="">全部樓層（不限）</option>${S.pages.map(p=>`<option value="${p.id}"${pl.page===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}<hr><span class="pmsec">這張平面圖</span><button class="btn sm" data-pl="rename">改名…</button><button class="btn sm danger" data-pl="delplan">刪除這張…</button></div></span>`:''}
+      ${legN?`<button class="btn sm primary" data-pl="seatconv" title="把串在線路中間的舊座位轉成新格式">座位轉換（${legN}）</button>`:''}<span style="margin-left:auto;display:inline-flex;align-items:center;gap:6px">${plSmart()&&!ui.plEdit?`<button class="btn sm${prefs.plHideIp?' primary':''}" data-pl="noip" title="切換膠囊只顯示設備名稱或顯示名稱＋IP（滑鼠移入皆顯示完整資訊）">${prefs.plHideIp?'僅名稱':'含 IP'}</button>`:''}${pl.bg&&ed?`<button class="btn sm${pl.bgMode==='blueprint'?' primary':''}" data-pl="bgbp" title="將白底建築圖／CAD 轉成暗色藍圖濾鏡">🔷 藍圖</button>`:''}<button class="btn sm plthm${plSmart()?' primary':''}" data-pl="theme" aria-pressed="${plSmart()}" title="切換平面圖風格：標準／暗色智慧平面（設定會記住）">🌃 智慧平面</button><button class="btn sm" data-pl="print">列印</button></span></div>
      <div class="plbody${prefs.plSwap?' plswap':''}" id="plBody" style="${bodyStyle}">
       <div class="plstage">${!ui.plEdit?planCatBarHTML(catN):''}${ui.plEdit&&ui.plMulti&&ui.plMulti.size?planMultiHTML():''}${planHintHTML()}
-      <div class="plwrap" id="plWrap"><div class="plsize" style="width:${W*z}px;height:${H*z}px"><div class="plcv${pl.bg?' hasbg':''}${ui.plCat&&!ui.plEdit?' plcat-on':''}${ui.plEdit?' editing':''}${ui.plEdit&&prefs.plLock?' lockshp':''}${ui.plPlace||ui.plTool&&ui.plTool!=='select'?' placing':''}${planIsLod(z)?' pl-lod':''}${fCls}" id="plCv" style="width:${W}px;height:${H}px;transform:scale(${z})">
-        ${pl.bg?(reuseBg?'<i class="plbg-slot"></i>':`<img class="plbg" src="${pl.bg}" width="${pl.bw||pl.w||1600}" height="${pl.bh||pl.h||1000}" alt="" style="opacity:${pl.op??.7};left:${pl.bgx||0}px;top:${pl.bgy||0}px">`):''}${pl.bg&&ui.plEdit&&ui.plBgAdj?`<div class="plbgadj" data-plbgadj style="left:${pl.bgx||0}px;top:${pl.bgy||0}px;width:${pl.bw}px;height:${pl.bh}px"><span>拖曳移動底圖・右下角縮放</span><em data-plbgsz></em></div>`:''}
+      <div class="plwrap" id="plWrap"><div class="plsize" style="width:${W*z}px;height:${H*z}px"><div class="plcv${pl.bg?' hasbg':''}${prefs.plHideIp?' pl-noip':''}${ui.plCat&&!ui.plEdit?' plcat-on':''}${ui.plEdit?' editing':''}${ui.plEdit&&prefs.plLock?' lockshp':''}${ui.plPlace||ui.plTool&&ui.plTool!=='select'?' placing':''}${planIsLod(z)?' pl-lod':''}${fCls}" id="plCv" style="width:${W}px;height:${H}px;transform:scale(${z})">
+        ${pl.bg?(reuseBg?'<i class="plbg-slot"></i>':`<img class="plbg${pl.bgMode==='blueprint'?' plbg-bp':''}" src="${pl.bg}" width="${pl.bw||pl.w||1600}" height="${pl.bh||pl.h||1000}" alt="" style="opacity:${pl.op??.7};left:${pl.bgx||0}px;top:${pl.bgy||0}px">`):''}${pl.bg&&ui.plEdit&&ui.plBgAdj?`<div class="plbgadj" data-plbgadj style="left:${pl.bgx||0}px;top:${pl.bgy||0}px;width:${pl.bw}px;height:${pl.bh}px"><span>拖曳移動底圖・右下角縮放</span><em data-plbgsz></em></div>`:''}
         ${(pl.shapes||[]).map(s=>planShapeHTML(s,ui.plEdit)).join('')}
         ${plDevs.map(d=>planCardHTML(d,q)).join('')}</div></div></div>
+      ${showGuide?`<div class="plguide" id="plGuide"><span><b>提示</b>：目前還沒畫房間或底圖。可點「編輯版面」畫出房間，或直接按 <b>Ctrl+V</b> 貼上平面圖（也支援圖片／PDF／PPTX）。</span>${ed?'<button type="button" class="btn sm primary" data-pl="edit">編輯版面</button><button type="button" class="btn sm" data-pl="bg">上傳底圖…</button>':''}<button type="button" class="plgx" data-pl="guidex" aria-label="關閉提示">✕</button></div>`:''}
       <div class="plfloat" aria-label="縮放與顯示控制"><button class="btn sm" data-pl="zout" aria-label="縮小" title="縮小">−</button><button class="btn sm plzval" data-pl="fit" title="符合畫面">${Math.round(z*100)}%</button><button class="btn sm" data-pl="zin" aria-label="放大" title="放大">＋</button><button class="btn sm" data-pl="fit" title="符合畫面" aria-label="符合畫面">⌂</button><button class="btn sm${lodMode==='on'?' primary':''}" data-pl="lod" title="切換卡片精簡顯示（自動：縮小時隱藏 IP 與交換器埠；可切換強制精簡／完整）">${lodMode==='on'?'精簡':lodMode==='off'?'完整':'自動'}</button></div></div>
       ${ui.plEdit?`<div class="plsplit" id="plSplit" role="separator" title="拖曳調整平面圖與工具／待放清單大小"></div>${planSideHTML(pl,planCands(pl))}${planBoxHTML(pl)}`:''}</div>`;
-    if(reuseBg){const sl=el.querySelector('.plbg-slot');if(sl){oldBg.width=pl.bw||pl.w||1600;oldBg.height=pl.bh||pl.h||1000;oldBg.style.opacity=pl.op??.7;oldBg.style.left=(pl.bgx||0)+'px';oldBg.style.top=(pl.bgy||0)+'px';sl.replaceWith(oldBg)}}
+    if(reuseBg){const sl=el.querySelector('.plbg-slot');if(sl){oldBg.classList.toggle('plbg-bp',pl.bgMode==='blueprint');oldBg.width=pl.bw||pl.w||1600;oldBg.height=pl.bh||pl.h||1000;oldBg.style.opacity=pl.op??.7;oldBg.style.left=(pl.bgx||0)+'px';oldBg.style.top=(pl.bgy||0)+'px';sl.replaceWith(oldBg)}}
     const spl=$('plSplit'),pb=$('plBody');
     if(spl&&pb){
       let spDr=null;
@@ -10991,9 +11010,165 @@ function planAddDev(pl){const kinds=[['seat','座位資訊座（牆上的網路�
     else if(wires.length&&d.ports[0])d.ports[0].wire=wires[0];
     normalize(S);const nw=wireAutoPair();save();closeModal();ui.plPlace=d.id;renderPlan();toast(`已新增「${name}」${nw?`，並依線號自動接到交換器`:''}，點平面圖上的位置放上去`,true)}}
 function planNew(){if(!canEdit())return;const n=prompt('平面圖名稱（例如：3F 辦公室）',`${S.plans&&S.plans.length?S.plans.length+1+'F':'3F'} 辦公室`);if(!n){renderPlan();return}snap();S.plans=S.plans||[];const p={id:uid('pl'),name:n.trim().slice(0,30),w:1600,h:1000,shapes:[],op:.7};S.plans.push(p);ui.planId=p.id;ui.plEdit=true;ui.plZoom=0;save();renderPlan();toast('已新增平面圖：先「上傳底圖」或畫房間方塊，再把設備放上去',true)}
-function planBg(pl){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const mx=Math.max(im.width,im.height);const k=Math.min(2400/mx,Math.max(1,1600/mx));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
-  let src=cv.toDataURL('image/jpeg',.82);if(src.length>1.6e6)src=cv.toDataURL('image/jpeg',.6);snap();/* 已經畫好的東西不動，底圖放在既有內容的左上角，之後用「調整底圖」對齊 */const has=(pl.shapes||[]).length||S.devices.some(d=>d.plan&&d.plan.id===pl.id);if(!pl.bg||pl.bgx==null){if(has){const B=planBounds(pl);pl.bgx=Math.round(B.x1);pl.bgy=Math.round(B.y1)}else{pl.bgx=360;pl.bgy=360}}const keepW=pl.bg&&pl.bw?pl.bw:0;
-  pl.bg=src;if(keepW){pl.bh=Math.round(keepW*cv.height/cv.width);pl.bw=keepW}else{pl.bw=cv.width;pl.bh=cv.height}ui.plZoom=0;if(has)ui.plBgAdj=true;save();renderPlan();toast(has?'已加上底圖，原本畫好的不動；拖曳底圖和右下角把手對齊，好了按「完成調整」':`已設定底圖（${cv.width}×${cv.height}）`,true)};im.onerror=()=>toast('讀不到這個圖檔');im.src=r.result};r.readAsDataURL(f)};inp.click()}
+function planSetBgSrc(pl,dataUrl,tag){
+  return new Promise(resolve=>{
+    const im=new Image();
+    im.onload=()=>{
+      const mx=Math.max(im.width,im.height);
+      const k=Math.min(2400/mx,Math.max(1,1600/mx));
+      const cv=document.createElement('canvas');
+      cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+      const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
+      let src=cv.toDataURL('image/jpeg',.82);if(src.length>1.6e6)src=cv.toDataURL('image/jpeg',.6);
+      snap();
+      const has=(pl.shapes||[]).length||S.devices.some(d=>d.plan&&d.plan.id===pl.id);
+      if(!pl.bg||pl.bgx==null){if(has){const B=planBounds(pl);pl.bgx=Math.round(B.x1);pl.bgy=Math.round(B.y1)}else{pl.bgx=360;pl.bgy=360}}
+      const keepW=pl.bg&&pl.bw?pl.bw:0;
+      pl.bg=src;
+      if(keepW){pl.bh=Math.round(keepW*cv.height/cv.width);pl.bw=keepW}else{pl.bw=cv.width;pl.bh=cv.height}
+      ui.plZoom=0;if(has)ui.plBgAdj=true;save();renderPlan();
+      const tip=plSmart()&&pl.bgMode!=='blueprint'?'（若是白底圖，可按上方「🔷 藍圖」轉暗色風格）':'';
+      toast((has?`已${tag||'加上'}底圖，原本畫好的不動；拖曳底圖和右下角把手對齊，好了按「完成調整」`:`已${tag||'設定'}底圖（${cv.width}×${cv.height}）`)+tip,true);
+      resolve(true);
+    };
+    im.onerror=()=>{toast('讀不到這個圖檔');resolve(false)};
+    im.src=dataUrl;
+  });
+}
+function planPickBgPage(pl,pages,title,sub){
+  if(!pages||!pages.length)return;
+  if(pages.length===1){planSetBgSrc(pl,pages[0].data,'匯入');return}
+  modal(`<h2>${esc(title||'選擇要當底圖的頁面')}</h2>${sub?`<p class="hint">${esc(sub)}</p>`:''}
+    <div class="plpickg">${pages.map((p,i)=>`<button type="button" class="plpickc" data-plpi="${i}"><img src="${p.data}" alt="${esc(p.label)}"><span>${esc(p.label)}</span></button>`).join('')}</div>
+    <div class="actions"><button class="btn" data-close style="margin-left:auto">取消</button></div>`);
+  $('mod').querySelectorAll('[data-plpi]').forEach(b=>b.onclick=()=>{const p=pages[+b.dataset.plpi];closeModal();if(p)planSetBgSrc(pl,p.data,'匯入')});
+}
+async function planSrvConvert(file){
+  if(!SRV||!SRV.edit)return null;
+  try{
+    const buf=new Uint8Array(await file.arrayBuffer());
+    let bin='';const CH=0x8000;
+    for(let i=0;i<buf.length;i+=CH)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+CH));
+    const r=await api('/api/plan/convert',{body:{name:file.name,data:btoa(bin)}});
+    return r;
+  }catch(e){return null}
+}
+/* 純前端免套件解壓 .pptx（ZIP），抽出 ppt/media/ 內嵌圖片（支援 Stored=0 與 Deflate=8） */
+async function planUnzipPptxImages(ab){
+  const u8=new Uint8Array(ab),dv=new DataView(ab),out=[];
+  const dec=new TextDecoder('utf-8');
+  const mimeOf=n=>{const ext=(n.toLowerCase().match(/\.[^.]+$/)||[''])[0];return({'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.bmp':'image/bmp'})[ext]||''};
+  let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)return out;
+  const cdOff=dv.getUint32(eocd+16,true),cdCnt=dv.getUint16(eocd+10,true);
+  let pos=cdOff;
+  const entries=[];
+  for(let k=0;k<cdCnt&&pos+46<=u8.length;k++){
+    if(dv.getUint32(pos,true)!==0x02014b50)break;
+    const method=dv.getUint16(pos+10,true),compSz=dv.getUint32(pos+20,true),uncompSz=dv.getUint32(pos+24,true);
+    const nLen=dv.getUint16(pos+28,true),exLen=dv.getUint16(pos+30,true),cmLen=dv.getUint16(pos+32,true);
+    const lhOff=dv.getUint32(pos+42,true);
+    const name=dec.decode(u8.subarray(pos+46,pos+46+nLen));
+    pos+=46+nLen+exLen+cmLen;
+    const mime=mimeOf(name);
+    if(name.toLowerCase().startsWith('ppt/media/')&&mime&&uncompSz>1024)entries.push({name,mime,method,compSz,uncompSz,lhOff});
+  }
+  entries.sort((a,b)=>b.uncompSz-a.uncompSz);
+  for(const e of entries.slice(0,12)){
+    if(e.lhOff+30>u8.length||dv.getUint32(e.lhOff,true)!==0x04034b50)continue;
+    const ln=dv.getUint16(e.lhOff+26,true),lx=dv.getUint16(e.lhOff+28,true);
+    const raw=u8.subarray(e.lhOff+30+ln+lx,e.lhOff+30+ln+lx+e.compSz);
+    let bytes=null;
+    if(e.method===0)bytes=raw;
+    else if(e.method===8&&typeof DecompressionStream==='function'){
+      try{
+        const ds=new DecompressionStream('deflate-raw');
+        const w=ds.writable.getWriter();w.write(raw);w.close();
+        bytes=new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      }catch(err){}
+    }
+    if(bytes&&bytes.length){
+      const blob=new Blob([bytes],{type:e.mime});
+      const data=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(blob)});
+      const bn=e.name.split('/').pop();
+      out.push({label:`簡報圖片 ${out.length+1}（${bn}）`,data});
+    }
+  }
+  return out;
+}
+let _pdfJsP=null;
+function planLoadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  if(_pdfJsP)return _pdfJsP;
+  _pdfJsP=new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload=()=>{
+      if(window.pdfjsLib){
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      }else reject(new Error('pdfjs unavailable'));
+    };
+    sc.onerror=()=>{_pdfJsP=null;reject(new Error('load failed'))};
+    document.head.appendChild(sc);
+  });
+  return _pdfJsP;
+}
+async function planPdfToPages(file){
+  toast('正在解析 PDF 頁面…');
+  const srv=await planSrvConvert(file);
+  if(srv&&srv.pages&&srv.pages.length)return srv.pages;
+  try{
+    const lib=await planLoadPdfJs();
+    const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+    const n=Math.min(doc.numPages,12),pages=[];
+    for(let i=1;i<=n;i++){
+      const pg=await doc.getPage(i);
+      const vp0=pg.getViewport({scale:1});
+      const sc=Math.min(2.5,1920/Math.max(1,vp0.width,vp0.height));
+      const vp=pg.getViewport({scale:sc});
+      const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+      await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+      pages.push({label:`第 ${i} 頁`,data:cv.toDataURL('image/png')});
+    }
+    return pages;
+  }catch(e){
+    modal(`<h2>無法直接轉換此 PDF</h2><p class="hint">目前為離線環境且本機服務尚未支援 PDF 轉圖。最快做法：用瀏覽器或 PDF 閱讀器開啟該頁後按 <b>Win+Shift+S</b>（Mac 為 <b>⌘+Shift+4</b>）截圖，回到平面圖直接按 <b>Ctrl+V</b> 貼上即可。</p><div class="actions"><button class="btn primary" data-close style="margin-left:auto">了解</button></div>`);
+    return[];
+  }
+}
+async function planPptToPages(file){
+  toast('正在解析簡報檔案…');
+  const srv=await planSrvConvert(file);
+  if(srv&&srv.pages&&srv.pages.length)return srv.pages;
+  const isPptx=/\.pptx$/i.test(file.name);
+  if(isPptx){
+    const imgs=await planUnzipPptxImages(await file.arrayBuffer());
+    if(imgs.length)return imgs;
+  }
+  const reason=(srv&&srv.hint)||'此簡報為 PowerPoint 向量圖形（或舊版 .ppt）且目前主機未偵測到 PowerPoint 轉換工具。';
+  modal(`<h2>簡報轉換提示</h2><p class="hint">${esc(reason)}</p><ul class="hint" style="margin:6px 0 12px;padding-left:20px;line-height:1.7"><li><b>最快方法</b>：在 PowerPoint 開啟該頁，按 <b>Win+Shift+S</b> 截圖，回平面圖按 <b>Ctrl+V</b> 直接貼上。</li><li><b>高解析匯出</b>：在 PowerPoint 按「檔案 ▸ 另存新檔」選 <b>PNG</b> 或 <b>PDF</b>，再上傳到這裡。</li></ul><div class="actions"><button class="btn primary" data-close style="margin-left:auto">了解</button></div>`);
+  return[];
+}
+async function planBgFile(pl,f,tag){
+  if(!pl||!f)return;
+  const nm=String(f.name||'').toLowerCase();
+  if(f.type==='application/pdf'||nm.endsWith('.pdf')){
+    const pages=await planPdfToPages(f);
+    if(pages.length)planPickBgPage(pl,pages,`從 PDF 選擇底圖（${f.name}）`,'點選要作為平面圖底圖的頁面：');
+    return;
+  }
+  if(nm.endsWith('.pptx')||nm.endsWith('.ppt')||/presentation|powerpoint/i.test(f.type||'')){
+    const pages=await planPptToPages(f);
+    if(pages.length)planPickBgPage(pl,pages,`從簡報選擇底圖（${f.name}）`,'點選要作為平面圖底圖的投影片或圖片：');
+    return;
+  }
+  const r=new FileReader();
+  r.onload=()=>planSetBgSrc(pl,r.result,tag||'設定');
+  r.readAsDataURL(f);
+}
+function planBg(pl){const inp=document.createElement('input');inp.type='file';inp.accept='image/*,.pdf,.pptx,.ppt,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint';inp.onchange=()=>{const f=inp.files[0];if(f)planBgFile(pl,f)};inp.click()}
 function planGrid(pl){const C=planCands(pl);if(!C.length)return;snap();const W=pl.w||1600;let x=W-90,y=60;C.forEach(d=>{d.plan={id:pl.id,x,y};y+=70;if(y>(pl.h||1000)-40){y=60;x-=130}});save();renderPlan();toast(`已把 ${C.length} 台排在右邊，拖到正確的位置即可`,true)}
 function planPrint(pl){const el=$('plCv');if(!el)return;const E=planExtent(pl),W=E.x2+40,H=E.y2+40;const k=Math.min(1,1060/W,750/H);
   const html=`<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(pl.name)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0;font-family:system-ui,"Microsoft JhengHei",sans-serif}h1{font-size:14pt;margin:0 0 4mm}${PLAN_CSS}.plrs,.plsc,.pllink,.pic,.plrstat,.pdot,.psub,.rkled{display:none}.plcard{opacity:1!important;filter:none!important}.plcv{transform:scale(${k});width:${W}px!important;height:${H}px!important;overflow:hidden}</style></head><body><h1>${esc(pl.name)} · ${esc(projLabel())} · ${new Date().toLocaleDateString('zh-TW')}</h1><div style="width:${W*k}px;height:${H*k}px">${el.outerHTML.replace(/transform:scale\([^)]*\)/,'')}</div></body></html>`;
@@ -11025,6 +11200,20 @@ function planWire(){const el=$('planView');
   el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0&&e.button!==1)return;const w=e.target.closest('#plWrap');if(!w||e.target.closest('[data-pdev],[data-plshape],[data-plbgadj],#plPop'))return;if(e.button===0&&(e.shiftKey||ui.plEdit&&(ui.plTool&&ui.plTool!=='select'||ui.plPlace)))return;
     const x0=e.clientX,y0=e.clientY,sl=w.scrollLeft,st=w.scrollTop;let moved=false;const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!moved&&Math.abs(dx)+Math.abs(dy)<5)return;moved=true;planDrag.moved=true;w.style.cursor='grabbing';w.scrollLeft=sl-dx;w.scrollTop=st-dy};
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);w.style.cursor='';if(moved)setTimeout(()=>planDrag.moved=false,0)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+  addEventListener('paste',e=>{
+    if(ui.view!=='plan'||ui.ro||!canEdit())return;
+    const ae=document.activeElement;
+    if(ae&&(/INPUT|TEXTAREA|SELECT/.test(ae.tagName)||ae.isContentEditable))return;
+    if($('modalRoot')&&$('modalRoot').innerHTML)return;
+    const items=(e.clipboardData&&e.clipboardData.items)||[];
+    const imgItem=[...items].find(it=>it.kind==='file'&&/^image\//i.test(it.type||''));
+    if(!imgItem)return;
+    const f=imgItem.getAsFile();if(!f)return;
+    e.preventDefault();
+    let pl=curPlan();
+    if(!pl){snap();S.plans=S.plans||[];pl={id:uid('pl'),name:'1F 平面圖',w:1600,h:1000,shapes:[],op:.7};S.plans.push(pl);ui.planId=pl.id;ui.plEdit=true}
+    planBgFile(pl,f,'貼上');
+  });
   addEventListener('keydown',e=>{if(ui.view!=='plan'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))return;const pl=curPlan();if(!pl)return;
     if(e.key==='Escape'){if(ui.plStatPop){ui.plStatPop=null;const sp=$('plStatPop');if(sp)sp.remove();return}if(ui.plFilter&&!ui.plEdit){ui.plFilter=null;ui.plEmpKind='';renderPlan();return}if(ui.plCat&&!ui.plEdit){ui.plCat=null;renderPlan();return}}
     if(!ui.plEdit)return;
@@ -11048,6 +11237,9 @@ function planWire(){const el=$('planView');
       if(a==='swap'){prefs.plSwap=!prefs.plSwap;savePrefs();return renderPlan()}
       if(a==='pgonly'){ui.plPageOnly=ui.plPageOnly===false?true:false;return renderPlan()}
       if(a==='theme'){prefs.plTheme=plSmart()?'light':'smart';savePrefs();renderPlan();toast(plSmart()?'平面圖：暗色智慧平面':'平面圖：標準風格');return}
+      if(a==='noip'){prefs.plHideIp=!prefs.plHideIp;savePrefs();renderPlan();toast(prefs.plHideIp?'智慧平面膠囊：僅顯示名稱（移入看完整 IP）':'智慧平面膠囊：顯示名稱＋IP');return}
+      if(a==='guidex'){ui.plGuideOff=true;return renderPlan()}
+      if(a==='bgbp'&&ed){if(!pl.bg)return;snap();pl.bgMode=pl.bgMode==='blueprint'?'':'blueprint';save();renderPlan();toast(pl.bgMode==='blueprint'?'底圖已切換為暗色藍圖濾鏡':'底圖已恢復原色');return}
       if(a==='cat'){const c=b.dataset.cat||null;ui.plCat=c&&ui.plCat!==c?c:null;ui.plFilter=null;ui.plStatPop=null;ui.plEmpKind='';return renderPlan()}
       if(a==='statpop'){ui.plCat=null;const m=b.dataset.mode;if(ui.plStatPop===m){ui.plStatPop=null;ui.plFilter=null;ui.plEmpKind=''}else{ui.plFilter=m;ui.plStatPop=m;if(m!=='empty')ui.plEmpKind=''}return renderPlan()}
       if(a==='clrfilter'){ui.plFilter=null;ui.plStatPop=null;ui.plEmpKind='';return renderPlan()}
@@ -11061,7 +11253,7 @@ function planWire(){const el=$('planView');
       if(a==='detect'&&ed)return planDetectStart(pl);
       if(a==='bgadj'&&ed){ui.plBgAdj=!ui.plBgAdj;return renderPlan()}
       if(a==='layoutimp'&&ed)return planLayoutImport(pl);
-      if(a==='bgdel'&&ed){if(!confirm('拿掉這張平面圖的底圖？座位和裝潢會留著。'))return;snap();delete pl.bg;delete pl.bw;delete pl.bh;save();ui.plZoom=0;return renderPlan()}
+      if(a==='bgdel'&&ed){if(!confirm('拿掉這張平面圖的底圖？座位和裝潢會留著。'))return;snap();delete pl.bg;delete pl.bw;delete pl.bh;delete pl.bgMode;save();ui.plZoom=0;return renderPlan()}
       if(a==='add'&&ed)return planAddDev(pl);
       if(a==='rename'&&ed){modal(`<h2>平面圖改名</h2><div class="field"><label class="label" for="plRn">名稱</label><input id="plRn" maxlength="30" value="${esc(pl.name)}"></div><div class="actions"><button class="btn primary" id="plRnOk">儲存</button><button class="btn" data-close>取消</button></div>`);const i=$('plRn');setTimeout(()=>{i.focus();i.select()},30);
         const ok=()=>{const n=i.value.trim();if(!n){toast('請輸入名稱');return}snap();pl.name=n.slice(0,30);save();closeModal();renderPlan()};$('plRnOk').onclick=ok;i.onkeydown=ev=>{if(ev.key==='Enter')ok()};return}

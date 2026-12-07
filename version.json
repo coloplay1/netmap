@@ -1,8 +1,8 @@
 {
- "web": "3.51.0",
- "exe": "1.20.28",
- "date": "2026-12-04",
- "title": "修正 2.5D 居家裝飾物件與地板設定重開網頁後重置消失的問題",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.28.exe",
+ "web": "3.51.1",
+ "exe": "1.20.29",
+ "date": "2026-12-06",
+ "title": "智慧平面支援白底轉暗色藍圖、膠囊防截斷與底圖匯入支援 PDF／PPTX／Ctrl+V 貼上",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

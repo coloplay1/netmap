@@ -33,7 +33,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.28"
+VERSION = "1.20.29"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -550,6 +550,132 @@ def _pack_project(src):
     for k in PROJECT_OPT_KEYS:
         if d.get(k): out[k] = d[k]
     return out
+
+def _img_mime(name):
+    ext = os.path.splitext(str(name or "").lower())[1]
+    return {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+            ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp"}.get(ext)
+
+def convert_plan_file(name, raw_bytes, max_pages=12):
+    """將 PDF / PPTX / PPT 轉為底圖清單 [{label, data}]（純標準庫＋呼叫本機系統工具）。"""
+    import zipfile, tempfile, subprocess, shutil, glob
+    ext = os.path.splitext(str(name or "").lower())[1]
+    if not raw_bytes or len(raw_bytes) > 25 * 1024 * 1024:
+        return [], "檔案過大（上限 25 MB）或為空"
+    pages = []
+    def _pack_pngs(paths, prefix="第"):
+        out = []
+        for i, p in enumerate(paths[:max_pages], 1):
+            try:
+                with open(p, "rb") as f: b = f.read()
+                if b: out.append({"label": f"{prefix} {i} 頁", "data": "data:image/png;base64," + base64.b64encode(b).decode("ascii")})
+            except Exception: pass
+        return out
+
+    with tempfile.TemporaryDirectory(prefix="nm_plan_", ignore_cleanup_errors=True) as td:
+        src = os.path.join(td, "input" + (ext or ".bin"))
+        with open(src, "wb") as f: f.write(raw_bytes)
+        out_dir = os.path.join(td, "out"); os.makedirs(out_dir, exist_ok=True)
+        cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+        if ext in (".ppt", ".pptx"):
+            # 1) Windows 上若裝有 PowerPoint，優先以 COM 精準匯出各頁投影片 PNG
+            if os.name == "nt":
+                ps = (
+                    "$ErrorActionPreference='Stop';"
+                    "$pp=New-Object -ComObject PowerPoint.Application;"
+                    "try{$p=$pp.Presentations.Open($env:NM_SRC,$true,$false,$false);"
+                    "try{$p.Export($env:NM_OUT,'PNG',1920,1080)}finally{$p.Close()}}"
+                    "finally{$pp.Quit()}"
+                )
+                env = dict(os.environ, NM_SRC=src, NM_OUT=out_dir)
+                try:
+                    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=env, capture_output=True, timeout=45, creationflags=cflags)
+                    if r.returncode == 0:
+                        imgs = sorted(glob.glob(os.path.join(out_dir, "*.PNG")) + glob.glob(os.path.join(out_dir, "*.png")),
+                                      key=lambda p: [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", os.path.basename(p))])
+                        pages = _pack_pngs(imgs, "投影片")
+                except Exception: pass
+            # 2) 若有 LibreOffice (soffice)，轉 PDF 後交給 PDF 轉圖
+            if not pages:
+                soffice = shutil.which("soffice") or shutil.which("libreoffice")
+                if soffice:
+                    try:
+                        r = subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", out_dir, src], capture_output=True, timeout=45, creationflags=cflags)
+                        pdf_path = os.path.join(out_dir, "input.pdf")
+                        if r.returncode == 0 and os.path.exists(pdf_path):
+                            with open(pdf_path, "rb") as f: pdf_raw = f.read()
+                            pages, _ = convert_plan_file("slides.pdf", pdf_raw, max_pages=max_pages)
+                    except Exception: pass
+            # 3) 備援（零套件）：從 .pptx ZIP 抽出 ppt/media/* 內嵌圖片
+            if not pages and ext == ".pptx":
+                try:
+                    with zipfile.ZipFile(src, "r") as zf:
+                        media = [zi for zi in zf.infolist() if zi.filename.lower().startswith("ppt/media/") and _img_mime(zi.filename) and zi.file_size > 1024]
+                        media.sort(key=lambda z: z.file_size, reverse=True)
+                        for i, zi in enumerate(media[:max_pages], 1):
+                            mime = _img_mime(zi.filename)
+                            b = zf.read(zi.filename)
+                            pages.append({"label": f"簡報圖片 {i}（{os.path.basename(zi.filename)}）",
+                                          "data": f"data:{mime};base64," + base64.b64encode(b).decode("ascii")})
+                except Exception: pass
+            if not pages:
+                return [], "此簡報未含內嵌圖片，且主機未偵測到 PowerPoint／LibreOffice；建議在 PowerPoint 另存為 PNG／PDF，或直接截圖後按 Ctrl+V 貼上"
+            return pages, ""
+
+        if ext == ".pdf":
+            # 1) 系統有 pdftoppm（Poppler）或 mutool（MuPDF）
+            pdftoppm = shutil.which("pdftoppm")
+            if pdftoppm:
+                try:
+                    r = subprocess.run([pdftoppm, "-png", "-r", "150", "-l", str(max_pages), src, os.path.join(out_dir, "p")], capture_output=True, timeout=45, creationflags=cflags)
+                    if r.returncode == 0:
+                        imgs = sorted(glob.glob(os.path.join(out_dir, "p-*.png")))
+                        pages = _pack_pngs(imgs, "第")
+                except Exception: pass
+            if not pages:
+                mutool = shutil.which("mutool")
+                if mutool:
+                    try:
+                        r = subprocess.run([mutool, "draw", "-r", "150", "-o", os.path.join(out_dir, "p-%d.png"), src, f"1-{max_pages}"], capture_output=True, timeout=45, creationflags=cflags)
+                        if r.returncode == 0:
+                            imgs = sorted(glob.glob(os.path.join(out_dir, "p-*.png")),
+                                          key=lambda p: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", os.path.basename(p))])
+                            pages = _pack_pngs(imgs, "第")
+                    except Exception: pass
+            # 2) Windows 10/11 內建 WinRT Windows.Data.Pdf（零外部套件）
+            if not pages and os.name == "nt":
+                ps = (
+                    "$ErrorActionPreference='Stop';"
+                    "Add-Type -AssemblyName System.Runtime.WindowsRuntime;"
+                    "[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]|Out-Null;"
+                    "[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]|Out-Null;"
+                    "[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]|Out-Null;"
+                    "[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]|Out-Null;"
+                    "function Aw($op,$t){$m=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0].MakeGenericMethod($t);$tk=$m.Invoke($null,@($op));$tk.Wait();$tk.Result}"
+                    "function AwA($op){$m=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'})[0];$tk=$m.Invoke($null,@($op));$tk.Wait()}"
+                    "$sf=Aw ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:NM_SRC)) ([Windows.Storage.StorageFile]);"
+                    "$doc=Aw ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($sf)) ([Windows.Data.Pdf.PdfDocument]);"
+                    "$n=[Math]::Min([int]$doc.PageCount,[int]$env:NM_MAX);"
+                    "for($i=0;$i -lt $n;$i++){$pg=$doc.GetPage($i);$opt=New-Object Windows.Data.Pdf.PdfPageRenderOptions;"
+                    "$w=$pg.Size.Width;$h=$pg.Size.Height;$sc=[Math]::Min(2.5,1920/[Math]::Max(1,[Math]::Max($w,$h)));"
+                    "$opt.DestinationWidth=[uint32]($w*$sc);$opt.DestinationHeight=[uint32]($h*$sc);"
+                    "$st=New-Object Windows.Storage.Streams.InMemoryRandomAccessStream;"
+                    "AwA ($pg.RenderToStreamAsync($st,$opt));$st.Seek(0);"
+                    "$outF=[IO.Path]::Combine($env:NM_OUT,('p-'+($i+1).ToString('00')+'.png'));"
+                    "$dr=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st);"
+                    "$fs=[IO.File]::Create($outF);try{$dr.CopyTo($fs)}finally{$fs.Dispose();$dr.Dispose();$st.Dispose();$pg.Dispose()}}"
+                )
+                env = dict(os.environ, NM_SRC=src, NM_OUT=out_dir, NM_MAX=str(max_pages))
+                try:
+                    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], env=env, capture_output=True, timeout=45, creationflags=cflags)
+                    if r.returncode == 0:
+                        imgs = sorted(glob.glob(os.path.join(out_dir, "p-*.png")))
+                        pages = _pack_pngs(imgs, "第")
+                except Exception: pass
+            return pages, ("" if pages else "主機無法直接轉檔此 PDF，將改由瀏覽器解析")
+
+    return [], "僅支援圖片、PDF 與 PPT／PPTX 檔案"
 
 def norm_mac(m):
     h = re.sub(r"[^0-9a-fA-F]", "", str(m or "")).lower()
@@ -2279,7 +2405,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         st, sv = s.server.store, getattr(s.server, "service", None)
         path = urllib.parse.urlparse(s.path).path
         if not s._mutating(): return
-        try: body = s.body_json(1024 * 1024)
+        max_body = 40 * 1024 * 1024 if path == "/api/plan/convert" else 1024 * 1024
+        try: body = s.body_json(max_body)
         except Exception: return s._send(400, {"error": "bad json"})
         ip = s.client_address[0]
         if path == "/api/login":
@@ -2311,6 +2438,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if err: return s._send(400, {"error": err})
             else: return s._send(400, {"error": "unknown action"})
             return s._send(200, st.projects())
+        if path == "/api/plan/convert":
+            if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
+            fname = str(body.get("name") or "")
+            b64 = str(body.get("data") or "")
+            try: raw = base64.b64decode(b64, validate=False)
+            except Exception: return s._send(400, {"error": "檔案編碼無效"})
+            pages, hint = convert_plan_file(fname, raw)
+            return s._send(200, {"pages": pages, "hint": hint})
         if path == "/api/revs/restore":
             if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
             if not st.restore(body.get("rev"), s.who()): return s._send(404, {"error": "找不到這個版本"})

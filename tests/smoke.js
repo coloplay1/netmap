@@ -70,6 +70,17 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const card=getComputedStyle(document.querySelector(`#planView [data-pdev="${a.id}"] .pn`));const det=document.querySelector(`#planView [data-pdev="${a.id}"] .pdet`);const tip=!!det&&getComputedStyle(det).display==="none";const room=getComputedStyle(document.querySelector('#planView .plshape.rect'));const floor=/gradient/.test(room.backgroundImage)&&parseFloat(room.borderTopWidth)>=6;const glass=/blur/.test(card.backdropFilter||card.webkitBackdropFilter||'')&&parseFloat(card.borderTopLeftRadius)>=12;
     document.querySelector('#planView [data-pl="theme"]').click();const back=!$('planView').classList.contains('pl-smart')&&prefs.plTheme==='light';
     prefs.plTheme=th;savePrefs();S=JSON.parse(keep);I=idx();ui.plCat=null;setView('map');renderAll();return std&&smart&&nOk&&filt&&clr&&glass&&tip&&floor&&back}),'平面圖暗色智慧平面切換（明亮地板、厚牆、單行膠囊、細節收合）與分類膠囊篩選');
+  ok(await p.evaluate(async()=>{const keep=JSON.stringify(S),th=prefs.plTheme,hi=prefs.plHideIp;prefs.plTheme='smart';prefs.plHideIp=false;ui.plGuideOff=false;S.plans=[{id:'pl_bp',name:'空白1F',w:1200,h:800,shapes:[]}];normalize(S);I=idx();ui.planId='pl_bp';ui.plEdit=false;setView('plan');
+    const guideOk=!!$('plGuide');document.querySelector('#plGuide [data-pl="guidex"]').click();const guideOff=!$('plGuide');
+    document.querySelector('#planView [data-pl="noip"]').click();const noipOk=$('plCv').classList.contains('pl-noip');
+    const pl=curPlan();pl.bg='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';pl.bw=800;pl.bh=600;renderPlan();
+    document.querySelector('#planView [data-pl="bgbp"]').click();const bpOk=pl.bgMode==='blueprint'&&!!document.querySelector('#planView img.plbg.plbg-bp');
+    /* 測試純前端 PPTX（ZIP）圖片抽取 */
+    const mkZip=(name,data)=>{const nb=new TextEncoder().encode(name),lh=new Uint8Array(30+nb.length+data.length),lv=new DataView(lh.buffer);lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,nb.length,true);lh.set(nb,30);lh.set(data,30+nb.length);const cd=new Uint8Array(46+nb.length),cv=new DataView(cd.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,nb.length,true);cd.set(nb,46);const eo=new Uint8Array(22),ev=new DataView(eo.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,1,true);ev.setUint16(10,1,true);ev.setUint32(12,cd.length,true);ev.setUint32(16,lh.length,true);const out=new Uint8Array(lh.length+cd.length+eo.length);out.set(lh,0);out.set(cd,lh.length);out.set(eo,lh.length+cd.length);return out.buffer};
+    const fakePng=new Uint8Array(1500);fakePng.set([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
+    const imgs=await planUnzipPptxImages(mkZip('ppt/media/image1.png',fakePng));
+    const pptxOk=imgs.length===1&&imgs[0].data.startsWith('data:image/png;base64,');
+    prefs.plTheme=th;prefs.plHideIp=hi;savePrefs();ui.plGuideOff=false;S=JSON.parse(keep);I=idx();setView('map');renderAll();return guideOk&&guideOff&&noipOk&&bpOk&&pptxOk}),'智慧平面空白引導、僅名稱切換、暗色藍圖濾鏡與 PPTX 圖片抽取');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

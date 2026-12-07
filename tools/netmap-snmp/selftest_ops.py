@@ -331,6 +331,15 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td_iso:
             pass
 print("Server isoProps/isoFloor/mode persistence OK")
 
+# Floor plan PPTX embedded image extraction test
+import io as _io, zipfile as _zf
+_buf = _io.BytesIO()
+with _zf.ZipFile(_buf, "w", _zf.ZIP_DEFLATED) as _z:
+    _z.writestr("ppt/media/image1.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 2048)
+_pages, _hint = _nmsrv.convert_plan_file("office_plan.pptx", _buf.getvalue())
+assert len(_pages) == 1 and _pages[0]["data"].startswith("data:image/png;base64,"), (_pages, _hint)
+print("Plan PPTX conversion OK")
+
 
 
 
