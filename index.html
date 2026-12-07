@@ -2340,8 +2340,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.51.6',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
+const APP_VERSION='3.51.7',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
 const CHANGELOG=[
+ {v:'3.51.7',d:'2026-12-07',t:'修正座位線號與拓樸自動線號同步邏輯，避免重複跳出未命名網路孔並支援直接改線號不斷線',i:['在平面圖座位「加入設備」時，若原本孔位已填好牆上線號（如 C42）而設備在拓樸上為掃描自動線號（S-xxx）或預設線號（C-00x）／空白線號，不再把牆上線號覆蓋成 S-xxx，改為保留牆上線號並自動回寫同步到拓樸連線。','座位原本已有同名但「還沒接到交換器」的佔位設備時，接上已連交換器的同名設備會直接取代該孔位，不再多開第二個重複孔；若因所有孔位皆已被其他設備佔用而新增孔位，會明確提示原因。','在 2D 平面圖與 2.5D 戰情室直接修改已連線孔位的線號（例如將 S-044 或空白孔改成 C42／C16）時，會同步更新拓樸上的該條線號並維持連線不斷開（並自動清理同座位多餘的空重複孔）。','多餘的空白未命名網路孔現在固定顯示「刪除孔」按鈕可直接移除；對未命名多餘孔按「拔掉」時也會一併清除空孔，單孔座位則改為「清空」避免誤刪最後一孔。']},
  {v:'3.51.6',d:'2026-12-06',t:'設備右鍵選單與批次工具框新增「放入未配對框」，方便集中收納無法辨識的設備',i:['在拓樸圖對任一終端／AP／配線架按右鍵，新增「放入未配對框」（若原本誤接線或無線會自動顯示「拔線並放入未配對框」），一鍵將無法辨識或待確認的設備收進未配對虛線框整理，不影響其他已手動拉出框外的設備，並支援 Ctrl+Z 復原。','已在未配對框內的設備右鍵提供「移出未配對框」；框選多台設備時的「已選 N 台」批次工具框也同步新增「放入未配對框」按鈕。']},
  {v:'3.51.5',d:'2026-12-06',t:'修正拓樸畫布收緊邊界後，點靠右／靠下設備被屬性面板遮住的問題',i:['右側屬性面板（桌機）或底部屬性抽屜（手機）開啟時，拓樸畫布會自動在右側／底部補上對應的可捲動緩衝區，收合面板後再自動縮回，不再有滑到底仍被遮住的死角。','點選畫布最右側（或手機最底部）設備／網路埠時，若面板展開會蓋住它，畫布會自動平滑微調捲動位置把它露出來；全景對焦（fitTo）也一併避開右側屬性面板寬度。']},
  {v:'3.51.4',d:'2026-12-06',t:'修正手機工具框重疊並支援自由拖曳收合；點擊已接線埠位可直接「取消連線」或「變更連線設備」',i:['修正手機版「分頁列（主圖／分頁）」與「已選 N 台」批量工具框、浮動屬性列重疊的問題：分頁列改依頂部列實際高度對齊，批量工具框與屬性列自動避開分頁列且層級置頂。','批量工具框（#grpbar）新增「⋮⋮」拖曳標題列與「–／+」收合鈕（桌機與手機觸控皆可自由拖曳、雙擊還原位置），並補上觸控 Pointer Capture 與修正手機版 #dock／#left 拖曳跳動，所有浮動工具框皆可順暢移動不擋畫面。','點擊任何已接線的網路埠（浮動屬性列、右側／手機底部詳情卡頂部，或 2.5D 編輯模式埠位格），皆直接提供「變更連線設備（改接到…）」與「取消連線（拔線）」按鈕：改接時保留原本線號／線材屬性並直接把對端換成新設備與埠位（支援復原）。']},
@@ -3858,10 +3859,7 @@ $('inspClose').onclick=()=>{ui.sel=null;ui.multi.clear();ui.pending=null;renderA
 insp.addEventListener('focusin',e=>{ui.fieldSnapped=false;if(e.target.dataset.combo)openCombo(e.target,'')});
 insp.addEventListener('focusout',e=>{if(e.target.dataset.combo)setTimeout(()=>{if(document.activeElement!==e.target)closeCombo(e.target)},120)});
 insp.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('[data-pwj]');if(!t)return;const sm=document.querySelector(`[data-pjs="${t.dataset.pwj}"]`);if(sm)sm.innerHTML=pjStatus(t.dataset.pwj,t.value)});
-insp.addEventListener('change',e=>{const k=e.target.closest&&e.target.closest('[data-pjk]');if(k&&canEdit()&&!ui.ro){I=idx();const b=I.ports[k.dataset.pjk];if(b){snap();if(k.value==='phone')b.jk='phone';else delete b.jk;save();renderAll()}return}const t=e.target.closest('[data-pwj]');if(!t||!canEdit()||ui.ro)return;I=idx();const pid=t.dataset.pwj,p=I.ports[pid];if(!p)return;const v=t.value.trim();const c=I.cab[pid];snap();
-  if(c){c.label=v;save();renderAll();toast('已更新線號',true);return}if(v)p.wire=v;else delete p.wire;
-  {const own=I.owner[pid];if(own.type==='seat'&&p.dev&&v){const dv=S.devices.find(x=>x.id===p.dev);const u=dv&&devUplink(dv);if(u&&!u.c.label){u.c.label=v;delete p.dev}}if(own.type==='seat'){const n2=wireAutoPair();I=idx();const r=jackResolve(own,p);save();renderAll();toast(r.dev?`孔 ${v} → ${r.dev.name}${n2?'（已自動接到交換器）':''}`:v?`已記下線號 ${v}；拓樸上有同線號的線就會自動對上`:'已清除線號',true);return}}
-  const n=wireAutoPair();save();renderAll();toast(n?`已依線號 ${(I=idx(),(I.cab[pid]||{}).label||v)} 自動接到 ${(()=>{const c=I.cab[pid];return c?I.owner[c.a===pid?c.b:c.a].name:'交換器'})()}`:v?`已記下線號 ${v}；交換器埠填同一個線號就會自動接上`:'已清除線號',true)});
+insp.addEventListener('change',e=>{const k=e.target.closest&&e.target.closest('[data-pjk]');if(k&&canEdit()&&!ui.ro){I=idx();const b=I.ports[k.dataset.pjk];if(b){snap();if(k.value==='phone')b.jk='phone';else delete b.jk;save();renderAll()}return}const t=e.target.closest('[data-pwj]');if(!t||!canEdit()||ui.ro)return;seatJackSetWire(t.dataset.pwj,t.value)});
 insp.addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('[data-pwj]')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}});
 insp.addEventListener('keydown',e=>{if(e.target.id!=='dnIn')return;if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}if(e.key==='Escape'){e.target.dataset.cancel=1;e.target.blur()}});
 insp.addEventListener('focusout',e=>{const t=e.target;if(t.id!=='dnIn')return;const d=S.devices.find(x=>x.id===t.dataset.dnid);ui.dnEdit=null;const v=t.value.trim();if(d&&!t.dataset.cancel&&v&&v!==d.name&&canEdit()){snap();d.name=v.slice(0,60);save();renderAll();toast('已改名為 '+d.name,true)}else renderInsp()});
@@ -5837,7 +5835,7 @@ function isoRenderInsp(){ISO.lastAct=performance.now();
           const c=I.cab[p.id];
           const r=isSeat&&!c?jackResolve(d,p):null;
           const leftCtrl=isSeat?(!c?`<select data-ipjk="${esc(p.id)}" aria-label="孔的類型"><option value="data"${(p.jk||'data')==='data'?' selected':''}>🖧 網路</option><option value="phone"${p.jk==='phone'?' selected':''}>☎ 電話</option></select>`:`<span class="iiwlbl">${p.jk==='phone'?'☎ 電話':'🖧 網路'}</span>`):`<span class="iiwlbl">${esc(p.label||'LAN')}</span>`;
-          const actBtn=r&&(r.dev||p.wire)?`<button type="button" class="iismbtn" data-ipjoff="${esc(p.id)}" title="${r.dev?'移除對應設備':'刪除此孔'}">${r.dev?'拔掉':'刪孔'}</button>`:'<span></span>';
+          const actBtn=r&&(r.dev||p.wire||jp.length>1)?`<button type="button" class="iismbtn" data-ipjoff="${esc(p.id)}" title="${r.dev?'移除對應設備':jp.length>1?'刪除此孔':'清空線號'}">${r.dev?'拔掉':jp.length>1?'刪孔':'清空'}</button>`:'<span></span>';
           return`<div class="iiwrow">${leftCtrl}<input type="text" data-ipwj="${esc(p.id)}" value="${esc(c?c.label||'':p.wire||'')}" placeholder="${c?'這條線尚無線號':p.jk==='phone'?'例：T18':'例：C18'}" maxlength="30" autocomplete="off">${actBtn}</div><div class="iiwst" data-ipjs="${esc(p.id)}">${pjStatus(p.id)}</div>`;
         }).join('')}
       </div>`:'';
@@ -6044,23 +6042,7 @@ function isoRenderInsp(){ISO.lastAct=performance.now();
     el.querySelectorAll('[data-ipwj]').forEach(inp=>{
       inp.oninput=()=>{const sm=el.querySelector(`[data-ipjs="${inp.dataset.ipwj}"]`);if(sm)sm.innerHTML=pjStatus(inp.dataset.ipwj,inp.value)};
       inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();inp.blur()}};
-      inp.onchange=()=>{
-        if(!canEdit()||ui.ro)return;
-        I=idx();const pid=inp.dataset.ipwj,p=I.ports[pid];if(!p)return;
-        const v=inp.value.trim(),c=I.cab[pid];
-        snap();
-        if(c){c.label=v;save();renderAll();toast('已更新線號',true);return}
-        if(v)p.wire=v;else delete p.wire;
-        const own=I.owner[pid];
-        if(own&&own.type==='seat'){
-          if(p.dev&&v){const dv=S.devices.find(x=>x.id===p.dev);const u=dv&&devUplink(dv);if(u&&!u.c.label){u.c.label=v;delete p.dev}}
-          const n2=wireAutoPair();I=idx();const r=jackResolve(own,p);save();renderAll();
-          toast(r.dev?`孔 ${v} → ${r.dev.name}${n2?'（已自動接到交換器）':''}`:v?`已記下線號 ${v}；拓樸上有同線號的線就會自動對上`:'已清除線號',true);
-          return;
-        }
-        const n=wireAutoPair();save();renderAll();
-        toast(n?`已依線號 ${(I=idx(),(I.cab[pid]||{}).label||v)} 自動接線`:v?`已記下線號 ${v}；交換器埠填同一個線號就會自動接上`:'已清除線號',true);
-      };
+      inp.onchange=()=>{if(!canEdit()||ui.ro)return;seatJackSetWire(inp.dataset.ipwj,inp.value)};
     });
     el.querySelectorAll('[data-ipjk]').forEach(sel=>{
       sel.onchange=()=>{
@@ -6136,13 +6118,7 @@ function isoRenderInsp(){ISO.lastAct=performance.now();
       save();renderAll();return;
     }
     const jOff=e.target.closest('[data-ipjoff]');
-    if(jOff&&canEd&&d.type==='seat'){
-      I=idx();const b=I.ports[jOff.dataset.ipjoff];if(!b)return;
-      const r=jackResolve(d,b);snap();
-      if(r.dev){if(b.dev)delete b.dev;else if(r.c&&r.c.label&&b.wire&&planKeyN(r.c.label)===planKeyN(b.wire))delete b.wire;toast(`${r.dev.name} 已從 ${d.name} 移除`,true)}
-      else{const f0=d.ports.find(x=>x.id===b.pair);d.ports=d.ports.filter(x=>x!==b&&x!==f0);toast('已刪除這個孔',true)}
-      save();renderAll();return;
-    }
+    if(jOff&&canEd&&d.type==='seat'){seatJackUnplugOrDel(d,jOff.dataset.ipjoff);return}
     const pb=e.target.closest('[data-ipid]');
     if(pb){
       if(pb.dataset.ipcab&&canEd&&ISO.edit){
@@ -10618,7 +10594,7 @@ function planSeatHTML(d){I=I||idx();const ed=canEdit()&&!ui.ro;const seat=d.type
   const cand=seat&&q?S.devices.filter(x=>(x.type==='end'||x.type==='ap')&&!pcs.includes(x)&&[x.name,x.ip,x.mac,x.user,x.kind].join(' ').toLowerCase().includes(q)).slice(0,12):[];
   const jp=seat?d.ports.filter(p=>p.side===1):(d.type==='end'||d.type==='ap'?d.ports:[]);
   return`<div class="card plseat"><span class="label">${seat?'座位':'平面圖'}資訊</span>${inp('使用人／姓名','d.user',d.user||'','例：王小明')}
-   ${jp.length?`<span class="label" style="margin-top:8px">線號${seat?'（牆上資訊座）':''}</span><div class="pjlist">${jp.map((p,i)=>{const c=I.cab[p.id];const o=c&&I.owner[c.a===p.id?c.b:c.a];const r=seat&&!c?jackResolve(d,p):null;return`<div class="pjrow"><span class="pjn">${seat?(ed&&!c?`<select data-pjk="${p.id}" aria-label="孔的類型"><option value="data"${(p.jk||'data')==='data'?' selected':''}>🖧 網路</option><option value="phone"${p.jk==='phone'?' selected':''}>☎ 電話</option></select>`:(p.jk==='phone'?'☎ 電話':'🖧 網路')):esc(p.label)}</span><input data-pwj="${p.id}" value="${esc(c?c.label||'':p.wire||'')}" placeholder="${c?'這條線還沒有線號':p.jk==='phone'?'例：T18':'例：C18'}" maxlength="30"${ed?'':' disabled'}><small data-pjs="${p.id}">${pjStatus(p.id)}</small>${r&&ed&&(r.dev||p.wire)?`<button class="btn sm pjoff" data-pjoff="${p.id}" title="${r.dev?'這個孔不再對應這台設備':'刪除這個孔'}">${r.dev?'拔掉':'刪除孔'}</button>`:''}</div>`}).join('')}</div>${seat&&ed?'<div class="pjadds"><button class="btn sm" data-pjadd="data">＋ 網路孔</button><button class="btn sm" data-pjadd="phone">＋ 電話孔</button></div>':''}<small class="hint">${seat?'每個孔填牆上的線號：拓樸上有同線號的線，就會自動對到接在那條線上的電腦或電話。':'填交換器埠上同一個線號就會自動接上；已接線的改這裡會改線號。'}</small>`:''}
+   ${jp.length?`<span class="label" style="margin-top:8px">線號${seat?'（牆上資訊座）':''}</span><div class="pjlist">${jp.map((p,i)=>{const c=I.cab[p.id];const o=c&&I.owner[c.a===p.id?c.b:c.a];const r=seat&&!c?jackResolve(d,p):null;return`<div class="pjrow"><span class="pjn">${seat?(ed&&!c?`<select data-pjk="${p.id}" aria-label="孔的類型"><option value="data"${(p.jk||'data')==='data'?' selected':''}>🖧 網路</option><option value="phone"${p.jk==='phone'?' selected':''}>☎ 電話</option></select>`:(p.jk==='phone'?'☎ 電話':'🖧 網路')):esc(p.label)}</span><input data-pwj="${p.id}" value="${esc(c?c.label||'':p.wire||'')}" placeholder="${c?'這條線還沒有線號':p.jk==='phone'?'例：T18':'例：C18'}" maxlength="30"${ed?'':' disabled'}><small data-pjs="${p.id}">${pjStatus(p.id)}</small>${r&&ed&&(r.dev||p.wire||jp.length>1)?`<button class="btn sm pjoff" data-pjoff="${p.id}" title="${r.dev?'這個孔不再對應這台設備':jp.length>1?'刪除這個孔':'清空線號'}">${r.dev?'拔掉':jp.length>1?'刪除孔':'清空'}</button>`:''}</div>`}).join('')}</div>${seat&&ed?'<div class="pjadds"><button class="btn sm" data-pjadd="data">＋ 網路孔</button><button class="btn sm" data-pjadd="phone">＋ 電話孔</button></div>':''}<small class="hint">${seat?'每個孔填牆上的線號：拓樸上有同線號的線，就會自動對到接在那條線上的電腦或電話。':'填交換器埠上同一個線號就會自動接上；已接線的改這裡會改線號。'}</small>`:''}
    ${seat?`${seatLegacy(d)?`<span class="label" style="margin-top:8px">座位上的設備</span>${pcs.length?`<div class="rklist">${pcs.map(x=>{const st=devState(x);return`<div class="rkrow"><s class="rkst ${st}"></s><span class="rkinfo" data-plopen="${x.id}"><b>${esc(x.name)}</b><small>${esc([x.kind||typeName(x),x.ip,st==='ok'?'連線中':st==='bad'?'斷線':''].filter(Boolean).join(' · '))}</small></span>${ed?`<button class="btn sm" data-plseatoff="${x.id}" title="從這個座位拔掉">拔掉</button>`:''}</div>`}).join('')}</div>`:'<p class="hint">還沒有設備接在這個座位。</p>'}`:''}
    ${ed?(ui.plSeatAdd===d.id?`<div class="rkadd"><div class="plbh"><b>加入設備</b><button class="btn sm" data-plseat="close" style="margin-left:auto">收起</button></div>
      <div class="rknew"><select id="psK">${['PC 桌機','筆電','印表機','IP 電話','其他'].map(k=>`<option>${k}</option>`).join('')}</select><input id="psN" placeholder="名稱，例：PJ20" maxlength="40"></div>
@@ -10627,8 +10603,16 @@ function planSeatHTML(d){I=I||idx();const ed=canEdit()&&!ui.ro;const seat=d.type
      ${q?`<div class="rklist">${cand.map(x=>`<div class="rkrow"><s class="rkst ${devState(x)}"></s><span class="rkinfo"><b>${esc(x.name)}</b><small>${esc([x.kind||typeName(x),x.ip,(()=>{I=I||idx();const u=x.ports.map(p=>I.cab[p.id]).find(Boolean);if(!u)return'';const o=I.owner[x.ports.find(p=>I.cab[p.id]===u).id===u.a?u.b:u.a];return o?'接在 '+o.name:''})(),dupCands(x).length&&!x.ip&&!x.mac?'可能是重複的設備':''].filter(Boolean).join(' · '))}</small></span><button class="btn sm primary" data-plseatlink="${x.id}">接上</button></div>`).join('')||'<small class="hint">找不到符合的設備。</small>'}</div>`:''}</div>`
      :`<div class="actions"><button class="btn sm primary" data-plseat="open">＋ 加入設備</button></div>`):''}`:''}</div>`}
 /* 線號欄下方的狀態：接到哪裡（含埠號）；打字時即時預覽會接到哪個交換器埠 */
+function isAutoCableLabel(s){const t=String(s||'').trim();return!t||/^(S-\d+|C-\d{3,})$/i.test(t)}
 function pjStatus(pid,typed){I=I||idx();const p=I.ports[pid];if(!p)return'';const own0=I.owner[pid];
-  if(own0.type==='seat'&&!I.cab[pid]){const v=typed!=null?typed.trim():(p.wire||'');const r=jackResolve(own0,Object.assign({},p,{wire:v}));let h=typed!=null&&v!==(p.wire||'')?'<b>按 Enter 儲存</b> · ':'';
+  if(own0.type==='seat'&&!I.cab[pid]){const v=typed!=null?typed.trim():(p.wire||'');const changed=typed!=null&&v!==(p.wire||'');
+    const prevR=changed?jackResolve(own0,p):null;
+    if(changed&&prevR&&prevR.dev&&prevR.c&&v){
+      const k=planKeyN(v);const other=S.cables.find(x=>x!==prevR.c&&x.label&&planKeyN(x.label)===k);
+      if(!other)return`<b>按 Enter 儲存</b> · 會將 ${esc(prevR.dev.name)} 的拓樸線號改為 <b>${esc(v)}</b>`;
+      if(p.dev)return`<b>按 Enter 儲存</b> · <span style="color:#f59e0b">線號 ${esc(v)} 已被拓樸上另一條線使用</span>`;
+    }
+    const r=jackResolve(own0,Object.assign({},p,{wire:v}));let h=changed?'<b>按 Enter 儲存</b> · ':'';
     if(r.dev){const ip=planIp(r.dev);h+=`<s class="rkst ${devState(r.dev)}"></s> ${esc(r.dev.name)}${ip?' · '+esc(ip):''}${r.up?` · 接在 ${esc(r.up.d.name)} · 埠 ${esc(r.up.p.label)}`:' · <span style="color:#f59e0b">還沒接到交換器</span>'}`}
     else if(r.res)h+=`${esc(r.res.d.name)} · 埠 ${esc(r.res.p.label)} 預留了這個線號，加入設備後會自動接上`;else if(v)h+='預留，還沒有設備（拓樸上有同線號的線就會自動對上）';else h+='—';return h}
   const c=I.cab[pid];const o=c&&I.owner[c.a===pid?c.b:c.a],op=c&&I.ports[c.a===pid?c.b:c.a];
@@ -10639,13 +10623,105 @@ function pjStatus(pid,typed){I=I||idx();const p=I.ports[pid];if(!p)return'';cons
   let h=typed!=null&&v!==(p.wire||'')?'<b>按 Enter 儲存</b> · ':'';
   if(tg.length)h+=`會自動接到 ${esc(tg[0].d.name)} · 埠 ${esc(tg[0].q.label)}`;else if(used)h+=`<span style="color:#f59e0b">線號 ${esc(v)} 已經用在 ${esc(pname(used.a))} ↔ ${esc(pname(used.b))}</span>`;else h+='預留，還沒接線';
   if(sib&&!tg.length){const oc=I.cab[sib.id],oo=I.owner[oc.a===sib.id?oc.b:oc.a];h+=`<br><button class="btn sm" data-pjmv="${pid}" data-pjto="${sib.id}">這是接 ${esc(oo?oo.name:'')} 的那條線？套用到那個孔</button>`}return h}
-function planSeatLink(seat,dev){I=idx();if(seatLegacy(seat)){/* 舊格式座位：照舊接在座位前面 */const used=new Set(S.cables.flatMap(c=>[c.a,c.b]));let f=seat.ports.find(p=>p.side===0&&!used.has(p.id));if(!f){seat.ports.push(...pairPorts(seat.ports.filter(p=>p.side===0).length));f=seat.ports.filter(p=>p.side===0).pop()}const pp=dev.ports.find(p=>!used.has(p.id));if(!pp){toast(`${dev.name} 的網路埠都接了線`);return false}S.cables.push({id:uid('c'),a:f.id,b:pp.id,label:'',color:ui.lastColor,type:'Cat6',len:'',speed:'',dir:'none',wps:[]});return true}
+/* 2D 與 2.5D 共用：編輯座位孔位（或終端埠）線號，若該孔已有連線設備則同步更新拓樸線號不斷線 */
+function seatJackSetWire(pid,rawVal){
+  I=idx();const p=I.ports[pid];if(!p)return;
+  const v=String(rawVal||'').trim();const c=I.cab[pid];
+  snap();
+  if(c){c.label=v;save();renderAll();toast('已更新線號',true);return}
+  const own=I.owner[pid];
+  if(own&&own.type==='seat'){
+    const prevR=jackResolve(own,p);
+    let renamedCab=false,conflictCab=null,reverted=false;
+    if(v){
+      if(prevR.dev&&prevR.c){
+        const k=planKeyN(v);
+        const other=S.cables.find(x=>x!==prevR.c&&x.label&&planKeyN(x.label)===k);
+        if(!other){
+          p.wire=v;prevR.c.label=v;delete p.dev;renamedCab=true;
+          /* 若同座位另有一個空白重複孔佔著同線號，順手合併清掉 */
+          const dup=seatJacks(own).find(x=>x!==p&&!x.dev&&x.wire&&planKeyN(x.wire)===k&&!I.cab[x.id]);
+          if(dup){const f0=own.ports.find(x=>x.id===dup.pair);own.ports=own.ports.filter(x=>x!==dup&&x!==f0)}
+        }else{
+          conflictCab=other;
+          if(p.dev)reverted=true;else p.wire=v;
+        }
+      }else{
+        p.wire=v;
+      }
+    }else{
+      delete p.wire;
+    }
+    const n2=wireAutoPair();I=idx();const r=jackResolve(own,p);save();renderAll();
+    if(renamedCab&&r.dev)toast(`已將 ${r.dev.name} 的拓樸線號同步改為 ${v}${n2?'（已自動接到交換器）':''}`,true);
+    else if(reverted)toast(`線號 ${v} 已被拓樸上另一條線使用，此孔仍維持對應 ${prevR.dev.name}`);
+    else if(conflictCab&&r.dev)toast(`線號 ${v} 已在拓樸中對應 ${r.dev.name}${n2?'（已自動接到交換器）':''}`,true);
+    else toast(r.dev?`孔 ${v||'（未命名）'} → ${r.dev.name}${n2?'（已自動接到交換器）':''}`:v?`已記下線號 ${v}；拓樸上有同線號的線就會自動對上`:'已清除線號',true);
+    return;
+  }
+  if(v)p.wire=v;else delete p.wire;
+  const n=wireAutoPair();save();renderAll();
+  toast(n?`已依線號 ${(I=idx(),(I.cab[pid]||{}).label||v)} 自動接到 ${(()=>{const cc=I.cab[pid];return cc?I.owner[cc.a===pid?cc.b:cc.a].name:'交換器'})()}`:v?`已記下線號 ${v}；交換器埠填同一個線號就會自動接上`:'已清除線號',true);
+}
+/* 2D 與 2.5D 共用：拔掉孔上對應設備，或刪除多餘空孔（單孔座位只清空線號，保留孔位） */
+function seatJackUnplugOrDel(d,pid){
+  I=idx();const b=I.ports[pid];if(!b)return;
+  const r=jackResolve(d,b);snap();
+  if(r.dev){
+    if(b.dev)delete b.dev;
+    else if(r.c&&r.c.label&&b.wire&&planKeyN(r.c.label)===planKeyN(b.wire))delete b.wire;
+    if(!b.wire&&seatJacks(d).length>1){
+      const f0=d.ports.find(x=>x.id===b.pair);
+      d.ports=d.ports.filter(x=>x!==b&&x!==f0);
+      toast(`${r.dev.name} 已從 ${d.name} 移除，並清除多餘的未命名孔（拓樸接線不變）`,true);
+    }else{
+      toast(`${r.dev.name} 已從 ${d.name} 移除（拓樸接線不變）`,true);
+    }
+  }else if(seatJacks(d).length<=1){
+    delete b.wire;delete b.dev;
+    toast('已清空這個孔的線號',true);
+  }else{
+    const f0=d.ports.find(x=>x.id===b.pair);
+    d.ports=d.ports.filter(x=>x!==b&&x!==f0);
+    toast('已刪除這個孔',true);
+  }
+  save();renderAll();
+}
+function planSeatLink(seat,dev){planSeatLink._msg='';I=idx();if(seatLegacy(seat)){/* 舊格式座位：照舊接在座位前面 */const used=new Set(S.cables.flatMap(c=>[c.a,c.b]));let f=seat.ports.find(p=>p.side===0&&!used.has(p.id));if(!f){seat.ports.push(...pairPorts(seat.ports.filter(p=>p.side===0).length));f=seat.ports.filter(p=>p.side===0).pop()}const pp=dev.ports.find(p=>!used.has(p.id));if(!pp){toast(`${dev.name} 的網路埠都接了線`);return false}S.cables.push({id:uid('c'),a:f.id,b:pp.id,label:'',color:ui.lastColor,type:'Cat6',len:'',speed:'',dir:'none',wps:[]});return true}
   const want=isPhone(dev)?'phone':'data';const rows=seatRows(seat);if(rows.some(r=>r.dev===dev))return true;
-  let b=(rows.find(r=>!r.dev&&(r.b.jk||'data')===want&&r.b.wire)||rows.find(r=>!r.dev&&(r.b.jk||'data')===want)||rows.find(r=>!r.dev&&!r.b.wire)||{}).b;if(b&&!b.wire&&(b.jk||'data')!==want){if(want==='phone')b.jk='phone';else delete b.jk}
-  if(!b){seat.ports.push(...pairPorts(seat.ports.filter(p=>p.side===0).length));normalize(S);b=seatJacks(seat).pop();if(want==='phone')b.jk='phone'}
   const u=devUplink(dev);
-  if(u){if(u.c.label){if(b.wire&&planKeyN(b.wire)!==planKeyN(u.c.label))toast(`${dev.name} 的線號是 ${u.c.label}，這個孔的線號改成 ${u.c.label}`);b.wire=u.c.label;delete b.dev}else if(b.wire){u.c.label=b.wire;delete b.dev}else b.dev=dev.id;return true}
-  b.dev=dev.id;wireAutoPair();return true}
+  let b=null,replacedUnwired=false,addedJack=false;
+  /* 優先 1：若座位上已有同名但「還沒接到交換器」的舊佔位設備，直接沿用那個孔取代（優先於未命名的第 2 個預留孔） */
+  if(u){
+    const sameUnwired=rows.find(r=>r.dev&&r.b.dev&&!r.up&&(r.b.jk||'data')===want&&planKeyN(r.dev.name)===planKeyN(dev.name));
+    if(sameUnwired){b=sameUnwired.b;replacedUnwired=true}
+  }
+  /* 優先 2：同類型且已填線號的空孔 → 同類型空孔 → 任意未命名空孔 */
+  if(!b)b=(rows.find(r=>!r.dev&&(r.b.jk||'data')===want&&r.b.wire)||rows.find(r=>!r.dev&&(r.b.jk||'data')===want)||rows.find(r=>!r.dev&&!r.b.wire)||{}).b;
+  if(b&&!b.wire&&(b.jk||'data')!==want){if(want==='phone')b.jk='phone';else delete b.jk}
+  if(!b){seat.ports.push(...pairPorts(seat.ports.filter(p=>p.side===0).length));normalize(S);b=seatJacks(seat).pop();if(want==='phone')b.jk='phone';addedJack=true}
+  const usedExtra=!replacedUnwired&&(addedJack||(!b.wire&&rows.some(r=>r.dev)));
+  if(u){
+    const bKey=planKeyN(b.wire||'');
+    const bTaken=bKey&&S.cables.find(x=>x!==u.c&&x.label&&planKeyN(x.label)===bKey);
+    if(b.wire&&isAutoCableLabel(u.c.label)&&!bTaken){
+      const oldLab=u.c.label;
+      u.c.label=b.wire;delete b.dev;
+      planSeatLink._msg=replacedUnwired?`（已取代原未接線的 ${dev.name}，並將拓樸線號${oldLab?' '+oldLab:''} 改為 ${b.wire}）`:(oldLab&&planKeyN(oldLab)!==bKey?`（已將拓樸自動線號 ${oldLab} 同步為 ${b.wire}）`:`（拓樸線號已同步為 ${b.wire}）`);
+    }else if(u.c.label){
+      if(b.wire&&planKeyN(b.wire)!==planKeyN(u.c.label))planSeatLink._msg=`（${dev.name} 的拓樸線號是 ${u.c.label}，此孔已同步為 ${u.c.label}）`;
+      else if(usedExtra)planSeatLink._msg=`（原孔已有設備，已放到網路孔 ${u.c.label}）`;
+      b.wire=u.c.label;delete b.dev;
+    }else{
+      b.dev=dev.id;
+      if(usedExtra)planSeatLink._msg='（原孔已有設備，已放到未命名的備用網路孔；若要改用原孔請先拔掉舊設備，或直接填上線號）';
+      else if(bTaken)planSeatLink._msg=`（線號 ${b.wire} 已被拓樸上另一條線使用，暫以設備直接對應）`;
+    }
+    return true;
+  }
+  b.dev=dev.id;wireAutoPair();
+  if(usedExtra)planSeatLink._msg='（原孔已有設備，已放到另一個網路孔）';
+  return true}
 function seatLinkResolve(seat,dev){I=idx();const c=dev.ports.map(p=>I.cab[p.id]).find(Boolean);if(!c){toast(`${dev.name} 沒有網路埠`);return}const dp=dev.ports.find(p=>I.cab[p.id]===c);const oid=c.a===dp.id?c.b:c.a,o=I.owner[oid];
   let st=[];try{st=trace(dp.id)}catch(e){}const other=o.type==='seat'?o:null;const C=dupCands(seat).map(x=>x.d);const same=other&&C.includes(other);
   const doInsert=()=>{snap();const used=new Set(S.cables.flatMap(x=>[x.a,x.b]));let back=seat.ports.find(p=>p.side===1&&!used.has(p.id)&&p.wire&&c.label&&planKeyN(p.wire)===planKeyN(c.label))||seat.ports.find(p=>p.side===1&&!used.has(p.id)&&p.wire)||seat.ports.find(p=>p.side===1&&!used.has(p.id));if(!back){seat.ports.push(...pairPorts(seat.ports.filter(p=>p.side===0).length));normalize(S);back=seat.ports.filter(p=>p.side===1).pop()}
@@ -10660,7 +10736,7 @@ function seatLinkResolve(seat,dev){I=idx();const c=dev.ports.map(p=>I.cab[p.id])
    <div class="actions"><button class="btn" data-close>取消</button></div>`);
   $('mod').querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>{const k=b.dataset.sr;closeModal();
     if(k==='merge'){mergeDev(other,seat,false);return}
-    if(k==='move'){snap();S.cables=S.cables.filter(x=>x!==c);if(planSeatLink(seat,dev)){save();renderAll();toast(`${dev.name} 已改接到 ${seat.name}`,true)}return}
+    if(k==='move'){snap();S.cables=S.cables.filter(x=>x!==c);if(planSeatLink(seat,dev)){save();renderAll();toast(`${dev.name} 已改接到 ${seat.name}${planSeatLink._msg||''}`,true)}return}
     if(k==='insert'){S.undo&&0;doInsert()}})}
 /* 拓樸上「交換器 ↔ 電腦」直接接線，而線號正好是某個座位預留的線號：自動把那個座位插在中間，平面圖就會顯示這台電腦 */
 function autoSeatInsert(){const I2=idx();const R=new Map();S.devices.forEach(d=>{if(d.type!=='seat')return;d.ports.forEach(p=>{if(p.side===1&&p.wire&&!I2.cab[p.id]){const k=planKeyN(p.wire);if(!R.has(k))R.set(k,{seat:d,back:p})}})});if(!R.size)return 0;let n=0;
@@ -10670,14 +10746,14 @@ function autoSeatInsert(){const I2=idx();const R=new Map();S.devices.forEach(d=>
   return n}
 function planSeatClick(e){const d=ui.sel&&ui.sel.dev&&S.devices.find(x=>x.id===ui.sel.dev);if(!d)return false;const ed=canEdit()&&!ui.ro;
   const mvb=e.target.closest('[data-pjmv]');if(mvb&&canEdit()&&!ui.ro){I=idx();const from=I.ports[mvb.dataset.pjmv],to=mvb.dataset.pjto,c=I.cab[to];const inp=document.querySelector(`[data-pwj="${mvb.dataset.pjmv}"]`);const v=(inp&&inp.value.trim())||from.wire||'';if(!c||!v)return true;snap();c.label=v;delete from.wire;const n=wireAutoPair();save();renderAll();toast(`已把線號 ${v} 套用到接 ${(I.owner[c.a===to?c.b:c.a]||{}).name||''} 的那條線`,true);return true}
-  const pjo=e.target.closest('[data-pjoff]');if(pjo&&canEdit()&&!ui.ro){I=idx();const b=I.ports[pjo.dataset.pjoff];const r=jackResolve(d,b);snap();if(r.dev){if(b.dev)delete b.dev;else if(r.c&&r.c.label&&b.wire&&planKeyN(r.c.label)===planKeyN(b.wire)){delete b.wire}toast(`${r.dev.name} 已從 ${d.name} 移除（拓樸接線不變）`,true)}else{const f=d.ports.find(x=>x.id===b.pair);d.ports=d.ports.filter(x=>x!==b&&x!==f);toast('已刪除這個孔',true)}save();renderAll();return true}
+  const pjo=e.target.closest('[data-pjoff]');if(pjo&&canEdit()&&!ui.ro){seatJackUnplugOrDel(d,pjo.dataset.pjoff);return true}
   const pja=e.target.closest('[data-pjadd]');if(pja&&canEdit()&&!ui.ro){snap();const np=pairPorts(d.ports.filter(p=>p.side===0).length);d.ports.push(...np);normalize(S);if(pja.dataset.pjadd==='phone')seatJacks(d).pop().jk='phone';save();renderAll();setTimeout(()=>{const L=document.querySelectorAll('[data-pwj]');if(L.length)L[L.length-1].focus()},50);return true}
   const op=e.target.closest('[data-plopen]');if(op){ui.sel={dev:op.dataset.plopen};ui.detail=op.dataset.plopen;renderAll();return true}
   const b=e.target.closest('[data-plseat]');if(b&&ed){const a=b.dataset.plseat;if(a==='open'){ui.plSeatAdd=d.id;ui.plSeatQ='';renderInsp();setTimeout(()=>{const n=$('psN');if(n)n.focus()},40)}
     if(a==='close'){ui.plSeatAdd=null;renderInsp()}
-    if(a==='new'){const name=$('psN').value.trim();if(!name){toast('請輸入名稱');$('psN').focus();return true}snap();const pc=addDev('end',{name,kind:$('psK').value,ip:$('psI').value.trim()||undefined,x:d.x,y:(d.y||0)+130});pc.fromPlan=true;if(planSeatLink(d,pc)){normalize(S);save();ui.plSeatAdd=null;renderAll();toast(`已新增 ${name}，接在 ${d.name}`,true)}}
+    if(a==='new'){const name=$('psN').value.trim();if(!name){toast('請輸入名稱');$('psN').focus();return true}snap();const pc=addDev('end',{name,kind:$('psK').value,ip:$('psI').value.trim()||undefined,x:d.x,y:(d.y||0)+130});pc.fromPlan=true;if(planSeatLink(d,pc)){normalize(S);save();ui.plSeatAdd=null;renderAll();toast(`已新增 ${name}，接在 ${d.name}${planSeatLink._msg||''}`,true)}}
     return true}
-  const lk=e.target.closest('[data-plseatlink]');if(lk&&ed){const x=S.devices.find(y=>y.id===lk.dataset.plseatlink);if(!x)return true;I=idx();if(seatLegacy(d)&&!x.ports.some(p=>!I.cab[p.id])){seatLinkResolve(d,x);return true}snap();if(planSeatLink(d,x)){save();ui.plSeatAdd=null;ui.plSeatQ='';renderAll();toast(`${x.name} 已接到 ${d.name}`,true)}return true}
+  const lk=e.target.closest('[data-plseatlink]');if(lk&&ed){const x=S.devices.find(y=>y.id===lk.dataset.plseatlink);if(!x)return true;I=idx();if(seatLegacy(d)&&!x.ports.some(p=>!I.cab[p.id])){seatLinkResolve(d,x);return true}snap();if(planSeatLink(d,x)){save();ui.plSeatAdd=null;ui.plSeatQ='';renderAll();toast(`${x.name} 已接到 ${d.name}${planSeatLink._msg||''}`,true)}return true}
   const off=e.target.closest('[data-plseatoff]');if(off&&ed){const x=S.devices.find(y=>y.id===off.dataset.plseatoff);if(!x)return true;const sp=new Set(d.ports.map(p=>p.id)),xp=new Set(x.ports.map(p=>p.id));const c=S.cables.find(c=>(sp.has(c.a)&&xp.has(c.b))||(sp.has(c.b)&&xp.has(c.a)));if(!c){toast(`${x.name} 不是直接接在這個座位上，請到拓樸調整`);return true}snap();S.cables=S.cables.filter(y=>y!==c);save();renderAll();toast(`已把 ${x.name} 從 ${d.name} 拔掉`,true);return true}
   return false}
 /* 點埠：接到的座位或設備還沒放在平面圖上，問要不要放上去 */

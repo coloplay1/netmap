@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.6 · netmap.exe v1.20.29</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.7 · netmap.exe v1.20.29</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.51.6</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.51.7</a>
   </div>
 </div>
 
@@ -1252,7 +1252,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.51.6　設備右鍵選單與批次工具框新增「放入未配對框」，方便集中收納無法辨識的設備</b><span class="tag new">最新 · 2026-12-06</span></div><ul><li>在拓樸圖對任一終端／AP／配線架按右鍵，新增「放入未配對框」（若原本誤接線或無線會自動顯示「拔線並放入未配對框」），一鍵將無法辨識或待確認的設備收進未配對虛線框整理，不影響其他已手動拉出框外的設備，並支援 Ctrl+Z 復原。</li><li>已在未配對框內的設備右鍵提供「移出未配對框」；框選多台設備時的「已選 N 台」批次工具框也同步新增「放入未配對框」按鈕。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.7　修正座位線號與拓樸自動線號同步邏輯，避免重複跳出未命名網路孔並支援直接改線號不斷線</b><span class="tag new">最新 · 2026-12-07</span></div><ul><li>在平面圖座位「加入設備」時，若原本孔位已填好牆上線號（如 C42）而設備在拓樸上為掃描自動線號（S-xxx）或預設線號（C-00x）／空白線號，不再把牆上線號覆蓋成 S-xxx，改為保留牆上線號並自動回寫同步到拓樸連線。</li><li>座位原本已有同名但「還沒接到交換器」的佔位設備時，接上已連交換器的同名設備會直接取代該孔位，不再多開第二個重複孔；若因所有孔位皆已被其他設備佔用而新增孔位，會明確提示原因。</li><li>在 2D 平面圖與 2.5D 戰情室直接修改已連線孔位的線號（例如將 S-044 或空白孔改成 C42／C16）時，會同步更新拓樸上的該條線號並維持連線不斷開（並自動清理同座位多餘的空重複孔）。</li><li>多餘的空白未命名網路孔現在固定顯示「刪除孔」按鈕可直接移除；對未命名多餘孔按「拔掉」時也會一併清除空孔，單孔座位則改為「清空」避免誤刪最後一孔。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.6　設備右鍵選單與批次工具框新增「放入未配對框」，方便集中收納無法辨識的設備</b><span class="tag">2026-12-06</span></div><ul><li>在拓樸圖對任一終端／AP／配線架按右鍵，新增「放入未配對框」（若原本誤接線或無線會自動顯示「拔線並放入未配對框」），一鍵將無法辨識或待確認的設備收進未配對虛線框整理，不影響其他已手動拉出框外的設備，並支援 Ctrl+Z 復原。</li><li>已在未配對框內的設備右鍵提供「移出未配對框」；框選多台設備時的「已選 N 台」批次工具框也同步新增「放入未配對框」按鈕。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.5　修正拓樸畫布收緊邊界後，點靠右／靠下設備被屬性面板遮住的問題</b><span class="tag">2026-12-06</span></div><ul><li>右側屬性面板（桌機）或底部屬性抽屜（手機）開啟時，拓樸畫布會自動在右側／底部補上對應的可捲動緩衝區，收合面板後再自動縮回，不再有滑到底仍被遮住的死角。</li><li>點選畫布最右側（或手機最底部）設備／網路埠時，若面板展開會蓋住它，畫布會自動平滑微調捲動位置把它露出來；全景對焦（fitTo）也一併避開右側屬性面板寬度。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.4　修正手機工具框重疊並支援自由拖曳收合；點擊已接線埠位可直接「取消連線」或「變更連線設備」</b><span class="tag">2026-12-06</span></div><ul><li>修正手機版「分頁列（主圖／分頁）」與「已選 N 台」批量工具框、浮動屬性列重疊的問題：分頁列改依頂部列實際高度對齊，批量工具框與屬性列自動避開分頁列且層級置頂。</li><li>批量工具框（#grpbar）新增「⋮⋮」拖曳標題列與「–／+」收合鈕（桌機與手機觸控皆可自由拖曳、雙擊還原位置），並補上觸控 Pointer Capture 與修正手機版 #dock／#left 拖曳跳動，所有浮動工具框皆可順暢移動不擋畫面。</li><li>點擊任何已接線的網路埠（浮動屬性列、右側／手機底部詳情卡頂部，或 2.5D 編輯模式埠位格），皆直接提供「變更連線設備（改接到…）」與「取消連線（拔線）」按鈕：改接時保留原本線號／線材屬性並直接把對端換成新設備與埠位（支援復原）。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.3　拓樸畫布邊界改依目前可見物件自動收合，移除／搬移遠處設備後不再殘留大片留白</b><span class="tag">2026-12-06</span></div><ul><li>拓樸視圖捲動邊界改由目前頁面實際可見物件（設備含縮放、未配對框、分頁區域框與可見連線錨點）動態計算，不再受已刪除、已移近、已收進 VM 或其他分頁的舊座標撐大。</li><li>畫布四周留白改為緊湊動態邊距（取代舊版固定 900px 大外框與 1800×1200 最低寬高），拖曳、搬移或刪除遠端設備後立即自動縮回邊界並保持畫面不跳動。</li><li>往外拖曳設備時仍會即時擴展畫布邊界，沒有隱形牆；視窗縮放、捲動縮放（Ctrl＋滾輪）、右鍵選單與選取屬性列座標同步對齊。</li></ul></div>
@@ -1516,7 +1517,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.51.6 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.51.7 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

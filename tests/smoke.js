@@ -173,6 +173,41 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     if(outBtn)outBtn.click();
     const outOk=!u.unz&&!!u.unzOut;
     S=JSON.parse(keep);I=idx();renderAll();return hasBtn&&inBox&&hasOut&&outOk}),'設備右鍵選單「放入未配對框」與「移出未配對框」（不動到其他框外設備）');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    if(!S.plans.length)S.plans=[{id:'pl_j',name:'1F',w:1200,h:800,shapes:[]}];
+    const sw=addDev('sw',{name:'GS1900',x:120,y:120});
+    /* 情境 1：C42（預設 2 孔）第 1 孔已有未接線 PJ33，再接上已連交換器（S-044）的 PJ33 → 取代第 1 孔、保留 C42 並把拓樸 S-044 改為 C42（不佔第 2 孔） */
+    const s1=addDev('seat',{name:'C42',x:0,y:0});s1.plan={id:curPlan().id,x:200,y:200};
+    const oldPc=addDev('end',{name:'PJ33',kind:'PC 桌機',x:300,y:200});
+    const realPc=addDev('end',{name:'PJ33',kind:'PC 桌機',ip:'192.168.3.35',x:420,y:200});
+    normalize(S);I=idx();
+    seatJacks(s1)[0].wire='C42';seatJacks(s1)[0].dev=oldPc.id;
+    const c1={id:uid('c'),a:sw.ports[0].id,b:realPc.ports[0].id,label:'S-044',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]};
+    S.cables.push(c1);I=idx();
+    planSeatLink(s1,realPc);I=idx();
+    const r1=jackResolve(s1,seatJacks(s1)[0]);
+    const r1b=jackResolve(s1,seatJacks(s1)[1]);
+    const case1Ok=seatJacks(s1)[0].wire==='C42'&&c1.label==='C42'&&r1.dev===realPc&&r1.up&&r1.up.d===sw&&!r1b.dev&&!r1b.label;
+    /* 情境 2：已有空孔 C16 與未命名第 2 孔接 PJ50（無線號），把第 2 孔改成 C16 → 同步拓樸線號不斷線且自動合併重複空孔 */
+    const s2=addDev('seat',{name:'PJ50',x:0,y:0});s2.plan={id:curPlan().id,x:400,y:200};
+    const pc2=addDev('end',{name:'PJ50',kind:'PC 桌機',ip:'192.168.3.170',x:520,y:200});
+    normalize(S);I=idx();
+    const c2={id:uid('c'),a:sw.ports[1].id,b:pc2.ports[0].id,label:'',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]};
+    S.cables.push(c2);I=idx();
+    const j2=seatJacks(s2);j2[0].wire='C16';j2[1].dev=pc2.id;
+    seatJackSetWire(j2[1].id,'C16');I=idx();
+    const r2=jackResolve(s2,seatJacks(s2)[0]);
+    const case2Ok=seatJacks(s2).length===1&&seatJacks(s2)[0].wire==='C16'&&c2.label==='C16'&&r2.dev===pc2&&r2.up&&r2.up.d===sw;
+    /* 情境 3：多出來的空白未命名孔可顯示「刪除孔」並直接刪除 */
+    s2.ports.push(...pairPorts(s2.ports.filter(p=>p.side===0).length));normalize(S);I=idx();
+    ui.sel={dev:s2.id};ui.detail=s2.id;setView('plan');renderAll();
+    const extraJack=seatJacks(s2)[1];
+    const delBtn=document.querySelector(`[data-pjoff="${extraJack.id}"]`);
+    const hasDelBtn=!!delBtn&&delBtn.textContent.includes('刪除孔');
+    if(delBtn)delBtn.click();I=idx();
+    const deletedOk=seatJacks(s2).length===1;
+    S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
+    return case1Ok&&case2Ok&&hasDelBtn&&deletedOk}),'座位線號與拓樸自動線號同步（保留牆上線號、同名未接線取代、改線號不斷線與刪除多餘未命名孔）');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
