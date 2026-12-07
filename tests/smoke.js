@@ -239,6 +239,36 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const kept3=c2.label==='TRUNK-03';
     prefs.layers.label=lb0;prefs.bundle=bd0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return hasPh&&kept1&&visLbl&&portEditHas&&kept2&&kept3}),'拓樸交換器間線路可從浮動屬性列、已接線埠位與平行線視窗直接新增／修改線號並保留顯示');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+    if(!S.plans.length)S.plans=[{id:'pl_sh',name:'1F',w:1200,h:800,shapes:[]}];
+    const pl=curPlan();
+    const tokOk=planFixTok('-1')==='1'&&!planLooksLikePcName('-1')&&!planLooksLikePcName('01')&&!planLooksLikePcName('3514')&&planLooksLikePcName('PJ20')&&planLooksLikePcName('PC-01');
+    /* 平面圖匯入含 01、02 與真實主機名 PJ99：不該幫 01/02 建空殼 PC，且新未配對設備自動收進未配對框 */
+    const beforeEnds=S.devices.filter(d=>d.type==='end').length;
+    planLayoutApply(pl,{W:1000,H:800,walls:[],boxes:[{x:100,y:100,w:80,h:60,tokens:['01']},{x:220,y:100,w:80,h:60,tokens:['C91','PJ99']}]},{walls:false,parts:false,matched:true,mkNew:true,users:false,keep:true});
+    const pj99=S.devices.find(d=>d.type==='end'&&d.name==='PJ99');
+    const noJunkPc=!S.devices.some(d=>d.type==='end'&&d.name==='01')&&S.devices.filter(d=>d.type==='end').length===beforeEnds+1&&!!pj99&&!!pj99.unz;
+    /* 模擬既有遺留的 -1、01、01、02 空殼電腦：#unzChip/#unzBox 顯示「清理空殼」，openDupClean 不把 01 與 01 互併且預設全勾一鍵刪除 */
+    setView('map');
+    const j1=addDev('end',{name:'-1',kind:'PC 桌機',x:80,y:500});j1.fromPlan=true;
+    const j2=addDev('end',{name:'01',kind:'PC 桌機',x:260,y:500});j2.fromPlan=true;
+    const j3=addDev('end',{name:'01',kind:'PC 桌機',x:440,y:500});j3.fromPlan=true;
+    const j4=addDev('end',{name:'02',kind:'PC 桌機',x:620,y:500});j4.fromPlan=true;
+    normalize(S);I=idx();renderAll();
+    const hasCleanBtn=!!document.querySelector('[data-unz="clean"]');
+    openDupClean();
+    const checkedIds=new Set([...document.querySelectorAll('#mod [data-dc="d"]:checked')].map(x=>x.value));
+    const preCheckedAll=[j1,j2,j3,j4].every(x=>checkedIds.has(x.id));
+    $('dcGo').click();
+    const cleanedAll=[j1,j2,j3,j4].every(x=>!S.devices.some(d=>d.id===x.id));
+    /* 合併掃描後 placeIfNeeded 自動將新未配對設備收進未配對框 */
+    const sc1=addDev('end',{name:'business22',ip:'192.168.3.183',x:800,y:500});
+    normalize(S);I=idx();
+    sessionStorage.setItem('rtRelayout',JSON.stringify({how:'merge',had:true}));
+    placeIfNeeded();
+    const mergeGathered=!!sc1.unz;
+    prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
+    return tokOk&&noJunkPc&&hasCleanBtn&&preCheckedAll&&cleanedAll&&mergeGathered}),'平面圖辨識不誤建純數字空殼電腦（-1/01/02）、掃描／匯入自動收進未配對框與一鍵清理空殼');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

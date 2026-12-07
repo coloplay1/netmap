@@ -1,8 +1,8 @@
 {
- "web": "3.51.8",
+ "web": "3.51.9",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "修正拓樸視圖交換器間線路無法順利新增／保留線號的問題，並支援從埠位與平行線視窗直接編輯線號",
+ "title": "修正平面圖辨識誤建純數字空殼電腦（-1、01、02…）、掃描／匯入未配對設備自動收進虛線框與一鍵清理空殼",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
