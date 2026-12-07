@@ -106,6 +106,21 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const isoOk=isoHas&&vc.vmHost===h1.id&&ISO.selId===h1.id;
     setIsoMode(false);S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return kindOk&&orderOk&&assignedOk&&movedOk&&ejectOk&&isoOk}),'虛擬伺服器種類（不佔機櫃）與 2D／2.5D 右側欄所屬實體主機直接歸入／移轉／移出');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),z0=ui.zoom;setZoom(1);
+    const sz=()=>({w:parseFloat($('sizer').style.width),h:parseFloat($('sizer').style.height)});
+    const base=sz();
+    /* 在很遠處加一台設備 → 邊界跟著擴大 */
+    const far=addDev('end',{name:'FarDev',kind:'PC 桌機',x:5200,y:3600});
+    normalize(S);I=idx();renderCanvas();const expanded=sz();
+    /* 刪掉遠處設備 → 邊界立刻縮回原本大小，不留白 */
+    S.devices=S.devices.filter(x=>x.id!==far.id);I=idx();renderCanvas();const shrunk=sz();
+    /* 把全部可見設備整體平移到很右下角 (x+3000, y+2400) → 左上也不會留 3000px 空白，sizer 寬高維持一致 */
+    S.devices.forEach(d=>{d.x+=3000;d.y+=2400});S.cables.forEach(c=>(c.wps||[]).forEach(w=>{w.x+=3000;w.y+=2400}));
+    renderCanvas();const shifted=sz();
+    const ok1=expanded.w>base.w+2000&&expanded.h>base.h+1500;
+    const ok2=Math.abs(shrunk.w-base.w)<40&&Math.abs(shrunk.h-base.h)<40;
+    const ok3=Math.abs(shifted.w-base.w)<40&&Math.abs(shifted.h-base.h)<40;
+    S=JSON.parse(keep);I=idx();ui.zoom=z0;renderAll();return ok1&&ok2&&ok3}),'拓樸畫布邊界依目前可見物件自動伸縮，移除遠處設備或整體偏移後不留大片空白');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

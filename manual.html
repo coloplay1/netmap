@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.2 · netmap.exe v1.20.29</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.3 · netmap.exe v1.20.29</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.51.2</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.51.3</a>
   </div>
 </div>
 
@@ -1252,7 +1252,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.51.2　新增「虛擬伺服器」設備種類，右側欄與 2.5D 資訊頁直接提供「所屬實體主機（VM 歸屬）」下拉選單</b><span class="tag new">最新 · 2026-12-06</span></div><ul><li>終端設備「種類」新增「虛擬伺服器」選項（專屬虛線分層圖示，不佔實體機櫃 U 位，並附 VMware／vCenter／Hyper-V／Proxmox 等常用型號建議）。</li><li>右側設定卡與 2.5D 戰情室「設備資訊」分頁，直接在「種類」下方顯示「所屬實體主機（VM 歸屬）」下拉選單（實體「伺服器」優先排最前面）：免捲動到底部找按鈕，一選即可將 vCenter 或各台 VM 直接歸入對應實體主機（或在不同實體主機之間移轉、移出為獨立設備、建立新實體主機）。</li><li>將既有設備歸入實體主機或從實體主機「＋ 新增 VM」時，自動將設備種類設為「虛擬伺服器」。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.3　拓樸畫布邊界改依目前可見物件自動收合，移除／搬移遠處設備後不再殘留大片留白</b><span class="tag new">最新 · 2026-12-06</span></div><ul><li>拓樸視圖捲動邊界改由目前頁面實際可見物件（設備含縮放、未配對框、分頁區域框與可見連線錨點）動態計算，不再受已刪除、已移近、已收進 VM 或其他分頁的舊座標撐大。</li><li>畫布四周留白改為緊湊動態邊距（取代舊版固定 900px 大外框與 1800×1200 最低寬高），拖曳、搬移或刪除遠端設備後立即自動縮回邊界並保持畫面不跳動。</li><li>往外拖曳設備時仍會即時擴展畫布邊界，沒有隱形牆；視窗縮放、捲動縮放（Ctrl＋滾輪）、右鍵選單與選取屬性列座標同步對齊。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.2　新增「虛擬伺服器」設備種類，右側欄與 2.5D 資訊頁直接提供「所屬實體主機（VM 歸屬）」下拉選單</b><span class="tag">2026-12-06</span></div><ul><li>終端設備「種類」新增「虛擬伺服器」選項（專屬虛線分層圖示，不佔實體機櫃 U 位，並附 VMware／vCenter／Hyper-V／Proxmox 等常用型號建議）。</li><li>右側設定卡與 2.5D 戰情室「設備資訊」分頁，直接在「種類」下方顯示「所屬實體主機（VM 歸屬）」下拉選單（實體「伺服器」優先排最前面）：免捲動到底部找按鈕，一選即可將 vCenter 或各台 VM 直接歸入對應實體主機（或在不同實體主機之間移轉、移出為獨立設備、建立新實體主機）。</li><li>將既有設備歸入實體主機或從實體主機「＋ 新增 VM」時，自動將設備種類設為「虛擬伺服器」。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.1　智慧平面支援白底轉暗色藍圖、膠囊防截斷與底圖匯入支援 PDF／PPTX／Ctrl+V 貼上</b><span class="tag">2026-12-06</span><span class="tag">netmap.exe 1.20.29</span></div><ul><li>平面圖底圖匯入擴充支援 PDF（多頁縮圖挑選）、PPT／PPTX 與 Ctrl+V 剪貼簿直接貼圖：本機服務（netmap.exe v1.20.29）在 Windows 可原生透過 PowerPoint COM／WinRT 轉檔，純瀏覽器端則內建零套件 PPTX 圖片抽取與按需 PDF 頁面渲染。</li><li>新增「🔷 藍圖」濾鏡開關（pl.bgMode）：可把常見的白底黑線建築／CAD 平面圖一鍵反轉為科技感暗色藍圖，完美融入深藍智慧平面。</li><li>智慧平面膠囊寬度放寬至 320px 並新增「含 IP／僅名稱」切換，避免長主機名被截斷；尚未畫房間或底圖的空白智慧平面角落新增引導列，一鍵開始編輯或上傳底圖。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.0　智慧平面升級為「暗外景＋明亮室內」俯視建築儀表板</b><span class="tag">2026-12-05</span></div><ul><li>房間內部改成明亮的俯視地板（淺冷灰藍木紋＋中央頂燈光暈），機房是深科技藍高架地板格紋；房間外框是 7px 厚牆（上緣高光、下右立面、往底板投影），獨立畫的牆也有頂面與立面。全部在線時房間泛青色微光，有異常時厚牆與邊緣轉紅橘警示光；上傳底圖時地板自動透明，不蓋住渲染圖。</li><li>設備改成「發光類型圖示＋單行懸浮膠囊」：名稱加使用人或 IP，在線青色光暈、斷線紅色實心警報膠囊、未監控灰藍；線號、IP、交換器埠收進滑鼠移入或點選時展開的小卡。編輯模式仍是完整卡片。</li><li>房間標題改成實心深藍圓角狀態條；桌子有木紋與俯視螢幕、鍵盤剪影，機櫃是深灰機身加發光 LED 條，門、樓梯等圖示在亮地板上改成深色線條加柔光底。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.50.0　平面圖「暗色智慧平面」風格與分類篩選膠囊</b><span class="tag">2026-12-05</span></div><ul><li>平面圖頂列新增「🌃 智慧平面」切換（記在偏好設定）：深藍夜色畫布、牆面立體高光與地面陰影、房間微光邊框與室內光暈，房間左上角顯示名稱與在線統計（例如「機房 · 8/8 在線」「業務部 · 1 台異常」）；設備與座位改成毛玻璃圓角膠囊，在線青綠微光、斷線紅色呼吸警示、空孔／未監控低調灰藍，並加上類型小圖示。底圖（例如 3D 俯視渲染圖）會直接融合在深藍背景裡。</li><li>平面圖畫布上方新增分類膠囊：全部、網通／AP、電腦／座位、印表機、攝影機、異常、空孔，並顯示數量；點選後只標亮該類，其餘自動淡化，再點一次或按 Esc 恢復。標準風格也能用。</li><li>原本的互動都保留：點設備看交換器埠、右鍵選單、編輯時拖曳／框選／縮放、可調分割條、⇄ 對調與手機收合；列印仍是白底標準樣式。</li></ul></div>
@@ -1512,7 +1513,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.51.2 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.51.3 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
