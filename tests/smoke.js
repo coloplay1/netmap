@@ -208,6 +208,37 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const deletedOk=seatJacks(s2).length===1;
     S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
     return case1Ok&&case2Ok&&hasDelBtn&&deletedOk}),'座位線號與拓樸自動線號同步（保留牆上線號、同名未接線取代、改線號不斷線與刪除多餘未命名孔）');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),lb0=prefs.layers.label,bd0=prefs.bundle;
+    const sw1=addDev('sw',{name:'SW-A',x:120,y:120});
+    const sw2=addDev('sw',{name:'SW-B',x:480,y:120});
+    normalize(S);I=idx();
+    const c1={id:uid('c'),a:sw1.ports[0].id,b:sw2.ports[0].id,label:'',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]};
+    S.cables.push(c1);I=idx();prefs.layers.label=0;prefs.ctxOn=true;
+    /* 1. 點線後在 #ctx 輸入線號（不按 Enter）直接點空白處，線號須完整保留且自訂主幹線號可見 */
+    ui.sel={cable:c1.id};ui.detail=null;renderAll();
+    const ci=$('ctx').querySelector('[data-cxc="label"]');
+    const hasPh=!!ci&&!!ci.placeholder;
+    ci.value='TRUNK-01';ci.dispatchEvent(new Event('input',{bubbles:true}));
+    ui.sel=null;renderAll();
+    const kept1=c1.label==='TRUNK-01';
+    const visLbl=[...document.querySelectorAll('#deco .lbl text')].some(t=>t.textContent.includes('TRUNK-01'));
+    /* 2. 點已接線的交換器埠，#ctx 與右側埠位詳情皆可直接改線號 */
+    ui.sel={port:sw1.ports[0].id};ui.detail=sw1.ports[0].id;renderAll();
+    const pi=$('ctx').querySelector('[data-cxp="clabel"]');
+    const inspPw=document.querySelector(`#insp [data-pwj="${sw1.ports[0].id}"]`);
+    const portEditHas=!!pi&&!!inspPw;
+    if(pi){pi.value='TRUNK-02';pi.dispatchEvent(new Event('input',{bubbles:true}))}
+    const kept2=c1.label==='TRUNK-02';
+    /* 3. 兩台交換器多條平行線收成粗線時，openBundle 列表可直接修改線號 */
+    const c2={id:uid('c'),a:sw1.ports[1].id,b:sw2.ports[1].id,label:'',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]};
+    S.cables.push(c2);prefs.bundle=true;I=idx();ui.sel=null;ui.detail=null;renderAll();
+    openBundle(bundleKey(c1));
+    const bi=document.querySelector(`#mod [data-blab="${c2.id}"]`);
+    if(bi){bi.value='TRUNK-03';bi.dispatchEvent(new Event('input',{bubbles:true}))}
+    closeModal();
+    const kept3=c2.label==='TRUNK-03';
+    prefs.layers.label=lb0;prefs.bundle=bd0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
+    return hasPh&&kept1&&visLbl&&portEditHas&&kept2&&kept3}),'拓樸交換器間線路可從浮動屬性列、已接線埠位與平行線視窗直接新增／修改線號並保留顯示');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
