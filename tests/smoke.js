@@ -81,6 +81,31 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const imgs=await planUnzipPptxImages(mkZip('ppt/media/image1.png',fakePng));
     const pptxOk=imgs.length===1&&imgs[0].data.startsWith('data:image/png;base64,');
     prefs.plTheme=th;prefs.plHideIp=hi;savePrefs();ui.plGuideOff=false;S=JSON.parse(keep);I=idx();setView('map');renderAll();return guideOk&&guideOff&&noipOk&&bpOk&&pptxOk}),'智慧平面空白引導、僅名稱切換、暗色藍圖濾鏡與 PPTX 圖片抽取');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    const h1=addDev('end',{name:'HP-DL380p-01',kind:'伺服器',brand:'HPE',model:'ProLiant DL380p Gen8',ip:'192.168.10.1',track:'ip',x:120,y:120});
+    const h2=addDev('end',{name:'HP-DL380p-02',kind:'伺服器',brand:'HPE',model:'ProLiant DL380p Gen8',ip:'192.168.10.2',track:'ip',x:320,y:120});
+    const vc=addDev('end',{name:'vCenter',kind:'PC 桌機',ip:'192.168.10.5',x:520,y:120});
+    normalize(S);I=idx();ui.sel={dev:vc.id};ui.detail=vc.id;renderAll();
+    const kindOk=END_KINDS.includes('虛擬伺服器')&&!rackable({type:'end',kind:'虛擬伺服器'});
+    const sel=$('devVmHost');const firstOpt=sel&&sel.options[1]&&sel.options[1].value;
+    const orderOk=!!sel&&(firstOpt===h1.id||firstOpt===h2.id);
+    /* 從右側欄下拉直接歸入 HP-DL380p-01 */
+    sel.value=h1.id;sel.dispatchEvent(new Event('change',{bubbles:true}));
+    const assignedOk=vc.vmHost===h1.id&&vc.kind==='虛擬伺服器'&&!document.querySelector(`#devs [data-dev="${vc.id}"]`)&&ui.sel.dev===h1.id&&!!document.querySelector(`[data-vmrow="${vc.id}"]`);
+    /* 點開 VM 並用下拉移轉到 HP-DL380p-02，再移出為獨立設備 */
+    ui.sel={dev:vc.id};ui.detail=vc.id;renderAll();
+    const sel2=$('devVmHost');sel2.value=h2.id;sel2.dispatchEvent(new Event('change',{bubbles:true}));
+    const movedOk=vc.vmHost===h2.id&&vmsOf(h1).length===0&&vmsOf(h2).length===1;
+    ui.sel={dev:vc.id};ui.detail=vc.id;renderAll();
+    const sel3=$('devVmHost');sel3.value='';sel3.dispatchEvent(new Event('change',{bubbles:true}));
+    const ejectOk=!vc.vmHost&&!!document.querySelector(`#devs [data-dev="${vc.id}"]`);
+    /* 2.5D 設備資訊分頁也有 #iiVmHost 並可直接歸入 */
+    setIsoMode(true);ISO.edit=true;ISO.selId=vc.id;ISO.inspTab='info';isoRenderInsp();
+    const ii=$('iiVmHost');const isoHas=!!ii;
+    if(ii){ii.value=h1.id;ii.onchange({target:ii})}
+    const isoOk=isoHas&&vc.vmHost===h1.id&&ISO.selId===h1.id;
+    setIsoMode(false);S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
+    return kindOk&&orderOk&&assignedOk&&movedOk&&ejectOk&&isoOk}),'虛擬伺服器種類（不佔機櫃）與 2D／2.5D 右側欄所屬實體主機直接歸入／移轉／移出');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
