@@ -284,8 +284,19 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     /* 2. 在未配對框內全選按「整理排列」→ 不被 drawUnz 反蓋、全部留在框內且互不重疊 */
     ui.grp=new Set(all15.map(d=>d.id));ui.grpRoot=null;grpTidy();
     const tidyInUnzOk=all15.every(d=>d.unz)&&noOverlap(all15);
+    /* 3. 即使圖上有隱藏平面圖座位放在 y=5000，重整／再集中時未配對框維持在原位不彈飛，且 putIntoUnz 不會強制跳轉視角 */
+    const hidSeat=addDev('seat',{name:'座位 H99',x:60,y:5200});
+    normalize(S);I=idx();
+    const bxBefore=Math.min(...all15.map(d=>d.x)),byBefore=Math.min(...all15.map(d=>d.y));
+    ui.unzSig=null;gatherUnpaired(true);
+    const stayInPlace=Math.abs(Math.min(...all15.map(d=>d.x))-bxBefore)<=10&&Math.abs(Math.min(...all15.map(d=>d.y))-byBefore)<=10;
+    const extra=addDev('end',{name:'EXTRA-PC',ip:'192.168.9.99',x:260,y:120});extra.unzOut=true;
+    normalize(S);I=idx();renderAll();
+    const sl0=stage.scrollLeft,st0=stage.scrollTop;
+    putIntoUnz([extra.id]);
+    const noJump=Math.abs(stage.scrollLeft-sl0)<40&&Math.abs(stage.scrollTop-st0)<40&&!!extra.unz;
     prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.grp.clear();ui.sel=null;ui.detail=null;renderAll();
-    return allIn&&packClean&&tidyInUnzOk}),'未配對框可不限距離一次收入大量設備且不重疊，框內「整理排列」穩定生效不被反蓋');
+    return allIn&&packClean&&tidyInUnzOk&&stayInPlace&&noJump}),'未配對框可不限距離一次收入大量設備、重整／再集中固定原地不因隱藏座位彈飛，且放入未配對框視角不跳動');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
