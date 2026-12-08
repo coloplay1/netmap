@@ -1,8 +1,8 @@
 {
- "web": "3.51.19",
+ "web": "3.51.20",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "改善掃描漏抓電腦問題：網段探索支援「填入圖上所有網段」、防呆提醒與原生 ICMP 重試，SNMP 合併不再漏掉已接線埠後方的新設備",
+ "title": "拓樸視圖支援自動帶入平面圖「使用人／姓名」並可直接於設備屬性編輯、搜尋與雙向同步",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

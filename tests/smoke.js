@@ -438,6 +438,33 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const notCovered=!!(hit&&(hit===m||m.contains(hit)));
     m.hidden=true;
     return topMost&&inView&&notCovered}),'右鍵選單固定位於最上層（不被分頁列／工具列遮住）且在畫面底部時自動往上展開完整顯示');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    /* 1. 平面圖座位填入使用人 → 拓樸對應電腦自動顯示 👤 使用人，且可直接搜尋到 */
+    const sw=S.devices.find(d=>d.type==='sw')||addDev('sw',{name:'SW-U',n:8,x:100,y:100});
+    const pc=addDev('end',{name:'PJ13',kind:'PC 桌機',ip:'192.168.3.58',x:300,y:260});
+    const st=addDev('seat',{name:'座位 PJ13',x:500,y:260});st.user='王小明';
+    if(!S.plans.length)S.plans=[{id:'pl_u',name:'1F',w:1200,h:800,shapes:[]}];
+    st.plan={id:S.plans[0].id,x:200,y:200};
+    const fp=sw.ports.find(p=>!I.cab[p.id])||sw.ports[0];
+    S.cables.push({id:uid('c'),a:fp.id,b:pc.ports[0].id,label:'C24',color:'#2C6FB7',type:'Cat6',wps:[]});
+    const sb=st.ports.find(p=>p.side===1);if(sb)sb.wire='C24';
+    normalize(S);I=idx();renderAll();
+    const cardTxt=(document.querySelector(`#devs .dev[data-dev="${pc.id}"] .duser`)||{}).textContent||'';
+    const fromSeatOk=cardTxt.includes('王小明');
+    ui.q='王小明';const m=computeMatches();const searchOk=!!(m&&m.devs.has(pc.id));ui.q='';
+    /* 2. 拓樸設備屬性可直接填寫使用人，並覆寫卡片顯示與反向帶入無使用人的座位 */
+    ui.sel={dev:pc.id};ui.detail=pc.id;renderInsp();
+    const uIn=document.querySelector('#insp [data-f="d.user"]');
+    let editOk=false,revPlanOk=false;
+    if(uIn){
+      uIn.value='林小美';uIn.dispatchEvent(new Event('input',{bubbles:true}));
+      renderCanvas();
+      editOk=pc.user==='林小美'&&((document.querySelector(`#devs .dev[data-dev="${pc.id}"] .duser`)||{}).textContent||'').includes('林小美');
+      st.user='';
+      revPlanOk=planCardHTML(st,'').includes('林小美');
+    }
+    S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
+    return fromSeatOk&&searchOk&&editOk&&revPlanOk}),'拓樸自動帶入平面圖座位使用人、支援於拓樸屬性直接編輯與搜尋，並雙向同步回平面圖');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
