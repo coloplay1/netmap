@@ -326,6 +326,17 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     prefs.swGroup=sg0;if(lod0===undefined)delete prefs.lod;else prefs.lod=lod0;
     S=JSON.parse(keep);I=idx();setZoom(z0||1);renderAll();
     return swBoxes>0&&swHidden&&noLodHide&&kOk&&modalOk}),'交換器分組虛線框可顯示與切換、縮放 50% 以下預設不隱藏設備，且終端設備種類自動辨識與批次套用正確');
+  ok(await p.evaluate(()=>{const pos0=prefs.ctxPos,c=S.cables[0],hd=document.querySelector('header.top').getBoundingClientRect();
+    ui.sel={cable:c.id};prefs.ctxOn=true;prefs.ctxPos={x:300,y:4};renderAll();
+    const rPin=$('ctx').getBoundingClientRect();
+    const pinOk=!$('ctx').hidden&&rPin.top>=hd.bottom-1;
+    prefs.ctxPos=null;renderAll();
+    const sr=stage.getBoundingClientRect();
+    positionCtx(toCanvas({clientX:sr.left+400,clientY:sr.top+10}));
+    const rTop=$('ctx').getBoundingClientRect();
+    const topOk=rTop.top>=hd.bottom-1;
+    prefs.ctxPos=pos0;ui.sel=null;renderAll();
+    return pinOk&&topOk}),'線路／埠位浮動屬性框固定或跟隨上方錨點時皆保留頂部安全邊界不卡進頂部列');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
