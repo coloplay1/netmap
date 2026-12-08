@@ -465,6 +465,51 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     }
     S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return fromSeatOk&&searchOk&&editOk&&revPlanOk}),'拓樸自動帶入平面圖座位使用人、支援於拓樸屬性直接編輯與搜尋，並雙向同步回平面圖');
+  ok(await p.evaluate(()=>{
+    const keep=JSON.stringify(S);
+    if(!S.plans||!S.plans.length)S.plans=[{id:'pl_pc',name:'1F',w:1200,h:800,shapes:[]}];
+    const pl=S.plans[0];
+    const sw=S.devices.find(d=>d.type==='sw')||addDev('sw',{name:'D-LINK02',n:16,x:100,y:100});
+    const existPc=addDev('end',{name:'PJ50',kind:'PC 桌機',ip:'192.168.3.50',x:300,y:260});
+    const swP1=sw.ports.find(p=>!I.cab[p.id]);
+    S.cables.push({id:uid('c'),a:swP1.id,b:existPc.ports[0].id,label:'C16',color:'#2563eb',type:'Cat6',dir:'none',wps:[]});
+    const newPc=addDev('end',{name:'PC-171',kind:'PC 桌機',user:'張三',x:500,y:260});
+    newPc.plan={id:pl.id,x:420,y:320};
+    normalize(S);I=idx();setView('plan');ui.plEdit=true;ui.plSel=newPc.id;ui.sel={dev:newPc.id};ui.detail=newPc.id;renderAll();
+    /* 1. 網路埠狀態提供「＋ 連線到交換器／設備…」與「＋ 新增網路埠」 */
+    const hasLinkBtn=!!document.querySelector('#insp [data-pllink]');
+    const hasAddPortBtn=!!document.querySelector('#insp [data-pladdport]');
+    const pCnt0=newPc.ports.length;
+    document.querySelector('#insp [data-pladdport]').click();
+    const addPortOk=newPc.ports.length===pCnt0+1;
+    /* 2. 線號衝突時顯示「改放既有的 PJ50」與「轉成資訊座」並能一鍵轉成資訊座且自動對上 PJ50 */
+    const wIn=document.querySelector('#insp [data-pwj]');
+    let conflictBtnsOk=false,toSeatOk=false,useExistOk=false,autoPairOk=false;
+    if(wIn){
+      wIn.value='C16';wIn.dispatchEvent(new Event('input',{bubbles:true}));
+      conflictBtnsOk=!!document.querySelector('#insp [data-pjuse]')&&!!document.querySelector('#insp [data-pjseat]');
+      /* 先測改放既有 PJ50 */
+      const snapBefore=JSON.stringify(S),origX=newPc.plan.x,origY=newPc.plan.y;
+      document.querySelector('#insp [data-pjuse]').click();
+      useExistOk=!!(existPc.plan&&existPc.plan.x===origX&&existPc.plan.y===origY&&existPc.user==='張三'&&!S.devices.some(x=>x.id===newPc.id));
+      /* 還原後測轉成資訊座 */
+      S=JSON.parse(snapBefore);I=idx();ui.plSel=newPc.id;ui.sel={dev:newPc.id};ui.detail=newPc.id;renderAll();
+      const wIn2=document.querySelector('#insp [data-pwj]');
+      wIn2.value='C16';wIn2.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#insp [data-pjseat]').click();
+      const conv=S.devices.find(x=>x.id===newPc.id);
+      toSeatOk=!!(conv&&conv.type==='seat'&&planInfo(conv).pcs.some(x=>x.name==='PJ50'));
+    }
+    /* 3. 非座位電腦輸入交換器預留線號可透過 wireAutoPair 自動接上，且兩台電腦不互接 */
+    const sw2=S.devices.find(d=>d.id===sw.id);
+    const swFree=sw2.ports.find(p=>!I.cab[p.id]);
+    const pcAuto=addDev('end',{name:'PC-172',kind:'PC 桌機',x:560,y:260});
+    pcAuto.plan={id:pl.id,x:520,y:320};
+    swFree.wire='C88';pcAuto.ports[0].wire='C88';
+    const paired=wireAutoPair();I=idx();
+    autoPairOk=paired>=1&&!!I.cab[pcAuto.ports[0].id]&&I.cab[pcAuto.ports[0].id].label==='C88';
+    S=JSON.parse(keep);I=idx();ui.plEdit=false;ui.sel=null;ui.detail=null;setView('map');renderAll();
+    return hasLinkBtn&&hasAddPortBtn&&addPortOk&&conflictBtnsOk&&useExistOk&&toSeatOk&&autoPairOk}),'平面圖電腦可直接連線交換器、新增網路埠、一鍵解決線號衝突（改放既有設備／轉成資訊座），並支援非座位自動線號配對');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
