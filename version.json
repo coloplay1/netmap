@@ -1,8 +1,8 @@
 {
- "web": "3.51.16",
+ "web": "3.51.17",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "清楚區分「SNMP 無回應但 Ping 正常」，並在沒有回應清單與設備屬性新增一鍵「只留 Ping（停用 SNMP）」",
+ "title": "新增「收緊留白（保留相對位置）」一鍵壓縮過大空隙、拉回離群設備與未配對框，並縮小畫布外圍多餘捲動邊距",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

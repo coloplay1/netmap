@@ -407,6 +407,26 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     }
     ui.live=prevLive;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return inspOk&&modOk&&clearOk&&reOnOk}),'Ping 正常但 SNMP 無回應時清楚區分原因，並可一鍵「只留 Ping（停用 SNMP）」立即消除紅字與重新啟用');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    /* 1. 製造遠處離群設備、L 形遠處未配對框與跑偏的走線錨點，測一鍵收緊留白 */
+    const dFar=addDev('end',{name:'遠處PC',x:4600,y:2900});dFar.unzOut=true;
+    const u1=addDev('end',{name:'未配對A',x:3600,y:1900});u1.unz=true;
+    const u2=addDev('end',{name:'未配對B',x:3850,y:1900});u2.unz=true;
+    const c0=S.cables[0];if(c0)c0.wps=[{x:5800,y:4200}];
+    normalize(S);I=idx();renderCanvas();
+    const b0=canvasBounds();const w0=b0.r-b0.l,h0=b0.b-b0.t;
+    const unzDx0=u2.x-u1.x,unzDy0=u2.y-u1.y;
+    const sw=S.devices.find(d=>d.type==='sw'),fw=S.devices.find(d=>d.type==='fw');
+    const relBefore=sw&&fw?Math.sign(sw.x-fw.x):0;
+    $('zCompact').click();
+    const b1=canvasBounds();const w1=b1.r-b1.l,h1=b1.b-b1.t;
+    const relAfter=sw&&fw?Math.sign(sw.x-fw.x):0;
+    const shrunk=w1<w0*0.6&&h1<h0*0.7;
+    const wpCleaned=!c0||!(c0.wps&&c0.wps.length);
+    const unzIntact=Math.abs((u2.x-u1.x)-unzDx0)<15&&Math.abs((u2.y-u1.y)-unzDy0)<15;
+    const relOk=relBefore===relAfter;
+    S=JSON.parse(keep);I=idx();renderAll();
+    return shrunk&&wpCleaned&&unzIntact&&relOk}),'一鍵「收緊留白」壓縮過大空隙、拉回遠處離群設備與未配對框並清除跑偏走線錨點，同時保留原相對順序');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

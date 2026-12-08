@@ -1904,7 +1904,7 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
         <div class="popwrap"><button class="dbtn" data-popbtn="popColor" aria-expanded="false" title="線條顏色" aria-label="線條顏色"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg><span class="dl">線色</span></button>
           <div class="pop up" id="popColor" hidden><span class="label">線條顏色</span><div id="cableLegend" class="clg"></div><div class="seg" role="group" aria-label="線條顏色"><button data-cmode="custom">自訂</button><button data-cmode="type">依線材</button><button data-cmode="vlan">依 VLAN</button></div><p class="hint">依線材：單模光纖黃、多模水藍、DAC 粗黑、Console 淺藍虛線。依 VLAN：Trunk 為深灰虛線。</p></div></div>
         <div class="popwrap"><button class="dbtn" data-popbtn="popRoute" aria-expanded="false" title="走線方式" aria-label="走線方式"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h6V8h10"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="8" r="1.5"/></svg><span class="dl">走線</span></button>
-          <div class="pop up" id="popRoute" hidden><span class="label">走線方式</span><div class="seg" role="group" aria-label="走線方式"><button data-route="curve">曲線</button><button data-route="ortho">直角（自動分道）</button></div><label class="tog"><input type="checkbox" id="optBundle">平行線收成一條（同一對設備 2 條以上）</label><label class="tog"><input type="checkbox" id="optPick">埠太小時點一下放大選埠（48 埠設備、縮小畫面、平板）</label><span class="label">排列</span><button class="btn" id="bLayout"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="8.5" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v3h11V9M12 12v3"/></svg>依連線自動排列設備</button><button class="btn" id="bUnz" title="把沒有接任何線的設備集中到一個虛線框裡"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2.5"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/></svg>集中未配對設備</button><button class="btn" id="bKindDetect" title="依主機名稱、MAC 廠商與連線自動把「其他」辨識成 PC 桌機、筆電、印表機、伺服器等"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 10l2 2 4-4"/></svg>自動辨識設備種類…</button><button class="btn" id="bDupClean" title="一次找出重複和空的設備，刪除或合併"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>整理重複設備…</button><button class="btn" id="bSeatConv" title="座位不再串在線路中間">座位轉換…</button></div></div>
+          <div class="pop up" id="popRoute" hidden><span class="label">走線方式</span><div class="seg" role="group" aria-label="走線方式"><button data-route="curve">曲線</button><button data-route="ortho">直角（自動分道）</button></div><label class="tog"><input type="checkbox" id="optBundle">平行線收成一條（同一對設備 2 條以上）</label><label class="tog"><input type="checkbox" id="optPick">埠太小時點一下放大選埠（48 埠設備、縮小畫面、平板）</label><span class="label">排列</span><button class="btn" id="bCompact" title="保留目前手動排好的相對位置，自動壓縮過大空隙、拉回遠處離群設備與未配對框，並清除離群走線錨點"><svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>收緊留白（保留相對位置）</button><button class="btn" id="bLayout"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="8.5" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v3h11V9M12 12v3"/></svg>依連線自動排列設備</button><button class="btn" id="bUnz" title="把沒有接任何線的設備集中到一個虛線框裡"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2.5"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/></svg>集中未配對設備</button><button class="btn" id="bKindDetect" title="依主機名稱、MAC 廠商與連線自動把「其他」辨識成 PC 桌機、筆電、印表機、伺服器等"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 10l2 2 4-4"/></svg>自動辨識設備種類…</button><button class="btn" id="bDupClean" title="一次找出重複和空的設備，刪除或合併"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>整理重複設備…</button><button class="btn" id="bSeatConv" title="座位不再串在線路中間">座位轉換…</button></div></div>
         <button class="dbtn" id="dPick" aria-pressed="true" title="點小埠時跳出放大選埠框（關掉後直接點埠，需要時請放大畫面）" aria-label="跳出選埠框"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2v3H7zM11 10h2v3h-2zM15 10h2v3h-2z"/></svg><span class="dl">選埠框</span></button><button class="dbtn" id="dBox" aria-pressed="false" title="框選：在空白處拖出範圍選取多台設備（也可以按住 Shift 拖曳）" aria-label="框選"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="M9 9h6v6H9z"/></svg><span class="dl">框選</span></button><div class="popwrap"><button class="dbtn" data-popbtn="popView" aria-expanded="false" title="顯示圖層" aria-label="顯示圖層"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="dl">顯示圖層</span></button>
           <div class="pop up" id="popView" hidden>
             <span class="label">線路顯示</span>
@@ -1935,7 +1935,7 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
           </div></div>
       </div>
       <div class="drow">
-        <div class="dgrp"><button id="zOut" title="縮小" aria-label="縮小">−</button><button id="zReset" title="回到 100%" class="zr">100%</button><button id="zIn" title="放大" aria-label="放大">+</button><button id="zFit" title="回到預設位置：所有設備置中（快捷鍵 0）" aria-label="回到預設位置"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h4.5v-5.5h4V20h4.5V9.8"/></svg></button></div>
+        <div class="dgrp"><button id="zOut" title="縮小" aria-label="縮小">−</button><button id="zReset" title="回到 100%" class="zr">100%</button><button id="zIn" title="放大" aria-label="放大">+</button><button id="zFit" title="回到預設位置：所有設備置中（快捷鍵 0）" aria-label="回到預設位置"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h4.5v-5.5h4V20h4.5V9.8"/></svg></button><button id="zCompact" title="收緊留白：保留相對位置，壓縮過大空隙並拉回遠處離群設備／未配對框" aria-label="收緊留白"><svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg></button></div>
         <button class="dgrp qbtn ctxtog" id="bCtx" aria-pressed="true" title="屬性列：選取埠或線時顯示的快速設定列（點一下開 / 關）" aria-label="屬性列開關"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M7 12h4M14.5 12h2.5"/></svg></button>
         <div class="popwrap"><button class="dgrp qbtn" data-popbtn="popHelp" aria-expanded="false" title="操作說明與快捷鍵" aria-label="操作說明">?</button>
           <div class="pop up help" id="popHelp" hidden>
@@ -2352,8 +2352,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.51.16',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
+const APP_VERSION='3.51.17',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
 const CHANGELOG=[
+ {v:'3.51.17',d:'2026-12-07',t:'新增一鍵「收緊留白（保留相對位置）」，壓縮大片空隙、拉回遠處離群設備與未配對框，並縮小外圍多餘捲動邊距',i:['在底部畫布工具列（全景鈕右側）、「走線 ▸ 排列」與快速指令面板（Ctrl+K）新增「收緊留白（保留相對位置）」：以 X／Y 軸空白帶壓縮（compactLayout）自動收合過大空隙（超過 160px 收緊為 90px），100% 保留你手動排好的相對順序且絕不產生重疊，支援 Ctrl+Z 復原。','自動把落在主圖極遠處的離群設備、形成 L 形大片空地的未配對框（整組剛體平移不打散），以及跑出設備外框 400px 以上的離群舊走線錨點（wps）一次拉回／清理，並自動對齊畫布起點與置中顯示。','同步縮小拓樸畫布外圍固定捲動緩衝區（STAGE_PAD 由 240px 調整為 140px）並限制縮小檢視時自動排列（autoLayout）的最大展開寬度，從根源減少畫面外圍多餘留白。']},
  {v:'3.51.16',d:'2026-12-07',t:'釐清交換器「Ping 通但 SNMP 無回應」的異常提示，並提供一鍵「只留 Ping（停用 SNMP）」切換',i:['當交換器／網路設備 Ping 正常但 SNMP（UDP 161）逾時時，即時狀態卡與分頁列「沒有回應的設備」清單現在會明確區分並顯示「SNMP 無回應（但 Ping 正常 · X ms）」，提醒檢查 SNMP 啟用狀態、Community／版本或 UDP 161 存取規則，不再只顯示令人困惑的「沒有回應」。','在即時狀態卡與分頁列異常清單新增一鍵「只留 Ping（停用 SNMP）」按鈕（設定 monitor=false 並清除殘留紅字，保留 Ping 心跳監控，支援 Ctrl+Z 復原），若日後在設備上開好 SNMP 也可一鍵「重新啟用 SNMP」；同步更新 netmap_server.py 的 SNMP 逾時錯誤訊息。']},
  {v:'3.51.15',d:'2026-12-07',t:'Hub／交換器支援「單排一字排開」埠位排列，並於設備屬性與 2.5D 新增網路埠「直接編輯名稱（NIC1～4／iLO）」',i:['Hub 預設 16 埠以下採單排一字排開顯示，且所有 Hub／交換器／路由器／防火牆的「埠號排列」皆新增「單排（一字排開）」與「雙排（上單下雙／上雙下單）」自由切換（同步套用於畫布面板、走線方向與放大選埠框）；配線架卡片亦補上切換成 Hub 的提示。','在 2D 設備屬性「網路埠」卡片新增「編輯埠名稱」模式，可直接在同一頁一次修改各埠名稱與備註（例如 iLO 管理 IP），伺服器設備再附「一鍵套用 NIC＋iLO」快速命名；2.5D 編輯模式亦開放直接修改非座位設備的埠名稱，畫布埠名顯示同步完整保留 NIC1／iLO／iDRAC／LAN1 等短標示。']},
  {v:'3.51.14',d:'2026-12-07',t:'左側面板補上 Hub、支援「配線架 ⇄ Hub／交換器」直接互換類型，並讓分頁列紅字異常徽章可直接點擊檢視與重新偵測',i:['左側設備列新增獨立「Hub」按鈕，並將 Hub 快速埠數預設補齊 5P／8P／16P／24P；同時在右側設備屬性開放「配線架」直接切換設備類型為 Hub／交換器等（changeDevType 自動清理前／後配對埠並保留原接線），避免誤拖配線架當成 Hub 卻無法直接轉換。','點擊分頁列上的紅色數字徽章（例如「主圖 231 [1]」，代表該頁有 1 台設備監控無回應）現在會直接彈出「沒有回應的設備」清單（openPageDownModal），可直接點「在圖上定位並開啟屬性」、「從這裡查線」、「停用／不監控」或按「立即重新偵測」立刻向監控服務重抓最新狀態，不再點擊無反應。']},
@@ -2638,7 +2639,7 @@ try{const p=JSON.parse(localStorage.getItem(PREFKEY)||'null');if(p){prefs=Object
 if(!['main','all','none'].includes(prefs.wireMode))prefs.wireMode='main';
 function savePrefs(){try{localStorage.setItem(PREFKEY,JSON.stringify(prefs))}catch(e){}}
 /* compact dynamic margin around visible objects so topology bounds stay tight without giant whitespace */
-const STAGE_PAD=240,PAD=STAGE_PAD;
+const STAGE_PAD=140,PAD=STAGE_PAD;
 function stageX(cx,z){return(ui.padX!=null?ui.padX:STAGE_PAD)+(cx-(ui.ox||0))*(z==null?ui.zoom:z)}
 function stageY(cy,z){return(ui.padY!=null?ui.padY:STAGE_PAD)+(cy-(ui.oy||0))*(z==null?ui.zoom:z)}
 const uid=p=>p+Math.random().toString(36).slice(2,9);
@@ -2886,7 +2887,7 @@ function autoLayout(){I=idx();renderCanvas();const DV=S.devices.filter(d=>onPage
   let maxD=-1;Object.values(depth).forEach(v=>maxD=Math.max(maxD,v));
   DV.forEach(d=>{if(depth[d.id]==null)depth[d.id]=maxD+1});
   const cols=[];DV.forEach(d=>{(cols[depth[d.id]]=cols[depth[d.id]]||[]).push(d)});
-  const maxW=Math.max(900,((stage.clientWidth||1300)-140)/ui.zoom-60);
+  const maxW=Math.max(900,Math.min(1800,((stage.clientWidth||1300)-140)/Math.max(ui.zoom,.85)-60));
   let x=110,y=100,rowH=0,inRow=0,prevSingle=false;const cx={},want={};
   cols.forEach((col,k)=>{if(!col)return;
     col.forEach(d=>{const ns=[...adj[d.id]].filter(n=>cx[n]!=null);want[d.id]=ns.length?ns.reduce((s,n)=>s+cx[n],0)/ns.length:(k===0?rank(d):1e9)});
@@ -2896,6 +2897,122 @@ function autoLayout(){I=idx();renderCanvas();const DV=S.devices.filter(d=>onPage
     col.forEach(d=>{const {w,h}=sz[d.id];if(inRow&&x+w>110+maxW){x=110;y+=rowH+50;rowH=0;inRow=0}
       d.x=Math.round(x/10)*10;d.y=Math.round(y/10)*10;cx[d.id]=x+w/2;x+=w+40;rowH=Math.max(rowH,h);inRow++});
     prevSingle=single});
+}
+/* ---------- 收緊留白：保留手動相對位置，壓縮 X/Y 空白帶並拉回離群設備、未配對框與走線錨點 ---------- */
+function compactLayout(){
+  I=idx();ui._unzBusy=true;try{renderCanvas()}finally{ui._unzBusy=false}
+  const vis=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d));
+  if(!vis.length)return{moved:0,trimmedWps:0,before:null,after:null};
+  const b0=canvasBounds();
+  const before=b0?{w:Math.round(b0.r-b0.l),h:Math.round(b0.b-b0.t)}:null;
+  const rectOf=d=>{
+    const el=document.querySelector(`#devs .dev[data-dev="${d.id}"]`),k=(+d.scale)||1;
+    const lb=el&&el.querySelector('.dlabel');
+    const w=Math.max(60,Math.ceil(Math.max(el?el.offsetWidth:190,lb?lb.offsetWidth:0)*k));
+    const h=Math.max(50,Math.ceil((el?el.offsetHeight:104)*k));
+    return{x1:d.x,y1:d.y,x2:d.x+w,y2:d.y+h};
+  };
+  const unzDevs=vis.filter(d=>d.unz),mainDevs=vis.filter(d=>!d.unz);
+  const units=[];
+  mainDevs.forEach(d=>{const r=rectOf(d);units.push({devs:[d],x1:r.x1,y1:r.y1,x2:r.x2,y2:r.y2,isUnz:false})});
+  if(unzDevs.length){
+    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
+    unzDevs.forEach(d=>{const r=rectOf(d);x1=Math.min(x1,r.x1);y1=Math.min(y1,r.y1);x2=Math.max(x2,r.x2);y2=Math.max(y2,r.y2)});
+    units.push({devs:unzDevs,x1:x1-28,y1:y1-62,x2:x2+28,y2:y2+28,isUnz:true});
+  }
+  const MAX_GAP=160,KEEP_GAP=90;
+  const compressAxis=axis=>{
+    const k1=axis==='x'?'x1':'y1',k2=axis==='x'?'x2':'y2';
+    const ivs=units.map(u=>[u[k1],u[k2]]).sort((a,b)=>a[0]-b[0]);
+    const bands=[];
+    for(const iv of ivs){
+      if(!bands.length||iv[0]-bands[bands.length-1][1]>MAX_GAP)bands.push([iv[0],iv[1]]);
+      else bands[bands.length-1][1]=Math.max(bands[bands.length-1][1],iv[1]);
+    }
+    if(bands.length<=1)return v=>v;
+    const shifts=[0];
+    for(let i=1;i<bands.length;i++)shifts.push(shifts[i-1]+(bands[i][0]-bands[i-1][1]-KEEP_GAP));
+    const mapVal=v=>{
+      let s=0;
+      for(let i=1;i<bands.length;i++){
+        if(v>=bands[i][0])s=shifts[i];
+        else if(v>bands[i-1][1]){s=shifts[i-1]+((v-bands[i-1][1])/(bands[i][0]-bands[i-1][1]))*(shifts[i]-shifts[i-1]);break}
+        else break;
+      }
+      return v-s;
+    };
+    units.forEach(u=>{
+      let bi=0;
+      for(let i=1;i<bands.length;i++){if(u[k1]>=bands[i][0])bi=i;else break}
+      const sh=shifts[bi];
+      if(sh){u[k1]-=sh;u[k2]-=sh;u.devs.forEach(d=>{d[axis]=Math.round((d[axis]-sh)/10)*10})}
+    });
+    return mapVal;
+  };
+  const origPos=new Map(vis.map(d=>[d.id,{x:d.x,y:d.y}]));
+  const mapX=compressAxis('x'),mapY=compressAxis('y');
+  const unzU=units.find(u=>u.isUnz),mainUs=units.filter(u=>!u.isUnz);
+  if(unzU&&mainUs.length){
+    const ml=Math.min(...mainUs.map(u=>u.x1)),mt=Math.min(...mainUs.map(u=>u.y1));
+    const mr=Math.max(...mainUs.map(u=>u.x2)),mb=Math.max(...mainUs.map(u=>u.y2));
+    const uw=unzU.x2-unzU.x1,uh=unzU.y2-unzU.y1;
+    const curArea=(Math.max(mr,unzU.x2)-Math.min(ml,unzU.x1))*(Math.max(mb,unzU.y2)-Math.min(mt,unzU.y1));
+    const belowX=ml,belowY=mb+70;
+    const belowArea=(Math.max(mr,belowX+uw)-ml)*(belowY+uh-mt);
+    if(curArea>belowArea*1.25){
+      const dx=Math.round((belowX-unzU.x1)/10)*10,dy=Math.round((belowY-unzU.y1)/10)*10;
+      unzU.x1+=dx;unzU.x2+=dx;unzU.y1+=dy;unzU.y2+=dy;
+      unzU.devs.forEach(d=>{d.x+=dx;d.y+=dy});
+    }
+  }
+  const minX=Math.min(...units.map(u=>u.x1)),minY=Math.min(...units.map(u=>u.y1));
+  const oxShift=Math.round((120-minX)/10)*10,oyShift=Math.round((120-minY)/10)*10;
+  if(oxShift||oyShift){
+    units.forEach(u=>{u.x1+=oxShift;u.x2+=oxShift;u.y1+=oyShift;u.y2+=oyShift;u.devs.forEach(d=>{d.x+=oxShift;d.y+=oyShift})});
+  }
+  const visSet=new Set(vis.map(d=>d.id));
+  const allL=Math.min(...units.map(u=>u.x1)),allT=Math.min(...units.map(u=>u.y1));
+  const allR=Math.max(...units.map(u=>u.x2)),allB=Math.max(...units.map(u=>u.y2));
+  let trimmedWps=0;
+  S.cables.forEach(c=>{
+    if(!c.wps||!c.wps.length)return;
+    const da=I.owner[c.a],db=I.owner[c.b];
+    if(!da||!db||!visSet.has(da.id)||!visSet.has(db.id))return;
+    const keep=[];
+    c.wps.forEach(w=>{
+      const nx=Math.round((mapX(w.x)+oxShift)/10)*10,ny=Math.round((mapY(w.y)+oyShift)/10)*10;
+      if(nx<allL-400||nx>allR+400||ny<allT-400||ny>allB+400)trimmedWps++;
+      else keep.push({x:nx,y:ny});
+    });
+    if(keep.length)c.wps=keep;else delete c.wps;
+  });
+  S.devices.forEach(d=>{if(isVm(d)){const h=vmHostOf(d);if(h&&visSet.has(h.id)){d.x=h.x;d.y=h.y}}});
+  if(unzDevs.length){unzRect(unzDevs);ui.unzSig=curPage()+'|'+unzDevs.map(d=>d.id).sort().join()}
+  let moved=0;
+  vis.forEach(d=>{const p=origPos.get(d.id);if(p&&(Math.abs(d.x-p.x)>=10||Math.abs(d.y-p.y)>=10))moved++});
+  renderCanvas();
+  const b1=canvasBounds();
+  return{moved,trimmedWps,before,after:b1?{w:Math.round(b1.r-b1.l),h:Math.round(b1.b-b1.t)}:null};
+}
+function runCompactLayout(){
+  if(!canEdit())return;
+  if(ui.view!=='map')setView('map');
+  const vis=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d));
+  if(!vis.length){toast('目前頁面沒有可收緊的設備');return}
+  snap();
+  const r=compactLayout();
+  if(!r.moved&&!r.trimmedWps){
+    undoS.pop();syncUR();
+    fitTo(devBoxR(),1);
+    toast('畫面已經很緊湊，沒有多餘的大片留白（已置中顯示全部設備）');
+    return;
+  }
+  save();renderAll();
+  requestAnimationFrame(()=>fitTo(devBoxR(),1));
+  const shrunk=r.before&&r.after&&(r.after.w<r.before.w||r.after.h<r.before.h);
+  const szMsg=shrunk?`畫布由 ${r.before.w}×${r.before.h} 收緊為 ${r.after.w}×${r.after.h}`:`已靠攏 ${r.moved} 台設備`;
+  const wpMsg=r.trimmedWps?`，並清除 ${r.trimmedWps} 個離群走線錨點`:'';
+  toast(`已收緊留白：${szMsg}${wpMsg}（保留相對位置，Ctrl+Z 可復原）`,true);
 }
 
 /* ---------- welcome / template picker ---------- */
@@ -3491,8 +3608,8 @@ function sizeStage(keepView){
   const ox=has?ui.bx1:0,oy=has?ui.by1:0;
   const cw=has?bw:Math.max(800,sw/z),ch=has?bh:Math.max(520,sh/z);
   const clr=inspClearance();
-  const padX=Math.max(STAGE_PAD,Math.ceil((sw-cw*z)/2)+80);
-  const padY=Math.max(STAGE_PAD,Math.ceil((sh-ch*z)/2)+80);
+  const padX=Math.max(STAGE_PAD,Math.ceil((sw-cw*z)/2)+40);
+  const padY=Math.max(STAGE_PAD,Math.ceil((sh-ch*z)/2)+40);
   const padR=padX+clr.r,padB=padY+clr.b;
   const prevOffX=ui.offX,prevOffY=ui.offY;
   const prevSL=st?st.scrollLeft:0,prevST=st?st.scrollTop:0;
@@ -4660,10 +4777,12 @@ function setZoom(z,at){const z0=ui.zoom,nz=Math.min(1.6,Math.max(.35,z));const a
   ui.zoom=nz;{const w=ui.lod;updateLod();if(w!==ui.lod){renderCanvas();if(ui.lod&&!ui.lodToast){ui.lodToast=1;toast('縮小時終端設備會收成「終端 ×N」，放大或點它就能看到')}}}sizeStage(false);stage.scrollLeft=Math.max(0,stageX(cx,nz)-ax);stage.scrollTop=Math.max(0,stageY(cy,nz)-ay);drawWires()}
 $('zIn').onclick=()=>setZoom(ui.zoom+.1);$('zOut').onclick=()=>setZoom(ui.zoom-.1);$('zReset').onclick=()=>setZoom(1);function goHome(){if(ui.view!=='map')setView('map');if(S.devices.length)fitTo(devBoxR(),1);else{setZoom(1);stage.scrollTo({left:ui.padX||STAGE_PAD,top:ui.padY||STAGE_PAD,behavior:'smooth'})}}
 $('zFit').onclick=goHome;
+if($('zCompact'))$('zCompact').onclick=runCompactLayout;
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 $('bSeatConv').onclick=()=>{if(!canEdit())return;openSeatConvert()};
 $('bDupClean').onclick=()=>{if(!canEdit())return;openDupClean()};
 if($('bKindDetect'))$('bKindDetect').onclick=()=>{if(!canEdit())return;openKindDetect()};
+if($('bCompact'))$('bCompact').onclick=runCompactLayout;
 $('bUnz').onclick=()=>{if(!canEdit())return;if(ui.view!=='map')setView('map');const n=gatherUnpaired(true);if(!n){toast('目前沒有未配對（沒接任何線）的設備');return}};
 $('bLayout').onclick=()=>{if(!canEdit()||!S.devices.length)return;snap();if(ui.view!=='map')setView('map');autoLayout();padLayout();if(S.devices.some(d=>d.unz))gatherUnpaired(false,true);save();renderAll();fitTo(devBoxR(),1);toast('已自動排列',true)};
 $('allIcon').onclick=()=>setAllView('icon');$('allPorts').onclick=()=>setAllView('ports');
@@ -7992,7 +8111,7 @@ $('devs').addEventListener('pointerleave',()=>setPeek(null));
 $('devs').addEventListener('pointerover',e=>{if(canvas.classList.contains('dragging'))return;const pb=e.target.closest('.port');if(pb)showPair(pb);else clearPair()});
 $('devs').addEventListener('pointerleave',clearPair);
 $('mEdit').onclick=()=>setRo(false);$('mRo').onclick=()=>setRo(true);
-function applyRoUI(){document.body.classList.toggle('ro',ui.ro);$('mEdit').setAttribute('aria-pressed',!ui.ro);$('mRo').setAttribute('aria-pressed',ui.ro);$('types').querySelectorAll('button').forEach(b=>b.disabled=ui.ro);$('bLayout').disabled=ui.ro}
+function applyRoUI(){document.body.classList.toggle('ro',ui.ro);$('mEdit').setAttribute('aria-pressed',!ui.ro);$('mRo').setAttribute('aria-pressed',ui.ro);$('types').querySelectorAll('button').forEach(b=>b.disabled=ui.ro);$('bLayout').disabled=ui.ro;if($('bCompact'))$('bCompact').disabled=ui.ro;if($('zCompact'))$('zCompact').hidden=ui.ro}
 function setRo(v){if(ui.ro===v)return;if(!v&&SRV&&!SRV.edit){toast('監控服務設定為只能在服務主機上編輯');return}ui.ro=v;applyRoUI();ui.pending=null;$('addmenu').hidden=true;syncUR();renderAll();toast(v?'已切到唯讀，只能查線':'已切回編輯')}
 function setView(v){{const c=document.getElementById('unzChip');if(c&&v!=='map')c.remove()}ui.view=v;['Map','Rack','Table','Triage','Plan'].forEach(k=>$('v'+k).setAttribute('aria-pressed',v===k.toLowerCase()));
   $('stagewrap').hidden=v!=='map';$('tableView').hidden=v!=='table';$('triageView').hidden=v!=='triage';$('planView').hidden=v!=='plan';$('rackView').hidden=v!=='rack';$('left').hidden=v!=='map';$('main').style.gridTemplateColumns=v==='map'?'':'minmax(0,1fr) 340px';renderAll()}
@@ -8089,6 +8208,7 @@ function openCmdPal(){const root=$('cmdRoot');if(!root)return;if(root.innerHTML)
     add('動作','切換深色 / 淺色模式','切換介面外觀主題',()=>$('bTheme').click(),'theme dark light');
     add('動作','切換 2.5D 戰情室模式','進入或離開全螢幕 2.5D 等角機房／辦公室戰情室',()=>setIsoMode(!ISO.on),'game iso 2.5d tactical hud neon quest');
     add('動作','回到畫面全景','自動縮放顯示所有設備',()=>{setView('map');goHome()},'fit zoom home');
+    if(canEdit()&&!ui.ro)add('動作','收緊留白（保留相對位置）','壓縮過大空隙、拉回遠處離群設備與未配對框並清理跑偏錨點',()=>runCompactLayout(),'compact trim whitespace margin 留白 收緊');
     S.devices.forEach(d=>{const sub=[typeName(d),d.ip,d.mac,locText(d),d.user].filter(Boolean).join(' · ');
       add('設備',d.name,sub||'跳轉並選取這台設備',()=>{setView('map');if(!onPage(d))setPage(pageOf(d),{dev:d.id});else{ui.sel={dev:d.id};renderAll();fitTo(devBox(new Set([d.id])),Math.max(ui.zoom,.9))}},devText(d))});
     S.cables.forEach(c=>{if(!c.label)return;const da=I.owner[c.a],db=I.owner[c.b];const sub=da&&db?`${da.name} ⇄ ${db.name}`:'線號';
