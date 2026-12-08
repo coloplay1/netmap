@@ -1,8 +1,8 @@
 {
- "web": "3.51.14",
+ "web": "3.51.15",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "左側面板補上 Hub、支援「配線架 ⇄ Hub／交換器」直接互換類型，並讓分頁列紅字異常徽章可直接點擊檢視與重新偵測",
+ "title": "Hub／交換器支援「單排一字排開」埠位排列，並於設備屬性與 2.5D 新增網路埠「直接編輯名稱（NIC1～4／iLO）」",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

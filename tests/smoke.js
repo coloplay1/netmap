@@ -360,6 +360,27 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     if(badEl){badEl.click();badModalOk=!!document.querySelector('#mod [data-pdd="'+d0.id+'"]');closeModal()}
     ui.live=prevLive;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return hasHubPal&&hasChType&&convOk&&badModalOk}),'左側設備列含 Hub、配線架可直接轉為 Hub 並保留接線，且分頁列紅字異常徽章可點擊檢視');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    /* 1. 16 埠 Hub 預設單排一字排開，且可切換雙排／單排 */
+    const hb=addDev('hub',{name:'單排HUB',n:16,sfp:0,x:120,y:120});hb.view='ports';
+    normalize(S);I=idx();renderAll();
+    const hbEl=document.querySelector(`#devs .dev[data-dev="${hb.id}"] .ports`);
+    const singleDef=!!hbEl&&!hbEl.classList.contains('two');
+    hb.pord='odd-top';renderAll();
+    const twoOk=document.querySelector(`#devs .dev[data-dev="${hb.id}"] .ports`).classList.contains('two');
+    hb.pord='single';renderAll();
+    const backSingle=!document.querySelector(`#devs .dev[data-dev="${hb.id}"] .ports`).classList.contains('two');
+    /* 2. 伺服器 5 埠可直接在設備屬性點「套用 NIC＋iLO」與「編輯埠名稱」，且畫布保留 NIC1／iLO */
+    const srv=addDev('end',{name:'DL380p',kind:'伺服器',n:5,x:400,y:120});srv.view='ports';
+    normalize(S);I=idx();ui.sel={dev:srv.id};ui.detail=srv.id;ui.portRen=null;renderAll();
+    document.querySelector('#insp [data-ia="srvports"]').click();
+    const srvLabsOk=srv.ports.map(p=>p.label).join(',')==='NIC1,NIC2,NIC3,NIC4,iLO'&&plabel('NIC1')==='NIC1'&&plabel('iLO')==='iLO';
+    document.querySelector('#insp [data-ia="portren"]').click();
+    const inp0=document.querySelector('#insp [data-pren]');
+    let renOk=false;
+    if(inp0){inp0.value='MGMT';inp0.dispatchEvent(new Event('input',{bubbles:true}));renOk=srv.ports[0].label==='MGMT'}
+    ui.portRen=null;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
+    return singleDef&&twoOk&&backSingle&&srvLabsOk&&renOk}),'Hub 預設單排且可切換單／雙排，伺服器網路埠可直接原地改名與一鍵套用 NIC＋iLO');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

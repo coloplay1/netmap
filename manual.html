@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.14 · netmap.exe v1.20.29</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.51.15 · netmap.exe v1.20.29</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.51.14</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.51.15</a>
   </div>
 </div>
 
@@ -1252,7 +1252,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.51.14　左側面板補上 Hub、支援「配線架 ⇄ Hub／交換器」直接互換類型，並讓分頁列紅字異常徽章可直接點擊檢視與重新偵測</b><span class="tag new">最新 · 2026-12-07</span></div><ul><li>左側設備列新增獨立「Hub」按鈕，並將 Hub 快速埠數預設補齊 5P／8P／16P／24P；同時在右側設備屬性開放「配線架」直接切換設備類型為 Hub／交換器等（changeDevType 自動清理前／後配對埠並保留原接線），避免誤拖配線架當成 Hub 卻無法直接轉換。</li><li>點擊分頁列上的紅色數字徽章（例如「主圖 231 [1]」，代表該頁有 1 台設備監控無回應）現在會直接彈出「沒有回應的設備」清單（openPageDownModal），可直接點「在圖上定位並開啟屬性」、「從這裡查線」、「停用／不監控」或按「立即重新偵測」立刻向監控服務重抓最新狀態，不再點擊無反應。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.15　Hub／交換器支援「單排一字排開」埠位排列，並於設備屬性與 2.5D 新增網路埠「直接編輯名稱（NIC1～4／iLO）」</b><span class="tag new">最新 · 2026-12-07</span></div><ul><li>Hub 預設 16 埠以下採單排一字排開顯示，且所有 Hub／交換器／路由器／防火牆的「埠號排列」皆新增「單排（一字排開）」與「雙排（上單下雙／上雙下單）」自由切換（同步套用於畫布面板、走線方向與放大選埠框）；配線架卡片亦補上切換成 Hub 的提示。</li><li>在 2D 設備屬性「網路埠」卡片新增「編輯埠名稱」模式，可直接在同一頁一次修改各埠名稱與備註（例如 iLO 管理 IP），伺服器設備再附「一鍵套用 NIC＋iLO」快速命名；2.5D 編輯模式亦開放直接修改非座位設備的埠名稱，畫布埠名顯示同步完整保留 NIC1／iLO／iDRAC／LAN1 等短標示。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.51.14　左側面板補上 Hub、支援「配線架 ⇄ Hub／交換器」直接互換類型，並讓分頁列紅字異常徽章可直接點擊檢視與重新偵測</b><span class="tag">2026-12-07</span></div><ul><li>左側設備列新增獨立「Hub」按鈕，並將 Hub 快速埠數預設補齊 5P／8P／16P／24P；同時在右側設備屬性開放「配線架」直接切換設備類型為 Hub／交換器等（changeDevType 自動清理前／後配對埠並保留原接線），避免誤拖配線架當成 Hub 卻無法直接轉換。</li><li>點擊分頁列上的紅色數字徽章（例如「主圖 231 [1]」，代表該頁有 1 台設備監控無回應）現在會直接彈出「沒有回應的設備」清單（openPageDownModal），可直接點「在圖上定位並開啟屬性」、「從這裡查線」、「停用／不監控」或按「立即重新偵測」立刻向監控服務重抓最新狀態，不再點擊無反應。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.13　修正點選線路／埠位時浮動屬性工具框會卡在頂部列下方且無法拖曳移動的問題</b><span class="tag">2026-12-07</span></div><ul><li>修正浮動屬性工具框（#ctx）在固定位置（pinned）與跟隨選取位置（unpinned）時未依頂部工具列與分頁列高度（ctxTopSafe）保留安全邊界，導致點到畫面偏上方線路或先前拖到上緣時，工具框上半部卡進頂部列底下的問題；舊紀錄若已卡在頂部，開啟即會自動彈回頂部列下方。</li><li>擴大浮動屬性工具框的拖曳範圍：除了左側「⋮⋮」把手外，現在拖曳工具框內任何空白處或標題文字都可直接自由移動（支援滑鼠與觸控、雙擊空白處或把手即可恢復跟隨選取），視窗縮放時也會自動保持在可視安全區域內。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.12　新增「交換器分組虛線框」、縮放 50% 以下預設不再隱藏設備，並大幅強化終端設備種類自動辨識（減少「其他」）</b><span class="tag">2026-12-07</span></div><ul><li>新增「交換器分組框」虛線標示（預設開啟，可在「顯示圖層」隨時切換顯示／隱藏）：以不同顏色的淡色虛線框把每台交換器／Hub 與它底下的終端設備清楚分區，避免相鄰交換器的電腦在主幹模式下混在一起；點標題可一次選取整組、拖曳標題或框線可整組一起移動。</li><li>縮放至 50% 以下時預設不再自動把部分終端收成「終端 ×N」（lodOn 改為預設關閉），避免縮小時一部分設備消失、另一部分留著的不一致狀況；超大型圖若需要效能收合，仍可在「顯示圖層」手動勾選開啟。</li><li>全面強化終端設備種類自動辨識（inferEndKind／guessKind／vendorKind／OUI 廠商與 NetBIOS／有線主機規則），大幅減少電腦被預設成「其他」的情況；並在「走線 ▸ 自動辨識設備種類…」與批次工具列「辨識種類…」提供一鍵預覽與批次套用（支援 Ctrl+Z 復原），同步更新 netmap_snmp.py 掃描分類。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.11　修正未配對設備框在重整或整理時彈到極遠處，以及「放入未配對框」時畫面強制跳走的問題</b><span class="tag">2026-12-07</span></div><ul><li>修正未配對框排版（gatherUnpaired）把拓樸上已隱藏的平面圖座位（seatHidden）與收進實體主機的虛擬機（isVm）一起算進邊界與碰撞偵測，導致每次重整或整理都誤以為撞到或被隱形座位座標往下推幾千像素彈超遠的問題；同步修正 devOverlaps 與 autoLayout 排除隱藏座位與 VM。</li><li>已有未配對框時，無論重整頁面、按「再收進 N 台／集中未配對設備」或再加入新設備，皆固定鎖在原未配對框左上角原地更新，不再四處漂移或彈走。</li><li>右鍵或批次按「放入未配對框」（putIntoUnz）不再強制捲動跳轉視角到未配對框，畫面維持在原本操作位置，方便連續整理多個設備。</li></ul></div>
@@ -1524,7 +1525,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.51.14 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.51.15 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
