@@ -297,6 +297,35 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const noJump=Math.abs(stage.scrollLeft-sl0)<40&&Math.abs(stage.scrollTop-st0)<40&&!!extra.unz;
     prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.grp.clear();ui.sel=null;ui.detail=null;renderAll();
     return allIn&&packClean&&tidyInUnzOk&&stayInPlace&&noJump}),'未配對框可不限距離一次收入大量設備、重整／再集中固定原地不因隱藏座位彈飛，且放入未配對框視角不跳動');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),sg0=prefs.swGroup,lod0=prefs.lod,z0=ui.zoom;
+    /* 1. 交換器分組虛線框預設顯示，並可切換隱藏 */
+    prefs.swGroup='show';renderAll();
+    const swBoxes=document.querySelectorAll('#swgrp .swgrp').length;
+    prefs.swGroup='hide';renderAll();
+    const swHidden=document.querySelectorAll('#swgrp .swgrp').length===0;
+    prefs.swGroup='show';renderAll();
+    /* 2. 即使頁面上 >= 90 台設備且縮放到 0.4（50% 以下），預設不隱藏任何設備 */
+    delete prefs.lod;
+    const sw=S.devices.find(d=>d.type==='sw');
+    for(let i=0;i<85;i++)addDev('end',{name:'PC-LOD-'+i,kind:'其他',x:100+(i%10)*180,y:600+Math.floor(i/10)*140});
+    normalize(S);I=idx();setZoom(0.4);renderAll();
+    const noLodHide=!lodOn()&&!ui.lod&&document.querySelectorAll('#devs .lodchip').length===0;
+    /* 3. 自動辨識設備種類（inferEndKind + openKindDetect） */
+    const d1=addDev('end',{name:'BUSINESS3',kind:'其他',ip:'192.168.3.131',x:100,y:200});
+    const d2=addDev('end',{name:'andylin',kind:'其他',ip:'192.168.3.144',x:260,y:200});
+    const d3=addDev('end',{name:'HP-A1B2C3',kind:'其他',ip:'192.168.3.200',x:420,y:200});
+    const d4=addDev('end',{name:'LAPTOP-XYZ',kind:'其他',ip:'192.168.3.175',x:580,y:200});
+    const d5=addDev('end',{name:'SRV-DC01',kind:'其他',ip:'192.168.3.10',x:740,y:200});
+    const swp=sw&&sw.ports.find(p=>!I.cab[p.id]);
+    if(swp&&d2.ports[0])S.cables.push({id:uid('c'),a:swp.id,b:d2.ports[0].id,label:'C30',color:'#22c55e',type:'Cat6',wps:[]});
+    normalize(S);I=idx();
+    const kOk=inferEndKind(d1).kind==='PC 桌機'&&inferEndKind(d2).kind==='PC 桌機'&&inferEndKind(d3).kind==='印表機'&&inferEndKind(d4).kind==='筆電'&&inferEndKind(d5).kind==='伺服器';
+    openKindDetect([d1.id,d2.id,d3.id,d4.id,d5.id]);
+    const applyBtn=$('kdApply');if(applyBtn)applyBtn.click();
+    const modalOk=d1.kind==='PC 桌機'&&d2.kind==='PC 桌機'&&d3.kind==='印表機'&&d4.kind==='筆電'&&d5.kind==='伺服器';
+    prefs.swGroup=sg0;if(lod0===undefined)delete prefs.lod;else prefs.lod=lod0;
+    S=JSON.parse(keep);I=idx();setZoom(z0||1);renderAll();
+    return swBoxes>0&&swHidden&&noLodHide&&kOk&&modalOk}),'交換器分組虛線框可顯示與切換、縮放 50% 以下預設不隱藏設備，且終端設備種類自動辨識與批次套用正確');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

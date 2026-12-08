@@ -1258,16 +1258,25 @@ def is_ad_dc(ports):
 
 def guess_kind(ports, brand, vendor, is_gw, name=""):
     t = f"{brand} {vendor} {name}".lower()
+    nm = (name or "").strip().lower()
+    vnd = f"{brand} {vendor}".lower()
     pset = set(ports)
     if is_gw: return "router", None
-    if {9100, 631} & pset or brand in ("Brother", "Epson", "Canon", "Ricoh", "Kyocera", "FUJIFILM"): return "end", "印表機"
-    if 554 in pset or brand in ("Hikvision", "Dahua", "VIVOTEK", "Axis"): return "end", "IP Cam"
-    if 5060 in pset or brand in ("Yealink", "Grandstream", "Poly", "Polycom", "Avaya", "Snom", "Mitel") or re.search(r"(^|[-_ ])(sep[0-9a-f]{6,}|ip[-_ ]?phone|voip|yealink|polycom|grandstream|avaya|snom|mitel|fanvil)", t): return "end", "IP Phone"
-    if brand in ("Synology", "QNAP") or ({5000, 5001} <= pset): return "end", "NAS"
-    if is_ad_dc(pset): return "end", "伺服器"
-    if 3389 in pset or {445, 139} & pset: return "end", "PC 桌機"
-    if 62078 in pset or "iphone" in t or "ipad" in t: return "end", "其他"
+    if {9100, 631} & pset or brand in ("Brother", "Epson", "Canon", "Ricoh", "Kyocera", "FUJIFILM") or re.search(r"godex|fujifilm|fuji xerox|xerox|epson|canon|brother|ricoh|kyocera|konica|zebra|\btsc\b|lexmark|sharp|oki data|pantum|laserjet|officejet|deskjet|\bprt[-_\d]|^prt\d|\bmfp\b|print", t): return "end", "印表機"
+    if re.search(r"\bnvr\b|^nvr[-_\d]|\bdvr\b|^dvr[-_\d]|cctv[-_ ]?rec", nm): return "end", "NVR 錄影主機"
+    if 554 in pset or brand in ("Hikvision", "Dahua", "VIVOTEK", "Axis") or re.search(r"hikvision|dahua|vivotek|axis comm|hanwha|uniview|reolink|ezviz|imou|tapo|ip[-_ ]?cam|\bipc[-_\d]|^cam[-_\d]", t): return "end", "IP Cam"
+    if 5060 in pset or brand in ("Yealink", "Grandstream", "Poly", "Polycom", "Avaya", "Snom", "Mitel") or re.search(r"(^|[-_ ])(sep[0-9a-f]{6,}|ip[-_ ]?phone|voip|yealink|polycom|grandstream|avaya|snom|mitel|fanvil|^(tel|ext)[-_]?\d)", t): return "end", "IP Phone"
+    if brand in ("Synology", "QNAP") or ({5000, 5001} <= pset) or re.search(r"synology|qnap|asustor|terramaster|diskstation|rackstation|\bnas\b|^nas[-_\d]", t): return "end", "NAS"
+    if is_ad_dc(pset) or re.search(r"super\s?micro|vmware|proxmox|nutanix|inspur", vnd) or re.search(r"\b(srv|svr|server)\b|^(srv|svr|dc|ad|esxi|pve|proxmox|sql|db|mail|exch|web|app|file|fs|bak|backup|vmh|hv|k8s|docker|gitlab|jenkins|zabbix|nagios)[-_]?\d|ubuntu|centos|debian|redhat|rhel|rocky|alma|linux", nm): return "end", "伺服器"
+    if re.search(r"siemens|mitsubishi|omron|rockwell|allen-bradley|schneider|delta elec|keyence|beckhoff|moxa|advantech", vnd) or re.search(r"\bplc[-_\d]|^plc\d|scada|modbus", nm): return "end", "PLC 控制器"
+    if re.search(r"ipad|galaxy[-_ ]?tab|\btab[-_\d]|tablet|kindle|\bhmi[-_\d]", nm): return "end", "平板 / HMI"
+    if 62078 in pset or re.search(r"iphone|android|galaxy(?!.*tab)|pixel|redmi|xiaomi|oppo|vivo|realme|huawei|honor|oneplus|xperia|zenfone|rog[-_ ]?phone|\bpoco\b", nm): return "end", "手機"
+    if re.search(r"macbook|laptop|notebook|\bnb[-_\d]|^nb\d|thinkpad|zenbook|vivobook|ideapad|elitebook|probook|latitude|precision|\bxps[-_\d]|surface|swift\d|ultrabook", nm): return "end", "筆電"
     if (brand in ("Ubiquiti", "Aruba (HPE)", "Ruckus") and (22 in pset or not pset)) or re.search(r"(^|[-_ ])(ap[-_\d]|ap$|u6[-_]|uap[-_]|eap[-_\d]|air[-_]|wap[-_\d]|unifi[-_ ]?ap|aruba[-_ ]?ap|ruckus)", t): return "ap", None
+    if 3389 in pset or {445, 139} & pset: return "end", "PC 桌機"
+    if re.search(r"desktop|win[-_ ]?[a-z0-9]|\bpc[-_\d]?|^pc\d|\bws[-_\d]|^ws\d|wkst|workstation|imac|mac[-_ ]?mini|optiplex|thinkcentre|prodesk|elitedesk|vostro|inspiron|\bnuc[-_\d]|^(business|office|lab|cp|pj|rd|qa|hr|acc|fin|mis|it|eng|dev|pm|adm|admin|sales|mkt|ops|staff|user|emp|mgr|sec|desk|room|conf|meet|test|train|work|cad|art|design|media|studio)[-_ ]?\d+$", nm): return "end", "PC 桌機"
+    if re.search(r"asustek|\basus\b|micro-?star|\bmsi\b|giga-?byte|asrock|\bdell\b|hewlett|hp inc|lenovo|\bacer\b|intel corp|realtek|elitegroup|shuttle|fujitsu|pegatron|quanta|compal|wistron|lcfc|biostar|zotac|beelink|minisforum|azurewave|foxconn|hon hai|lite-?on|universal global|cloud network|rivet|broadcom|qualcomm|mediatek|marvell|aquantia", vnd): return "end", "PC 桌機"
+    if nm and re.fullmatch(r"[a-z][a-z0-9._-]{1,31}", nm) and not re.fullmatch(r"(end|host|dev|device|unknown|lldp|cdp|port|lan|eth|wan|dhcp|client|node)[-_ ]?\d*", nm): return "end", "PC 桌機"
     return "end", "其他"
 
 def reverse_name(ip, timeout=1.5):
