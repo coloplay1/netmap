@@ -377,6 +377,20 @@ assert len(_gone) == 1 and _gone[0][1] == "192.168.2.62", _gone
 assert [d["id"] for d in _pj_st["devices"]] == ["d1"], _pj_st["devices"]
 print("merge_snmp busy-port retention & drop_stale live-probe protection OK")
 
+# backfill_mac_from_seen：跨網段 Ping 探索無本機 MAC 時，自動從防火牆／L3 交換器 ARP 表回填 MAC 並切回 auto（AD DC 維持 ip）
+_pj_bf = {"devices": [
+    {"id": "pc1", "type": "end", "name": "PJ55", "ip": "192.168.3.88", "mac": "", "track": "ip", "note": "由網段探索建立"},
+    {"id": "dc1", "type": "end", "name": "AD01", "ip": "192.168.3.10", "mac": "", "track": "ip", "note": "網域控制站（AD）"},
+]}
+_seen_bf = [
+    {"mac": "aa:bb:cc:33:44:55", "ip": "192.168.3.88", "last": time.time(), "gone": False, "ips": []},
+    {"mac": "aa:bb:cc:99:99:99", "ip": "192.168.3.10", "last": time.time(), "gone": False, "ips": []},
+]
+assert _nmsrv.backfill_mac_from_seen(_pj_bf, _seen_bf) == 2
+assert _pj_bf["devices"][0]["mac"] == "AA:BB:CC:33:44:55" and "track" not in _pj_bf["devices"][0], _pj_bf["devices"][0]
+assert _pj_bf["devices"][1]["mac"] == "AA:BB:CC:99:99:99" and _pj_bf["devices"][1]["track"] == "ip", _pj_bf["devices"][1]
+print("backfill_mac_from_seen cross-subnet DHCP tracking OK")
+
 
 
 

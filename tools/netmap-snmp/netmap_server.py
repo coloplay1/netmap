@@ -2996,6 +2996,8 @@ class Service:
             try: stale = s.drop_stale(project)
             except Exception: stale = []
             for d in project.get("devices", []): d.pop("_probed", None)
+            try: backfill_mac_from_seen(project, st.seen_list())
+            except Exception: pass
         if how == "replace":
             if st.project.get("devices"):
                 bk = os.path.join(st.dir, "backup"); os.makedirs(bk, exist_ok=True)
@@ -3136,6 +3138,30 @@ def merge_snmp(project, scanned, add_new=False):
             if nm(n.get("mac")): onmap[nm(n.get("mac"))] = n
             if n.get("ip"): onmap_ip[str(n["ip"]).split("/")[0]] = n
     return (nd, npt, added, ncab) if add_new else (nd, npt)
+
+def backfill_mac_from_seen(project, seen_items):
+    """跨網段 Ping 探索抓不到本機 ARP MAC 時，從監控服務已蒐集的防火牆／L3 交換器 ARP 表（seen）回填 MAC，
+    讓設備切回「DHCP：跟著 MAC 自動對齊 IP」，之後 DHCP 換 IP 也不會失聯。"""
+    now = time.time(); ip2mac = {}
+    for it in seen_items or []:
+        if it.get("gone"): continue
+        if it.get("last") and now - it["last"] > 86400: continue
+        mac = norm_mac(it.get("mac"))
+        if not mac: continue
+        for ip in ([it.get("ip")] + list(it.get("ips") or [])):
+            ip = str(ip or "").split("/")[0].strip()
+            if ip and ip not in ip2mac: ip2mac[ip] = mac.upper()
+    if not ip2mac: return 0
+    n = 0
+    for d in project.get("devices", []):
+        if d.get("mac") or not d.get("ip"): continue
+        ip = str(d.get("ip") or "").split("/")[0].strip()
+        mac = ip2mac.get(ip)
+        if not mac: continue
+        d["mac"] = mac; n += 1
+        if d.get("track") in ("ip", "dns") and "網域控制站" not in (d.get("note") or ""):
+            d.pop("track", None)
+    return n
 
 def merge_discover(project, found):
     """網段探索結果併進目前的圖：用 MAC（沒有就用 IP）對應，保留原本的名稱、位置、接線與無線設定；

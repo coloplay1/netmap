@@ -1455,7 +1455,12 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
              "rack": "", "u": "", "uh": "", "x": 0, "y": 0, "ports": []}
         d["monitor"] = False   # 網段探索找到的設備多半沒有 SNMP，預設不讓監控服務去輪詢
         if keep_probe_flag and found[ip].get("probed"): d["_probed"] = True
-        if dc or not mac: d["track"] = "ip"   # AD 伺服器或跨網段無 MAC 設備預設以固定 IP 追蹤
+        if dc: d["track"] = "ip"                                     # AD 伺服器預設以固定 IP 追蹤
+        elif not mac:
+            if nm_src == "DNS" and name:
+                d["track"] = "dns"; d["dnsname"] = name              # 跨網段無 MAC 但有 AD DNS 正反一致名稱 → 用 DNS 追 DHCP 新 IP
+            else:
+                d["track"] = "ip"                                    # 跨網段無 MAC 也無 DNS 才先以固定 IP 追蹤
         if wifi_guess and ip != gw: d["_wifi"] = True
         if typ == "router":
             d["ports"] = [{"id": nid("p"), "label": "WAN", "kind": "rj45", "poe": False, "mode": "access", "vlan": "", "tagged": "", "lag": "", "note": ""}]
