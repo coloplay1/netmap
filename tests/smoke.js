@@ -337,6 +337,29 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const topOk=rTop.top>=hd.bottom-1;
     prefs.ctxPos=pos0;ui.sel=null;renderAll();
     return pinOk&&topOk}),'線路／埠位浮動屬性框固定或跟隨上方錨點時皆保留頂部安全邊界不卡進頂部列');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    /* 1. 左側面板有 Hub，且配線架可轉換成 Hub 並保留接線與清理前後配對埠 */
+    const hasHubPal=!!document.querySelector('#types [data-type="hub"]');
+    const sw=S.devices.find(d=>d.type==='sw');
+    const pp=addDev('patch',{name:'測試hub',x:120,y:120});
+    const swp=sw&&sw.ports.find(p=>!I.cab[p.id]);
+    const pp0=pp.ports.find(p=>p.side===0);
+    if(swp&&pp0)S.cables.push({id:uid('c'),a:swp.id,b:pp0.id,label:'H-1',color:'#22c55e',type:'Cat6',wps:[]});
+    normalize(S);I=idx();ui.sel={dev:pp.id};ui.detail=pp.id;renderAll();
+    const hasChType=!!$('chType');
+    changeDevType(pp,'hub');
+    const convOk=pp.type==='hub'&&pp.ports.length===5&&pp.ports.every(p=>p.side===undefined&&p.pair===undefined)&&S.cables.some(c=>c.label==='H-1'&&pp.ports.some(p=>p.id===c.a||p.id===c.b));
+    /* 2. 主圖紅字異常徽章可點擊並彈出沒有回應的設備清單 */
+    const d0=S.devices.find(d=>d.type==='end'&&!quietDown(d));
+    const prevLive=ui.live;
+    ui.live=Object.assign({demoOnly:true,devices:{},ports:{},ping:{}},ui.live||{});
+    ui.live.devices=Object.assign({},ui.live.devices,{[d0.id]:{up:false,err:'測試無回應'}});
+    d0.demo=true;renderPages();
+    const badEl=document.querySelector('#pagebar [data-pgbad]');
+    let badModalOk=false;
+    if(badEl){badEl.click();badModalOk=!!document.querySelector('#mod [data-pdd="'+d0.id+'"]');closeModal()}
+    ui.live=prevLive;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
+    return hasHubPal&&hasChType&&convOk&&badModalOk}),'左側設備列含 Hub、配線架可直接轉為 Hub 並保留接線，且分頁列紅字異常徽章可點擊檢視');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

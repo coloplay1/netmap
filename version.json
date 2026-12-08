@@ -1,8 +1,8 @@
 {
- "web": "3.51.13",
+ "web": "3.51.14",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "修正點選線路／埠位時浮動屬性工具框會卡在頂部列下方且無法拖曳移動的問題",
+ "title": "左側面板補上 Hub、支援「配線架 ⇄ Hub／交換器」直接互換類型，並讓分頁列紅字異常徽章可直接點擊檢視與重新偵測",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
