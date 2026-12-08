@@ -427,6 +427,17 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const relOk=relBefore===relAfter;
     S=JSON.parse(keep);I=idx();renderAll();
     return shrunk&&wpCleaned&&unzIntact&&relOk}),'一鍵「收緊留白」壓縮過大空隙、拉回遠處離群設備與未配對框並清除跑偏走線錨點，同時保留原相對順序');
+  ok(await p.evaluate(()=>{
+    const d=S.devices[0],pb=$('pagebar');
+    const pr=pb.getBoundingClientRect();
+    openDevMenu({clientX:Math.max(100,pr.left+20),clientY:innerHeight-80,target:null},d);
+    const m=$('devmenu'),mr=m.getBoundingClientRect(),cs=getComputedStyle(m);
+    const topMost=cs.position==='fixed'&&(+cs.zIndex)>=100;
+    const inView=mr.top>=4&&mr.bottom<=innerHeight-4&&mr.left>=4&&mr.right<=innerWidth-4;
+    const hit=document.elementFromPoint(mr.left+mr.width/2,mr.bottom-14);
+    const notCovered=!!(hit&&(hit===m||m.contains(hit)));
+    m.hidden=true;
+    return topMost&&inView&&notCovered}),'右鍵選單固定位於最上層（不被分頁列／工具列遮住）且在畫面底部時自動往上展開完整顯示');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
