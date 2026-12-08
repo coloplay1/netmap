@@ -340,6 +340,43 @@ _pages, _hint = _nmsrv.convert_plan_file("office_plan.pptx", _buf.getvalue())
 assert len(_pages) == 1 and _pages[0]["data"].startswith("data:image/png;base64,"), (_pages, _hint)
 print("Plan PPTX conversion OK")
 
+# merge_snmp：交換器埠已被佔用（如後方已有 Hub／其他設備）或無線用戶端的新電腦不該被靜默略過
+_proj_m = {
+    "devices": [
+        {"id": "sw1", "type": "sw", "name": "SW-1", "ip": "192.168.2.10", "ports": [{"id": "p1", "label": "1", "ifIndex": 1}]},
+        {"id": "old_pc", "type": "end", "name": "OLD-PC", "ip": "192.168.2.50", "mac": "AA:BB:CC:00:00:01", "ports": [{"id": "op1", "label": "LAN"}]},
+    ],
+    "cables": [{"id": "c1", "a": "p1", "b": "op1", "label": "C1"}],
+}
+_scan_m = {
+    "devices": [
+        {"id": "ssw1", "type": "sw", "name": "SW-1", "ip": "192.168.2.10", "snmp": {"host": "192.168.2.10"}, "ports": [{"id": "sp1", "label": "1", "ifIndex": 1}]},
+        {"id": "spc_new", "type": "end", "name": "NEW-PC", "ip": "192.168.3.88", "mac": "AA:BB:CC:00:00:99", "ports": [{"id": "np1", "label": "LAN"}]},
+        {"id": "spc_dup", "type": "end", "name": "OLD-PC", "ip": "192.168.2.50", "mac": "AA:BB:CC:00:00:01", "ports": [{"id": "dp1", "label": "LAN"}]},
+    ],
+    "cables": [{"id": "sc1", "a": "sp1", "b": "np1", "label": "S-001"}],
+}
+_nd, _npt, _added, _ncab = _nmsrv.merge_snmp(_proj_m, _scan_m, add_new=True)
+assert _added == 1, (_nd, _npt, _added, _ncab)
+assert any(d.get("ip") == "192.168.3.88" for d in _proj_m["devices"]), _proj_m["devices"]
+assert sum(1 for d in _proj_m["devices"] if d.get("ip") == "192.168.2.50") == 1, _proj_m["devices"]
+
+# drop_stale：剛才實際 Ping/TCP 回應的設備 (_probed=True) 絕不被路由器舊離線快取誤刪；僅靠舊 ARP 殘留才略過
+_svc_dummy = type("DummySvc", (), {
+    "poller": type("P", (), {"clients": {"ssh://r": (time.time(), [
+        {"ip": "192.168.2.61", "mac": "aa:bb:cc:11:11:11", "online": False},
+        {"ip": "192.168.2.62", "mac": "aa:bb:cc:22:22:22", "online": False},
+    ])}})()
+})()
+_pj_st = {"devices": [
+    {"id": "d1", "type": "end", "name": "LIVE-PC", "ip": "192.168.2.61", "mac": "AA:BB:CC:11:11:11", "_probed": True, "ports": [{"id": "q1"}]},
+    {"id": "d2", "type": "end", "name": "ARP-GHOST", "ip": "192.168.2.62", "mac": "AA:BB:CC:22:22:22", "ports": [{"id": "q2"}]},
+], "cables": []}
+_gone = _nmsrv.Service.drop_stale(_svc_dummy, _pj_st)
+assert len(_gone) == 1 and _gone[0][1] == "192.168.2.62", _gone
+assert [d["id"] for d in _pj_st["devices"]] == ["d1"], _pj_st["devices"]
+print("merge_snmp busy-port retention & drop_stale live-probe protection OK")
+
 
 
 

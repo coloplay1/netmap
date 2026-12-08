@@ -1,8 +1,8 @@
 {
- "web": "3.51.18",
+ "web": "3.51.19",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "右鍵選單改為最上層顯示並自動避開畫面底緣，不再被分頁列、工具列或提示條遮住",
+ "title": "改善掃描漏抓電腦問題：網段探索支援「填入圖上所有網段」、防呆提醒與原生 ICMP 重試，SNMP 合併不再漏掉已接線埠後方的新設備",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

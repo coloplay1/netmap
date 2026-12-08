@@ -2887,9 +2887,22 @@ class Service:
 
     # ---------- 網頁上的「掃描設備」：在服務主機上用 SNMP 掃描／網段探索，結果再套用到目前的圖 ----------
     def scan_defaults(s):
+        import ipaddress
         c = s.store.settings.get("snmp") or {}
+        loc = ns.local_subnet() or ""
+        subs = []
+        if loc: subs.append(loc)
+        for d in s.store.project.get("devices", []):
+            if d.get("demo"): continue
+            ip = str(d.get("ip") or "").split("/")[0].strip()
+            m = re.fullmatch(r"(\d+\.\d+\.\d+)\.\d+", ip)
+            if not m: continue
+            try:
+                net = str(ipaddress.ip_network(ip + "/24", strict=False))
+                if ipaddress.ip_address(ip).is_private and net not in subs: subs.append(net)
+            except ValueError: pass
         return {"version": c.get("version", "2c"), "user": c.get("user", ""), "auth_proto": c.get("auth_proto", "SHA"), "priv_proto": c.get("priv_proto", "AES"),
-                "context": c.get("context", ""), "timeout": c.get("timeout", 2.0), "targets": s.store.settings.get("last_targets", ""), "subnet": ns.local_subnet() or "",
+                "context": c.get("context", ""), "timeout": c.get("timeout", 2.0), "targets": s.store.settings.get("last_targets", ""), "subnet": loc, "map_subnets": subs[:16],
                 "saved": {"community": bool(unprotect(c.get("community", ""))) and unprotect(c.get("community", "")) != "public", "auth_key": bool(unprotect(c.get("auth_key", ""))),
                           "priv_key": bool(unprotect(c.get("priv_key", "")))}, "has_map": bool(s.store.project.get("devices"))}
 
@@ -2927,7 +2940,7 @@ class Service:
         def work():
             try:
                 if disc:
-                    proj = ns.discover(targets, log=lg, progress=lambda d, t, ph: j.__setitem__("prog", [d, t, ph]), stop=lambda: j["stop"], link_gateway=bool(b.get("link", True)))
+                    proj = ns.discover(targets, log=lg, progress=lambda d, t, ph: j.__setitem__("prog", [d, t, ph]), stop=lambda: j["stop"], link_gateway=bool(b.get("link", True)), keep_probe_flag=True)
                     j["project"] = proj if proj and proj.get("devices") else None; j["failed"] = []
                 else:
                     proj, devs, failed = ns.run_scan(a, targets, log=lg, progress=lambda d, t, ph: j.__setitem__("prog", [d, t, ph]), stop=lambda: j["stop"])
@@ -2953,8 +2966,8 @@ class Service:
         return True
 
     def drop_stale(s, project):
-        """網段探索的結果裡，路由器（SSH 用戶端清單）明確說「已不在線」的設備，多半是 ARP／DHCP 留下的舊紀錄
-        （例如手機換了隨機 MAC 後的舊 IP），先拿掉、不當成新設備。回傳拿掉的 [(名稱, IP)]。"""
+        """網段探索的結果裡，路由器（SSH 用戶端清單）明確說「已不在線」的設備，若是僅靠舊 ARP 殘留（Ping／TCP 沒回應），
+        先拿掉、不當成新設備；剛才實際 Ping／TCP 有回應的設備絕不誤刪。回傳拿掉的 [(名稱, IP)]。"""
         now = time.time(); on, off = set(), set()
         for ts, lst in list((getattr(s.poller, "clients", None) or {}).values()):
             if now - ts > 900: continue
@@ -2965,7 +2978,7 @@ class Service:
         if not off: return []
         gone, ids = [], set()
         for d in project.get("devices", []):
-            if d.get("type") != "end": continue
+            if d.get("type") != "end" or d.get("_probed"): continue
             keys = {k for k in ((d.get("mac") or "").lower(), d.get("ip") or "") if k}
             if keys & off and not keys & on: ids.add(d["id"]); gone.append((d.get("name") or "", d.get("ip") or ""))
         if ids:
@@ -2982,6 +2995,7 @@ class Service:
         if str(project.get("source", "")).startswith("netmap-discover"):
             try: stale = s.drop_stale(project)
             except Exception: stale = []
+            for d in project.get("devices", []): d.pop("_probed", None)
         if how == "replace":
             if st.project.get("devices"):
                 bk = os.path.join(st.dir, "backup"); os.makedirs(bk, exist_ok=True)
@@ -3057,6 +3071,7 @@ def merge_snmp(project, scanned, add_new=False):
         nm = lambda m: re.sub(r"[^0-9a-f]", "", str(m or "").lower())
         cur = project.setdefault("devices", [])
         onmap = {nm(d.get("mac")): d for d in cur if nm(d.get("mac"))}
+        onmap_ip = {str(d.get("ip") or "").split("/")[0]: d for d in cur if d.get("ip")}
         sc = scanned.get("cables", [])
         def link(pa, pb):
             nonlocal ncab
@@ -3065,26 +3080,36 @@ def merge_snmp(project, scanned, add_new=False):
             busy.update((pa, pb)); ncab += 1
         def place(dv, near, k):
             dv["x"] = (near.get("x", 0) if near else 0) + 200 * (k % 6); dv["y"] = (near.get("y", 0) if near else 0) + 260 + 150 * (k // 6)
+        def find_existing(x):
+            m = nm(x.get("mac"))
+            if m and m in onmap: return onmap[m]
+            ipx = str(x.get("ip") or "").split("/")[0]
+            if ipx and ipx in onmap_ip:
+                ex = onmap_ip[ipx]
+                if not m or not nm(ex.get("mac")) or nm(ex.get("mac")) == m: return ex
+            return None
         def attach(sp_free, x, mport, near):
             """把掃描結果的設備 x 接到圖上的 mport（x 經由 sp_free 這個埠連過來）"""
             nonlocal added
             if x.get("snmp"): return
             if x["type"] == "end":
-                e = onmap.get(nm(x.get("mac")))
+                e = find_existing(x)
                 if e:   # 圖上已經有這台：有空埠就接過去，不重複新增
                     fp = next((p for p in e.get("ports", []) if p["id"] not in busy), None)
                     if fp: link(mport, fp["id"])
                     return
-                n = json.loads(json.dumps(x)); place(n, near, added); cur.append(n); added += 1; onmap[nm(n.get("mac"))] = n
+                n = json.loads(json.dumps(x)); place(n, near, added); cur.append(n); added += 1
+                if nm(n.get("mac")): onmap[nm(n.get("mac"))] = n
+                if n.get("ip"): onmap_ip[str(n["ip"]).split("/")[0]] = n
                 link(mport, n["ports"][0]["id"]); return
             if x["type"] == "hub":
                 kids = []
                 for c in sc:
                     for mine, other in ((c["a"], c["b"]), (c["b"], c["a"])):
                         if sowner.get(mine) is x and mine != sp_free and sowner.get(other) is not None: kids.append((mine, sowner[other], other))
-                if kids and all(onmap.get(nm(k[1].get("mac"))) for k in kids if k[1]["type"] == "end") and all(k[1]["type"] == "end" for k in kids): 
+                if kids and all(find_existing(k[1]) for k in kids if k[1]["type"] == "end") and all(k[1]["type"] == "end" for k in kids): 
                     # 底下的設備圖上都有了：只把還沒接線的接到新的 Hub 上
-                    if all(any(p["id"] in busy for p in onmap[nm(k[1].get("mac"))].get("ports", [])) for k in kids): return
+                    if all(any(p["id"] in busy for p in find_existing(k[1]).get("ports", [])) for k in kids): return
                 h = json.loads(json.dumps(x)); place(h, near, added); cur.append(h); added += 1
                 hp = {p["id"]: p["id"] for p in h["ports"]}
                 link(mport, hp[sp_free])
@@ -3098,6 +3123,18 @@ def merge_snmp(project, scanned, add_new=False):
                 if x is None or x.get("snmp"): continue
                 near = next((d for d in cur if any(p["id"] == mp for p in d.get("ports", []))), None)
                 attach(x_end, x, mp, near)
+        # 補收：原本因交換器該埠已有接線（例如後方已有 Hub／其他設備）、無線用戶端或超量清單而被略過的新終端設備
+        base_x = min((d.get("x", 0) for d in cur), default=0); base_y = max((d.get("y", 0) for d in cur), default=0)
+        for sd in scanned.get("devices", []):
+            if sd.get("type") != "end" or sd.get("snmp"): continue
+            if not (nm(sd.get("mac")) or str(sd.get("ip") or "").strip()): continue
+            if find_existing(sd): continue
+            n = json.loads(json.dumps(sd))
+            n.pop("wifi", None); n.pop("behind", None)
+            n["x"] = base_x + 200 * (added % 6); n["y"] = base_y + 260 + 150 * (added // 6)
+            cur.append(n); added += 1
+            if nm(n.get("mac")): onmap[nm(n.get("mac"))] = n
+            if n.get("ip"): onmap_ip[str(n["ip"]).split("/")[0]] = n
     return (nd, npt, added, ncab) if add_new else (nd, npt)
 
 def merge_discover(project, found):

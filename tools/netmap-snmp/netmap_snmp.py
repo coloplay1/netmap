@@ -1153,10 +1153,46 @@ def _run(cmd, timeout=5):
     except Exception:
         return -1, ""
 
-def ping_host(ip, timeout=0.8):
-    """回傳 True 表示有收到這台的回覆（Windows 的 ping 對「目的地無法連線」也回 0，所以看 TTL=）。"""
-    if os.name == "nt": code, out = _run(["ping", "-n", "1", "-w", str(int(timeout * 1000)), ip], timeout + 3)
-    else: code, out = _run(["ping", "-c", "1", "-W", str(max(1, round(timeout))), ip], timeout + 3)
+_WIN_ICMP = None
+def _icmp_win_once(ip, timeout):
+    """Windows 原生 IcmpSendEcho（iphlpapi），不開 ping.exe 子程序，避免 64 執行緒同時掃描漏包。"""
+    global _WIN_ICMP
+    import ctypes
+    from ctypes import wintypes
+    if _WIN_ICMP is None:
+        lib = ctypes.windll.iphlpapi
+        lib.IcmpCreateFile.restype = wintypes.HANDLE
+        lib.IcmpSendEcho.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.WORD, ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD]
+        lib.IcmpSendEcho.restype = wintypes.DWORD
+        lib.IcmpCloseHandle.argtypes = [wintypes.HANDLE]
+        _WIN_ICMP = lib
+    h = _WIN_ICMP.IcmpCreateFile()
+    if not h or h == ctypes.c_void_p(-1).value: raise OSError("IcmpCreateFile failed")
+    try:
+        addr = struct.unpack("<I", socket.inet_aton(ip))[0]
+        data = ctypes.create_string_buffer(b"netmap-ping", 11)
+        buf = ctypes.create_string_buffer(256)
+        n = _WIN_ICMP.IcmpSendEcho(h, addr, data, 11, None, buf, 256, max(100, int(timeout * 1000)))
+        if not n: return False
+        status = struct.unpack_from("<I", buf.raw, 4)[0]
+        return status == 0
+    finally:
+        _WIN_ICMP.IcmpCloseHandle(h)
+
+def ping_host(ip, timeout=0.9, tries=2):
+    """回傳 True 表示有收到這台的回覆。預設試 2 次，避免初次 ARP 解析或跨網段首包遺失造成漏抓。"""
+    tries = max(1, int(tries))
+    if os.name == "nt":
+        try:
+            socket.inet_aton(ip)
+            for i in range(tries):
+                if _icmp_win_once(ip, timeout + (0.2 if i else 0.0)): return True
+            return False
+        except Exception:
+            pass
+        code, out = _run(["ping", "-n", str(tries), "-w", str(int(timeout * 1000)), ip], timeout * tries + 3)
+        return "ttl=" in out.lower()
+    code, out = _run(["ping", "-c", str(tries), "-W", str(max(1, round(timeout))), ip], timeout * tries + 3)
     return "ttl=" in out.lower()
 
 PROBE_PORTS = [80, 443, 22, 23, 445, 139, 3389, 53, 88, 389, 636, 3268, 9100, 631, 554, 5060, 8080, 8443, 5000, 5001, 8009, 62078, 548]
@@ -1339,29 +1375,39 @@ def _link_discovered_wired(project, gwdev, others, direct_limit=4):
             d["behind"] = sw_unm["id"]
     return True
 
-def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway=True, workers=64):
+def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway=True, workers=64, keep_probe_flag=False):
     """不需要 SNMP：找出網段裡在線的設備，回傳可匯入的專案。"""
     targets = targets or [local_subnet()]
-    hosts = [t.split(":")[0] for t in expand(targets)]
+    raw_hosts = [t.split(":")[0] for t in expand(targets)]
+    hosts = []
+    for h in raw_hosts:
+        try:
+            socket.inet_aton(h); hosts.append(h)
+        except OSError:
+            try: hosts.append(socket.gethostbyname(h))
+            except OSError: pass
+    hosts = list(dict.fromkeys(hosts))
     me, gw = local_ipv4(), default_gateway()
     log(f"網段探索：{len(hosts)} 個位址（本機 {me or '?'}，預設閘道 {gw or '?'}）")
     found = {}
     def check(ip):
         if stop(): return ip, False, []
+        # 先用原生 ICMP Ping（最多試 2 次，與 CMD ping 行為一致，避免首包 ARP／跨網段逾時漏抓），沒回應才補試 TCP
+        if ping_host(ip, 0.85, tries=2):
+            return ip, True, []
         alive, opened = tcp_probe(ip, [80, 443, 445, 389, 88, 22, 62078, 554, 9100], 0.3)
-        if not alive: alive = ping_host(ip, 0.7)
         return ip, alive, opened
     done = 0
-    with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+    with cf.ThreadPoolExecutor(max_workers=min(workers, max(8, len(hosts)))) as ex:
         for ip, alive, opened in ex.map(check, hosts):
             done += 1
             if progress and done % 4 == 0: progress(done, len(hosts), "probe")
-            if alive: found[ip] = {"ports": opened}
+            if alive: found[ip] = {"ports": opened, "probed": True}
     arp = arp_table()
     hostset = set(hosts)
     for ip in arp:
-        if ip in hostset and ip not in found: found[ip] = {"ports": []}
-    if me in hostset: found.setdefault(me, {"ports": []})
+        if ip in hostset and ip not in found: found[ip] = {"ports": [], "probed": False}
+    if me in hostset: found.setdefault(me, {"ports": [], "probed": True})
     log(f"在線設備：{len(found)} 台，讀取服務與多協定名稱（DNS／NetBIOS／mDNS／TLS）…")
     ports_map = {}
     def probe_detail(ip):
@@ -1377,7 +1423,10 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
     project = {"app": "netmap", "version": 3, "source": f"netmap-discover {VERSION}", "savedAt": dt.datetime.now().isoformat(timespec="seconds"),
                "layout": "auto", "devices": [], "cables": [], "racks": [], "faults": []}
     D = project["devices"]; gwdev = None
-    for ip in sorted(found, key=lambda x: tuple(int(p) for p in x.split("."))):
+    def _ip_key(x):
+        try: return tuple(int(p) for p in x.split("."))
+        except ValueError: return (999, 999, 999, 999)
+    for ip in sorted(found, key=_ip_key):
         ports = ports_map.get(ip, [])
         name, nm_src = name_map.get(ip, ("", ""))
         mac = arp.get(ip, "")
@@ -1405,6 +1454,7 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
              ] if x),
              "rack": "", "u": "", "uh": "", "x": 0, "y": 0, "ports": []}
         d["monitor"] = False   # 網段探索找到的設備多半沒有 SNMP，預設不讓監控服務去輪詢
+        if keep_probe_flag and found[ip].get("probed"): d["_probed"] = True
         if dc or not mac: d["track"] = "ip"   # AD 伺服器或跨網段無 MAC 設備預設以固定 IP 追蹤
         if wifi_guess and ip != gw: d["_wifi"] = True
         if typ == "router":
