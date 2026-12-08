@@ -381,6 +381,32 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     if(inp0){inp0.value='MGMT';inp0.dispatchEvent(new Event('input',{bubbles:true}));renOk=srv.ports[0].label==='MGMT'}
     ui.portRen=null;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return singleDef&&twoOk&&backSingle&&srvLabsOk&&renOk}),'Hub 預設單排且可切換單／雙排，伺服器網路埠可直接原地改名與一鍵套用 NIC＋iLO');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),prevLive=ui.live;
+    const sw=addDev('sw',{name:'Edgecore ECS4150',ip:'192.168.2.10',n:24,sfp:4,x:240,y:240});
+    sw.demo=true;normalize(S);I=idx();
+    ui.live=Object.assign({demoOnly:true,devices:{},ports:{},ping:{}},ui.live||{});
+    ui.live.devices=Object.assign({},ui.live.devices,{[sw.id]:{up:false,err:'沒有回應'}});
+    ui.live.ping=Object.assign({},ui.live.ping,{[sw.id]:{st:'up',rtt:2}});
+    ui.sel={dev:sw.id};ui.detail=sw.id;renderAll();
+    const inspTxt=$('insp').textContent||'';
+    const inspOk=inspTxt.includes('SNMP 無回應（Ping 正常')&&!!document.querySelector('#insp [data-ia="nosnmp"]');
+    const badEl=document.querySelector('#pagebar [data-pgbad]');
+    let modOk=false,clearOk=false,reOnOk=false;
+    if(badEl){
+      badEl.click();
+      const modTxt=$('mod').textContent||'';
+      const nsBtn=document.querySelector('#mod [data-pdact="nosnmp"]');
+      modOk=modTxt.includes('SNMP 無回應（但 Ping 正常')&&!!nsBtn;
+      if(nsBtn){
+        nsBtn.click();
+        clearOk=sw.monitor===false&&!document.querySelector('#pagebar [data-pgbad]')&&devState(sw)==='ok'&&!!document.querySelector('#insp [data-ia="onsnmp"]');
+      }
+      closeModal();
+      const onBtn=document.querySelector('#insp [data-ia="onsnmp"]');
+      if(onBtn){onBtn.click();reOnOk=sw.monitor===undefined&&!!document.querySelector('#pagebar [data-pgbad]')}
+    }
+    ui.live=prevLive;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
+    return inspOk&&modOk&&clearOk&&reOnOk}),'Ping 正常但 SNMP 無回應時清楚區分原因，並可一鍵「只留 Ping（停用 SNMP）」立即消除紅字與重新啟用');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

@@ -1812,7 +1812,7 @@ class Poller:
                 except Exception as e:
                     _log_err("poller_arp", e)
         except Exception as e:
-            res["dev"]["err"] = "沒有回應" if "timeout" in str(e) or "no response" in str(e) else str(e)
+            res["dev"]["err"] = "SNMP 沒有回應（請確認 SNMP 啟用、Community 與 UDP 161）" if "timeout" in str(e) or "no response" in str(e) else str(e)
         finally:
             try: cli.close()
             except Exception: pass

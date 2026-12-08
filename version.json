@@ -1,8 +1,8 @@
 {
- "web": "3.51.15",
+ "web": "3.51.16",
  "exe": "1.20.29",
  "date": "2026-12-07",
- "title": "Hub／交換器支援「單排一字排開」埠位排列，並於設備屬性與 2.5D 新增網路埠「直接編輯名稱（NIC1～4／iLO）」",
+ "title": "清楚區分「SNMP 無回應但 Ping 正常」，並在沒有回應清單與設備屬性新增一鍵「只留 Ping（停用 SNMP）」",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
