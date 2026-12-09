@@ -1,8 +1,8 @@
 {
- "web": "3.51.21",
+ "web": "3.51.22",
  "exe": "1.20.29",
  "date": "2026-12-08",
- "title": "平面圖新增電腦可直接連線交換器、新增網路埠，線號重複時一鍵改放既有設備或轉成資訊座",
+ "title": "修正「圖面不符」略過／確認後重開瀏覽器又再出現的問題，並加強狀態持久化與即時存檔",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

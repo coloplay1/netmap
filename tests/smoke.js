@@ -510,6 +510,20 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     autoPairOk=paired>=1&&!!I.cab[pcAuto.ports[0].id]&&I.cab[pcAuto.ports[0].id].label==='C88';
     S=JSON.parse(keep);I=idx();ui.plEdit=false;ui.sel=null;ui.detail=null;setView('map');renderAll();
     return hasLinkBtn&&hasAddPortBtn&&addPortOk&&conflictBtnsOk&&useExistOk&&toSeatOk&&autoPairOk}),'平面圖電腦可直接連線交換器、新增網路埠、一鍵解決線號衝突（改放既有設備／轉成資訊座），並支援非座位自動線號配對');
+  ok(await p.evaluate(()=>{
+    const keep=JSON.stringify(S),prevAud=ui.audit,prevLoc=audIgnLocalLoad();
+    const k='moved|d_test|p_12';
+    ui.audit={findings:[{key:k,kind:'moved',level:'warn',dev:S.devices[0].id,port:'',cable:'',text:'test',status:'open',first:1}],verify:{},last:{ts:1}};
+    audIgnMutate(k,true);
+    const hiddenBySet=auditOpenFor(()=>true).length===0&&audIgnSet().has(k)&&Array.isArray(S.auditIgnore)&&S.auditIgnore.includes(k)&&projData().auditIgnore.includes(k);
+    /* 模擬重開瀏覽器後 S.auditIgnore 尚未由舊版後端帶回，但 localStorage 鏡像仍記得 */
+    S.auditIgnore=[];
+    const hiddenByLocal=auditOpenFor(()=>true).length===0&&audIgnSet().has(k);
+    /* 改回待處理後應立即恢復 */
+    audIgnMutate(k,false);
+    const reopened=auditOpenFor(()=>true).length===1&&!audIgnSet().has(k);
+    audIgnLocalSave(prevLoc);S=JSON.parse(keep);ui.audit=prevAud;I=idx();renderAll();
+    return hiddenBySet&&hiddenByLocal&&reopened}),'「圖面不符」已略過項目具備專案檔與本機鏡像持久化，重開瀏覽器不重複出現且可改回待處理');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

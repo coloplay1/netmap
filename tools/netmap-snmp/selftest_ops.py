@@ -391,6 +391,25 @@ assert _pj_bf["devices"][0]["mac"] == "AA:BB:CC:33:44:55" and "track" not in _pj
 assert _pj_bf["devices"][1]["mac"] == "AA:BB:CC:99:99:99" and _pj_bf["devices"][1]["track"] == "ip", _pj_bf["devices"][1]
 print("backfill_mac_from_seen cross-subnet DHCP tracking OK")
 
+# audit_mark('ignored') 三層持久化：即使 audit 表清空／重跑 audit_save 也不會再變成 open，直到明確改回 open
+_ad_dir = tempfile.mkdtemp()
+_ad_st = S.Store(_ad_dir)
+_ad_f = [{"key": "moved|pc1|p12", "kind": "moved", "level": "warn", "dev": "pc1", "port": "p1", "cable": "c1", "text": "PC1 moved", "fix": None}]
+_ad_st.audit_save(_ad_f, {}, {"devices": 1, "ok": 1, "fail": [], "findings": 1, "verified": 0})
+assert _ad_st.audit_open() == 1
+_ad_st.audit_mark("moved|pc1|p12", "ignored")
+assert _ad_st.audit_open() == 0
+assert "moved|pc1|p12" in (_ad_st.settings.get("audit_ignore") or [])
+# 模擬 metrics.db 重建（audit 表被清空）後重新跑 audit_save，已略過項目仍應維持 ignored
+_ad_st.db.execute("DELETE FROM audit"); _ad_st.db.commit()
+_new_after = _ad_st.audit_save(_ad_f, {}, {"devices": 1, "ok": 1, "fail": [], "findings": 1, "verified": 0})
+assert _new_after == [] and _ad_st.audit_open() == 0, (_new_after, _ad_st.audit_open())
+assert _ad_st.audit_list()["findings"][0]["status"] == "ignored", _ad_st.audit_list()
+# 明確改回待處理（open）後即恢復為 open
+_ad_st.audit_mark("moved|pc1|p12", "open")
+assert _ad_st.audit_open() == 1 and "moved|pc1|p12" not in (_ad_st.settings.get("audit_ignore") or [])
+print("audit_ignore durable persistence OK")
+
 
 
 

@@ -542,7 +542,7 @@ DEFAULT_SETTINGS = {"port": 8080, "interval": 60, "retention_days": 7, "lan_edit
 
 def ndc_key(x): return "%s|%s" % (x.get("status"), x.get("name") or x.get("ip"))
 
-PROJECT_KEYS = ("devices", "cables", "racks", "faults", "repairs", "pages", "trunks", "chkign", "plans", "isoProps", "coIgnore")
+PROJECT_KEYS = ("devices", "cables", "racks", "faults", "repairs", "pages", "trunks", "chkign", "plans", "isoProps", "coIgnore", "auditIgnore")
 PROJECT_OPT_KEYS = ("mode", "isoFloor")
 def _pack_project(src):
     d = src if isinstance(src, dict) else {}
@@ -1360,43 +1360,73 @@ class Store:
         return out[:max(int(limit), 20)]
 
     # ---------- 圖面比對 ----------
+    def _audit_ignored_set(s):
+        out = {x for x in (s.settings.get("audit_ignore") or []) if isinstance(x, str) and x}
+        proj = s.project if isinstance(s.project, dict) else {}
+        out.update(x for x in (proj.get("auditIgnore") or []) if isinstance(x, str) and x)
+        return out
+
     def audit_save(s, findings, verified, info):
         """寫入這一輪比對結果；回傳新出現的問題。已略過（ignored）的維持略過，這輪沒再出現的標成已解決。"""
         now = int(time.time()); new = []
         with s.lock:
             cur = {r[0]: r[1] for r in s.db.execute("SELECT key, status FROM audit")}
+            ign = s._audit_ignored_set()
             keys = set()
             for f in findings:
-                keys.add(f["key"]); st = cur.get(f["key"])
-                if st is None or st in ("resolved", "fixed"):
-                    s.db.execute("INSERT OR REPLACE INTO audit VALUES (?,?,?,?,?,?,?,?,?,?,?)", (f["key"], f["kind"], f.get("level", "warn"), f.get("dev") or "", f.get("port") or "", f.get("cable") or "",
+                k = f["key"]; keys.add(k); st = cur.get(k)
+                if k in ign:
+                    if st is None:
+                        s.db.execute("INSERT OR REPLACE INTO audit VALUES (?,?,?,?,?,?,?,?,?,?,?)", (k, f["kind"], f.get("level", "warn"), f.get("dev") or "", f.get("port") or "", f.get("cable") or "",
+                                     f["text"], json.dumps(f.get("fix"), ensure_ascii=False), now, now, "ignored"))
+                    else:
+                        s.db.execute("UPDATE audit SET last=?, text=?, fix=?, cable=?, status='ignored' WHERE key=?", (now, f["text"], json.dumps(f.get("fix"), ensure_ascii=False), f.get("cable") or "", k))
+                elif st is None or st in ("resolved", "fixed"):
+                    s.db.execute("INSERT OR REPLACE INTO audit VALUES (?,?,?,?,?,?,?,?,?,?,?)", (k, f["kind"], f.get("level", "warn"), f.get("dev") or "", f.get("port") or "", f.get("cable") or "",
                                  f["text"], json.dumps(f.get("fix"), ensure_ascii=False), now, now, "open"))
                     new.append(f)
                 else:
-                    s.db.execute("UPDATE audit SET last=?, text=?, fix=?, cable=? WHERE key=?", (now, f["text"], json.dumps(f.get("fix"), ensure_ascii=False), f.get("cable") or "", f["key"]))
+                    s.db.execute("UPDATE audit SET last=?, text=?, fix=?, cable=? WHERE key=?", (now, f["text"], json.dumps(f.get("fix"), ensure_ascii=False), f.get("cable") or "", k))
             for k, st in cur.items():
                 if k not in keys and st in ("open", "fixed"): s.db.execute("UPDATE audit SET status='resolved', last=? WHERE key=?", (now, k))
             s.db.execute("DELETE FROM audit WHERE status='resolved' AND last < ?", (now - 30 * 86400,))
             s.db.executemany("INSERT OR REPLACE INTO verify VALUES (?,?,?)", [(c, now, how) for c, how in verified.items()])
-            s.db.executemany("DELETE FROM verify WHERE cable=?", [(f["cable"],) for f in findings if f.get("cable")])
+            s.db.executemany("DELETE FROM verify WHERE cable=?", [(f["cable"],) for f in findings if f.get("cable") and f["key"] not in ign])
             s.settings["audit_last"] = dict(info, ts=now); s.save_settings()
             s.db.commit()
         return new
 
     def audit_list(s):
         with s.lock:
+            ign = s._audit_ignored_set()
             rows = s.db.execute("SELECT key, kind, level, dev, port, cable, text, fix, first, last, status FROM audit WHERE status IN ('open','ignored','fixed') ORDER BY status, first DESC").fetchall()
             ver = {r[0]: [r[1], r[2]] for r in s.db.execute("SELECT cable, ts, how FROM verify")}
         return {"findings": [{"key": r[0], "kind": r[1], "level": r[2], "dev": r[3], "port": r[4], "cable": r[5], "text": r[6], "fix": json.loads(r[7] or "null"),
-                              "first": r[8], "last": r[9], "status": r[10]} for r in rows],
+                              "first": r[8], "last": r[9], "status": ("ignored" if r[10] == "open" and r[0] in ign else r[10])} for r in rows],
                 "verify": ver, "last": s.settings.get("audit_last") or {}, "hours": s.settings.get("audit_hours", 6)}
 
     def audit_mark(s, key, status):
+        k = str(key or "").strip()
         with s.lock:
-            s.db.execute("UPDATE audit SET status=? WHERE key=?", (status, key)); s.db.commit()
+            s.db.execute("UPDATE audit SET status=? WHERE key=?", (status, k)); s.db.commit()
+            if k:
+                cur_ign = [x for x in (s.settings.get("audit_ignore") or []) if isinstance(x, str) and x and x != k]
+                if status == "ignored":
+                    cur_ign.append(k)
+                    s.settings["audit_ignore"] = cur_ign[-2000:]
+                    s.save_settings()
+                elif status == "open":
+                    if len(cur_ign) != len(s.settings.get("audit_ignore") or []):
+                        s.settings["audit_ignore"] = cur_ign
+                        s.save_settings()
+                    if isinstance(s.project, dict) and isinstance(s.project.get("auditIgnore"), list) and k in s.project["auditIgnore"]:
+                        s.project["auditIgnore"] = [x for x in s.project["auditIgnore"] if x != k]
 
     def audit_open(s):
-        with s.lock: return s.db.execute("SELECT COUNT(*) FROM audit WHERE status='open'").fetchone()[0]
+        with s.lock:
+            ign = s._audit_ignored_set()
+            rows = s.db.execute("SELECT key FROM audit WHERE status='open'").fetchall()
+        return sum(1 for r in rows if r[0] not in ign)
 
     def object_history(s, oid, limit=500):
         """某台設備或某條線在各版本的樣子（只回傳有變的版本），給網頁算出「改了什麼」。"""
