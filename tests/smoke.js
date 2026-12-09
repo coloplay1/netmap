@@ -565,6 +565,16 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   ok(await p.evaluate(()=>{setIsoMode(true);const top=document.querySelector('.isotop');const ex=$('isoExit').getBoundingClientRect();const hb=$('isoHotbar').getBoundingClientRect();const ok1=top.scrollWidth<=innerWidth+2&&ex.right<=innerWidth+1&&hb.width<=innerWidth&&$('isoInsp').hidden&&$('isoQuest').classList.contains('col')&&!!$('isoQuest').querySelector('.iqhd .iqgrip');const rk=ISO.scene.nodes.find(n=>n.isRackCab)||ISO.scene.nodes[0];ISO.selId=rk.id;ISO.inspCol=false;isoRenderInsp();const ir=$('isoInsp').getBoundingClientRect();const ok2=!$('isoInsp').hidden&&ir.right<=innerWidth+1&&ir.height<=innerHeight*0.6&&!!$('isoInspCol')&&!!$('isoInsp').querySelector('.iihd .iigrip');$('isoInspCol').click();const ok3=$('isoInsp').classList.contains('col')&&$('isoInsp').getBoundingClientRect().height<70;setIsoMode(false);return ok1&&ok2&&ok3}),'手機版 2.5D 預設收合任務、不自動遮擋、卡片可收合與拖曳');
   ok(await p.evaluate(()=>{const keep=prefs.isoFlow;delete prefs.isoFlow;setIsoMode(true);const off=ISO.showFlow===false;ISO.lastAct=0;ISO.lastT=0;const t=performance.now()+5000;isoDrawFrame(t);const a=ISO.lastT;isoDrawFrame(t+100);const idle=ISO.lastT===a;setIsoMode(false);if(keep!==undefined)prefs.isoFlow=keep;return off&&idle}),'手機 2.5D 流量動畫預設關閉，閒置時降低重畫');
   ok(await p.evaluate(()=>{const keep=JSON.stringify(S),th=prefs.plTheme;prefs.plTheme='smart';if(!S.plans.length)S.plans=[{id:'pl_ms',name:'1F',w:1200,h:800,shapes:[]}];normalize(S);I=idx();setView('plan');renderPlan();const bar=document.querySelector('#planView .plcats');const ok1=$('planView').classList.contains('pl-smart')&&!!bar&&bar.getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1;ui.plEdit=true;renderPlan();const ok2=!!$('plSplit')&&document.documentElement.scrollWidth<=innerWidth+1;ui.plEdit=false;prefs.plTheme=th;savePrefs();S=JSON.parse(keep);I=idx();setView('map');renderAll();return ok1&&ok2}),'手機暗色智慧平面：分類列可橫向捲動、編輯分割條仍在、無水平溢位');
+  ok(await p.evaluate(()=>{
+    const vp=document.querySelector('meta[name="viewport"]')?.content||'';
+    const lockOk=vp.includes('maximum-scale=1')&&vp.includes('user-scalable=no')&&getComputedStyle(document.querySelector('.stage')).touchAction.includes('pan-x');
+    const mr=$('mobReset');const r0=mr&&mr.getBoundingClientRect();
+    const visOk=!!(mr&&r0.width>40&&r0.left>=0&&r0.bottom<=innerHeight+1);
+    setZoom(1.45);
+    const zOk=$('mobResetZ').textContent==='145%'&&mr.classList.contains('zoomed');
+    mr.click();
+    const resetOk=Math.abs(ui.zoom-(ui.homeZoom||1))<0.02&&!mr.classList.contains('zoomed');
+    return lockOk&&visOk&&zOk&&resetOk}),'手機版鎖定上方工具列不隨縮放放大，並提供左下角「恢復視角」按鈕一鍵還原');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('監控服務');
   p=await page(b,{viewport:{width:1440,height:900}});
