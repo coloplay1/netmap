@@ -1,8 +1,8 @@
 {
- "web": "3.51.24",
+ "web": "3.51.25",
  "exe": "1.20.29",
  "date": "2026-12-08",
- "title": "修正手機版雙指縮放連上方工具列一起放大的問題，並新增「恢復視角」一鍵還原鈕",
+ "title": "修正整理好設備後處理其他設備導致原本排版莫名變亂的問題",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

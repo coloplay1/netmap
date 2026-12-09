@@ -427,6 +427,44 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const relOk=relBefore===relAfter;
     S=JSON.parse(keep);I=idx();renderAll();
     return shrunk&&wpCleaned&&unzIntact&&relOk}),'一鍵「收緊留白」壓縮過大空隙、拉回遠處離群設備與未配對框並清除跑偏走線錨點，同時保留原相對順序');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+    /* 1. 調整某台設備埠數（setCounts）絕不推動畫布上其他已整理好的設備 */
+    const sw1=addDev('sw',{name:'ST-SW1',n:8,x:160,y:160}),sw2=addDev('sw',{name:'ST-SW2',n:8,x:420,y:160});
+    const pcKeep=addDev('end',{name:'ST-KEEP',kind:'PC 桌機',x:700,y:210});
+    S.cables.push({id:uid('c'),a:sw2.ports[0].id,b:pcKeep.ports[0].id,label:'ST-1',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]});
+    normalize(S);I=idx();renderAll();
+    const p2Before={x:sw2.x,y:sw2.y},pkBefore={x:pcKeep.x,y:pcKeep.y};
+    setCounts(sw1,24,4,null,'擴充埠數');
+    const setCountsOk=sw2.x===p2Before.x&&sw2.y===p2Before.y&&pcKeep.x===pkBefore.x&&pcKeep.y===pkBefore.y;
+    /* 2. 未配對框內排好的設備，處理其他設備（接線／刪除／新增）時絕不被整框重排覆蓋 */
+    const uA=addDev('end',{name:'ST-UA',kind:'PC 桌機',x:200,y:760});uA.unz=true;
+    const uB=addDev('end',{name:'ST-UB',kind:'PC 桌機',x:520,y:760});uB.unz=true;
+    const uC=addDev('end',{name:'ST-UC',kind:'PC 桌機',x:840,y:760});uC.unz=true;
+    normalize(S);I=idx();unzRect([uA,uB,uC]);renderAll();
+    const ua0Pos={x:uA.x,y:uA.y},ub0Pos={x:uB.x,y:uB.y};
+    const unzSaved=!!(projData().unzR&&projData().unzR[curPage()]);
+    delDev(uC.id);
+    const delLeaveOk=uA.x===ua0Pos.x&&uA.y===ua0Pos.y&&uB.x===ub0Pos.x&&uB.y===ub0Pos.y;
+    const uNew=addDev('end',{name:'ST-UNEW',kind:'PC 桌機',x:1200,y:120});
+    normalize(S);I=idx();autoGatherUnz();renderAll();
+    const addAppendOk=uA.x===ua0Pos.x&&uA.y===ua0Pos.y&&uB.x===ub0Pos.x&&uB.y===ub0Pos.y&&!!uNew.unz;
+    /* 3. 刪除上游交換器或拔除配線架上游線時，下游已排好的設備保持原位（標為 unzOut），不被吸進未配對框 */
+    const pp=addDev('patch',{name:'ST-PP',n:4,x:900,y:160});
+    const pcDown=addDev('end',{name:'ST-DOWN',kind:'PC 桌機',x:920,y:340});
+    S.cables.push({id:uid('c'),a:sw2.ports[1].id,b:pp.ports[0].id,label:'ST-2',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]});
+    S.cables.push({id:uid('c'),a:pp.ports[1].id,b:pcDown.ports[0].id,label:'ST-3',color:'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]});
+    normalize(S);I=idx();renderAll();
+    const downBefore={x:pcDown.x,y:pcDown.y};
+    delDev(sw2.id);
+    const downKeptOk=pcDown.x===downBefore.x&&pcDown.y===downBefore.y&&!!pcDown.unzOut&&!pcDown.unz;
+    /* 4. 緊密／縮小排版重整時 placeIfNeeded 不得觸發全圖 autoLayout 打亂已放好的設備 */
+    [sw1,pp,pcKeep,pcDown].forEach(d=>{d.scale=0.6});
+    normalize(S);I=idx();renderAll();
+    const snapPos=S.devices.map(d=>[d.id,d.x,d.y]);
+    const relayoutRan=placeIfNeeded();
+    const noNukeOk=!relayoutRan&&snapPos.every(([id,x,y])=>{const d=S.devices.find(k=>k.id===id);return d&&d.x===x&&d.y===y});
+    prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;ui.grp.clear();renderAll();
+    return setCountsOk&&unzSaved&&delLeaveOk&&addAppendOk&&downKeptOk&&noNukeOk}),'整理好設備後編輯埠數、增刪其他設備、拔線或重整皆不打亂既有排版');
   ok(await p.evaluate(()=>{
     const d=S.devices[0],pb=$('pagebar');
     const pr=pb.getBoundingClientRect();

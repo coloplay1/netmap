@@ -2375,8 +2375,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.51.24',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
+const APP_VERSION='3.51.25',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
 const CHANGELOG=[
+ {v:'3.51.25',d:'2026-12-08',t:'修正整理好設備後處理其他設備導致原本排版莫名變亂的問題',i:['修正修改任一台設備埠數／型號預設（setCounts）會觸發全域 relaxLayout() 把整張畫布上所有其他設備往右往下推亂的問題：現在只調整該設備本身，絕不搬動旁邊或其他區域已經排好的設備；「全部收成圖示」也不再推動既有排版。','修正未配對虛線框自動整理（drawUnz／autoGatherUnz／putIntoUnz）在增減單台設備時會整框重排覆蓋既有位置的問題：現在有設備接上線、刪除或移出框外時，其餘設備一律留在原位不重排；新設備加入既有框時只追加在下方空位（appendToUnz），不再動到已排好的設備。','修正儲存專案（projData）漏存未配對框邊界（S.unzR）與刪除設備／拔除上游線／刪光纖束／平面圖拔線時未把剛變未配對的下游設備標記為維持原位（unzOut），導致重整或處理其他設備時整批已排好的設備被吸進未配對框打亂的問題。','修正重整頁面或伺服器同步輪詢（placeIfNeeded／livePoll0）在卡片縮放或緊密排列時誤判重疊超過 50% 而整張圖自動重排（autoLayout）並覆寫伺服器的問題，並修補非同步輪詢與編輯中的競態條件；掃描合併防重疊（unstackDevs）改為固定既有設備，只微調新加入撞到的設備。']},
  {v:'3.51.24',d:'2026-12-08',t:'修正手機版雙指縮放連上方工具列一起放大的問題，並新增「恢復視角」一鍵還原鈕',i:['鎖定手機瀏覽器外框縮放（viewport + touch-action + 雙指手勢保護）：在拓樸、平面圖或 2.5D 進行雙指縮放時，只會縮放畫布本身，上方工具列（header.top）、分頁列（#pagebar）與底部控制列皆固定維持 1:1 原尺寸不被放大或裁切。','手機版拓樸左下角新增固定懸浮「↺ 恢復視角」快捷鈕（同步顯示目前縮放比例，縮放偏離時自動亮框提示），一鍵恢復全景置中與預設縮放；平面圖右下角同步標示「↺ 還原」鍵，放大瀏覽後隨時一按回到原本視角。']},
  {v:'3.51.23',d:'2026-12-08',t:'拔插認線升級為「步驟對孔」模式：先拍在線基準 → 手動拔線 → 按「我已拔線，立即偵測！」瞬間定位對應設備',i:['新增預設的「⚡ 步驟對孔（推薦）」引導流程：選定交換器／HUB 與目標埠號後，按「① 開始偵測（拍下在線基準）」記下目前在線清單，現場手動拔線後按「② 我已拔線，立即偵測！」即只針對剛才在線設備做高精度即時比對，1 秒內精準鎖定剛斷線的對應設備（並顯示使用人姓名）。','支援選填「已插回，複驗排除誤判」：若同時斷線多台（例如拔到傻瓜 HUB 的 Uplink 線或剛好有別台關機），可一鍵建立 HUB 或插回複驗出「拔線斷＋插回通」的雙重確認設備；綁定完成後自動遞增下一個空埠，連續對孔更流暢。','後端新增 /api/linkwatch/snapshot（雙重重試平行 ICMP 快照），同時相容舊版 netmap.exe 自動降級使用既有的 linkwatch API，並保留原本的「持續自動監看」切換分頁。']},
  {v:'3.51.22',d:'2026-12-08',t:'修正「圖面不符」略過／確認後重開瀏覽器又再出現的問題，並加強狀態持久化與即時存檔',i:['修正「圖面比對」視窗點選「圖是對的，略過」或批次略過時，未等待伺服器寫入完成且靜默吞掉權限／網路錯誤、也未即時刷新畫布徽章的問題。','已略過的圖面不符項目改為三層同步持久化：同時寫入專案檔（project.json 的 auditIgnore）、伺服器設定（settings.json 的 audit_ignore）與本機瀏覽器備援鏡像；即使重開瀏覽器、重建 metrics.db、重跑比對或尚未更新 netmap.exe，已確認略過的差異都不會再重新跳出（仍可在「已略過」分頁隨時按「改回待處理」）。','點選「改成實際的接法」時改為立即送出存檔（不再等 700ms 防抖），避免操作後馬上關掉瀏覽器導致改線未存回服務而重開後又跳回不符。']},
@@ -3505,7 +3506,37 @@ function unpairedSet(){const par={};const f=x=>{while(par[x]!==x){par[x]=par[par
   S.cables.forEach(c=>{const a=I.owner[c.a],b=I.owner[c.b];if(a&&b)u(a.id,b.id)});S.devices.forEach(d=>{if(d.wifi&&d.wifi.ap&&par[d.wifi.ap]!==undefined)u(d.id,d.wifi.ap)});
   const anch=new Set();S.devices.forEach(d=>{if(['fw','router','sw','hub'].includes(d.type))anch.add(f(d.id))});const out=new Set();S.devices.forEach(d=>{if(!anch.has(f(d.id))&&!d.off&&!isVm(d)&&!(d.type==='seat'&&!d.ports.some(p=>I.cab[p.id])))out.add(d.id)});ui._unzRoot=f;return out}
 function isUnpaired(d){return(ui._unz||(ui._unz=unpairedSet())).has(d.id)}
+function preserveUnpairedPos(wasUnp){I=idx();ui._unz=unpairedSet();S.devices.forEach(d=>{if(ui._unz.has(d.id)&&!(wasUnp&&wasUnp.has(d.id))){delete d.unz;d.unzOut=true}})}
 function devVisSize(d){const el=document.querySelector(`#devs .dev[data-dev="${d.id}"]`),k=(d&&+d.scale)||1;const lb=el&&el.querySelector('.dlabel');const rw=Math.max(el?el.offsetWidth:190,lb?lb.offsetWidth:0);const rh=el?el.offsetHeight:104;return{w:Math.max(150,Math.ceil(rw*k)),h:Math.max(96,Math.ceil(rh*k))}}
+function appendToUnz(list){
+  I=idx();ui._unz=unpairedSet();
+  const isVis=d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d);
+  const L=(list||[]).filter(d=>d&&isVis(d)&&isUnpaired(d)&&!d.unz);
+  if(!L.length)return 0;
+  const had=S.devices.filter(d=>d.unz&&isVis(d)&&isUnpaired(d)&&!L.includes(d));
+  if(!had.length)return gatherUnpaired(false,true,null);
+  ui._unzBusy=true;try{renderCanvas()}finally{ui._unzBusy=false}
+  const hx1=Math.min(...had.map(d=>d.x)),hx2=Math.max(...had.map(d=>d.x+devVisSize(d).w)),hy2=Math.max(...had.map(d=>d.y+devVisSize(d).h));
+  const G=new Map();L.forEach(d=>{const r=ui._unzRoot(d.id);(G.get(r)||G.set(r,[]).get(r)).push(d)});
+  const rk=d=>d.type==='patch'?0:d.type==='seat'?1:d.type==='ap'?2:3;
+  const groups=[...G.values()].map(g=>g.sort((a,b)=>rk(a)-rk(b)||a.name.localeCompare(b.name,'zh-Hant',{numeric:true}))).sort((a,b)=>a[0].name.localeCompare(b[0].name,'zh-Hant',{numeric:true}));
+  const maxW=Math.max(960,hx2-hx1,Math.min(2400,Math.ceil(Math.sqrt(groups.length))*240));
+  const gapX=34,gapY=34;
+  let rx=0,ry=0,rowH=0;const rel=[];
+  groups.forEach(g=>{
+    const szs=g.map(devVisSize);const gw=Math.max(...szs.map(s=>s.w));
+    if(rx>0&&rx+gw>maxW){rx=0;ry+=rowH+40;rowH=0}
+    let cy=ry;g.forEach((d,j)=>{rel.push({d,rx,ry:cy});cy+=szs[j].h+gapY});
+    rowH=Math.max(rowH,cy-ry-gapY);rx+=gw+gapX;
+  });
+  const startX=Math.max(60,Math.round(hx1/10)*10),startY=Math.max(90,Math.round((hy2+gapY)/10)*10);
+  rel.forEach(o=>{o.d.x=Math.round((startX+o.rx)/10)*10;o.d.y=Math.round((startY+o.ry)/10)*10;delete o.d.unzOut;o.d.unz=true});
+  const allIn=S.devices.filter(d=>d.unz&&isVis(d)&&isUnpaired(d));
+  unzRect(allIn);
+  const allAuto=S.devices.filter(d=>isVis(d)&&isUnpaired(d)&&!d.unzOut);
+  ui.unzSig=curPage()+'|'+allAuto.map(d=>d.id).sort().join();
+  return L.length;
+}
 function gatherUnpaired(user,quiet,anchor){I=idx();ui._unz=unpairedSet();
   const isVis=d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d);
   /* 已有未配對框時保留它的左上角錨點，重整／再收進時固定在原地不彈飛 */
@@ -3549,13 +3580,12 @@ function gatherUnpaired(user,quiet,anchor){I=idx();ui._unz=unpairedSet();
 function unzRect(L){S.unzR=S.unzR&&typeof S.unzR==='object'?S.unzR:{};if(L.length)S.unzR[curPage()]={x1:Math.min(...L.map(d=>d.x)),y1:Math.min(...L.map(d=>d.y)),x2:Math.max(...L.map(d=>d.x+devVisSize(d).w)),y2:Math.max(...L.map(d=>d.y+devVisSize(d).h))};else delete S.unzR[curPage()]}
 function putIntoUnz(ids){
   if(!canEdit())return 0;
-  I=idx();
+  I=idx();const wasUnp=unpairedSet();
   const list=[...new Set(ids)].map(id=>S.devices.find(x=>x.id===id))
     .filter(d=>d&&!['fw','router','sw','hub','seat'].includes(d.type)&&!isVm(d)&&!d.off);
   if(!list.length){toast('核心網通設備、座位、停用或虛擬機無法放入未配對框');return 0}
   snap();
   const had=S.devices.filter(d=>d.unz&&onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d)&&!list.includes(d));
-  const anc=had.length?{x:Math.min(...had.map(d=>d.x)),y:Math.min(...had.map(d=>d.y))}:null;
   const pids=new Set();
   list.forEach(d=>{
     d.ports.forEach(p=>pids.add(p.id));
@@ -3573,7 +3603,9 @@ function putIntoUnz(ids){
   I=idx();ui._unz=unpairedSet();
   const keepUnz=new Set([...had,...list].map(d=>d.id));
   S.devices.forEach(d=>{if(onPage(d)&&isUnpaired(d)&&!keepUnz.has(d.id)&&!d.unz)d.unzOut=true});
-  gatherUnpaired(false,true,anc);
+  preserveUnpairedPos(new Set([...wasUnp,...keepUnz]));
+  if(had.length)appendToUnz(list);
+  else gatherUnpaired(false,true,null);
   ui.grp.clear();ui.placeGrp=false;canvas.classList.remove('placing');
   save();renderAll();
   toast(`已將 ${list.length} 台設備${cutCabs?`（拔除 ${cutCabs} 條線）`:''}放入未配對框`,true);
@@ -3584,17 +3616,20 @@ function removeFromUnz(d){
   snap();delete d.unz;d.unzOut=true;
   const ub=$('unzBox');
   if(ub){d.x=Math.round((ub.offsetLeft+ub.offsetWidth+60)/10)*10;d.y=Math.round(d.y/10)*10}
-  ui.unzSig=null;save();renderAll();
+  const rem=S.devices.filter(x=>x.unz&&onPage(x)&&!hiddenEnd(x)&&!seatHidden(x)&&!isVm(x)&&isUnpaired(x));
+  unzRect(rem);
+  ui.unzSig=curPage()+'|'+S.devices.filter(x=>onPage(x)&&!hiddenEnd(x)&&!seatHidden(x)&&!isVm(x)&&isUnpaired(x)&&!x.unzOut).map(x=>x.id).sort().join();
+  save();renderAll();
   toast(`已將「${d.name}」移出未配對框`,true);
 }
 function autoGatherUnz(){
   if(prefs.unzAuto===false)return 0;
   I=idx();ui._unz=unpairedSet();
   const isVis=d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d);
-  const had=S.devices.filter(d=>d.unz&&isVis(d));
-  const anc=had.length?{x:Math.min(...had.map(d=>d.x)),y:Math.min(...had.map(d=>d.y))}:null;
-  const n=gatherUnpaired(false,true,anc);
-  return n;
+  const had=S.devices.filter(d=>d.unz&&isVis(d)&&isUnpaired(d));
+  const added=S.devices.filter(d=>isVis(d)&&isUnpaired(d)&&!d.unzOut&&!d.unz);
+  if(had.length)return added.length?appendToUnz(added):0;
+  return gatherUnpaired(false,true,null);
 }
 function isShellDev(d){
   if(!d||d.type!=='end'||d.ip||normMac(d.mac)||(d.wifi&&d.wifi.ap)||isVm(d)||vmsOf(d).length)return false;
@@ -3609,11 +3644,15 @@ function drawUnz(){const cv=$('canvas');let b=$('unzBox');I=I||idx();ui._unz=unp
   /* 接上線的設備離開框（之後再拔線也不會把框撐開）；被手動拖離框的也不會再被拉回去（整理進行中不觸發） */
   S.devices.forEach(d=>{if((d.unz||d.unzOut)&&onPage(d)&&!isUnpaired(d)){delete d.unz;delete d.unzOut}});
   const R0=S.unzR&&S.unzR[curPage()];if(!ui._unzBusy&&R0)S.devices.forEach(d=>{if(d.unz&&isVis(d)&&(d.x<R0.x1-80||d.x>R0.x2+80||d.y<R0.y1-80||d.y>R0.y2+80)){delete d.unz;d.unzOut=true}});
-  /* 自動整理：只有在場上已有未配對虛線框時才隨增減重排；手動新增／拖出／拔線的設備（unzOut）絕不自動彈走 */
+  /* 自動整理（不破壞既有排版）：已有未配對框時，若有設備離開只更新框邊界不重排其餘設備；若有新未配對設備加入只追加在下方空位 */
   if(prefs.unzAuto!==false&&!ui._unzBusy&&canEdit()&&!ui.ro&&!ui.preview&&ui.view==='map'&&!busy()){const all=S.devices.filter(d=>isVis(d)&&isUnpaired(d)&&!d.unzOut);const sig=curPage()+'|'+all.map(d=>d.id).sort().join();
-    const had=S.devices.filter(d=>d.unz&&isVis(d));if(ui.unzSig==null&&all.length&&all.every(d=>d.unz)&&all.length===had.length)ui.unzSig=sig;if(sig!==ui.unzSig&&had.length){ui.unzSig=sig;if(all.length){const anc={x:Math.min(...had.map(d=>d.x)),y:Math.min(...had.map(d=>d.y))};
-      ui._unzBusy=true;try{gatherUnpaired(false,true,anc)}finally{ui._unzBusy=false}ui.unzPacked=sig;save();requestAnimationFrame(()=>renderCanvas());return}}}
+    const had=S.devices.filter(d=>d.unz&&isVis(d)&&isUnpaired(d));const added=all.filter(d=>!d.unz);
+    if(ui.unzSig==null&&all.length&&!added.length)ui.unzSig=sig;
+    if(sig!==ui.unzSig&&had.length){ui.unzSig=sig;
+      if(added.length){ui._unzBusy=true;try{appendToUnz(added)}finally{ui._unzBusy=false}ui.unzPacked=sig;save();requestAnimationFrame(()=>renderCanvas());return}
+      else unzRect(had)}}
   const L=S.devices.filter(d=>d.unz&&isVis(d)&&isUnpaired(d));
+  if(L.length&&(!S.unzR||!S.unzR[curPage()]))unzRect(L);
   const out=S.devices.filter(d=>isVis(d)&&isUnpaired(d)&&!d.unz).length;
   const shN=canEdit()?emptyShells().length:0;
   {let c=$('unzChip');if(out&&!ui.unzHide&&canEdit()&&ui.view==='map'){if(!c){c=document.createElement('div');c.id='unzChip';($('stagewrap')||document.body).appendChild(c)}c.innerHTML=`<span>有 <b>${out}</b> 台設備沒有接到任何交換器</span><button data-unz="again">集中到虛線框</button>${shN?`<button data-unz="clean">清理 ${shN} 台空殼</button>`:''}<button data-unz="hide" aria-label="先不要">×</button>`}else if(c)c.remove()}
@@ -4211,13 +4250,12 @@ function connect(from,to){if(!canEdit())return;if(ui.pendRelink&&I.cab[from]){ui
   ui.multi.clear();save();renderAll()}
 function relinkPort(pid,toPid){if(!canEdit())return false;I=idx();const c=I.cab[pid];if(!c){connect(pid,toPid);return true}
   const bad=badTarget(pid,toPid);if(bad){toast(bad);renderAll();return false}
-  const oldOther=c.a===pid?c.b:c.a,oldDev=I.owner[oldOther],ownDev=I.owner[pid];
+  const wasUnp=unpairedSet(),ownDev=I.owner[pid];
   snap();
   if(c.a===pid)c.b=toPid;else c.a=toPid;
   c.wps=[];
   if(I.ports[toPid])delete I.ports[toPid].wire;
-  I=idx();ui._unz=unpairedSet();
-  if(oldDev&&isUnpaired(oldDev)){delete oldDev.unz;oldDev.unzOut=true}
+  preserveUnpairedPos(wasUnp);
   ui.pending=null;ui.pendRelink=false;
   if(ui.view==='plan'&&ownDev){ui.sel={dev:ownDev.id};ui.detail=ownDev.id;ui.plSel=ownDev.id;ui.plHi=pid}
   else{ui.sel={port:pid};ui.detail=pid}
@@ -4225,21 +4263,22 @@ function relinkPort(pid,toPid){if(!canEdit())return false;I=idx();const c=I.cab[
   save();renderAll();
   if(typeof ISO!=='undefined'&&ISO.on){isoBuildScene();isoRenderInsp()}
   toast(`已將 ${pname(pid)} 改接到 ${pname(toPid)}`,true);return true}
-function delCable(id){if(!canEdit())return;const c=S.cables.find(x=>x.id===id);if(!c)return;snap();const da=I.owner[c.a],db=I.owner[c.b];S.cables=S.cables.filter(x=>x!==c);I=idx();ui._unz=unpairedSet();[da,db].forEach(d=>{if(d&&isUnpaired(d)){delete d.unz;d.unzOut=true}});if(ui.sel&&ui.sel.cable===id){if(ui.view==='plan'&&ui.plSel){ui.sel={dev:ui.plSel};ui.detail=ui.plSel}else ui.sel=null}ui.pendRelink=false;save();toast('已拔除 '+c.label,true);renderAll();if(typeof ISO!=='undefined'&&ISO.on){isoBuildScene();isoRenderInsp()}}
-function delDev(id){if(!canEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;snap();const ids=new Set(d.ports.map(p=>p.id));const n=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;
+function delCable(id){if(!canEdit())return;const c=S.cables.find(x=>x.id===id);if(!c)return;snap();const wasUnp=unpairedSet();S.cables=S.cables.filter(x=>x!==c);preserveUnpairedPos(wasUnp);if(ui.sel&&ui.sel.cable===id){if(ui.view==='plan'&&ui.plSel){ui.sel={dev:ui.plSel};ui.detail=ui.plSel}else ui.sel=null}ui.pendRelink=false;save();toast('已拔除 '+c.label,true);renderAll();if(typeof ISO!=='undefined'&&ISO.on){isoBuildScene();isoRenderInsp()}}
+function delDev(id){if(!canEdit())return;const d=S.devices.find(x=>x.id===id);if(!d)return;snap();const wasUnp=unpairedSet();const ids=new Set(d.ports.map(p=>p.id));const n=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;
   S.devices.forEach(x=>{if(x.vmHost===id)delete x.vmHost});
-  S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));S.devices=S.devices.filter(x=>x!==d);ui.sel=null;ui.pending=null;ui.multi.clear();save();toast(`已刪除 ${d.name}${n?`（含 ${n} 條線）`:''}`,true);renderAll()}
+  S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));S.devices=S.devices.filter(x=>x!==d);preserveUnpairedPos(wasUnp);ui.sel=null;ui.pending=null;ui.multi.clear();save();toast(`已刪除 ${d.name}${n?`（含 ${n} 條線）`:''}`,true);renderAll()}
 function dupDev(d){if(!canEdit())return;snap();const nd=JSON.parse(JSON.stringify(d));nd.id=uid('d');nd.name=d.name+' 複本';nd.x=d.x+30;nd.y=d.y+40;nd.ip='';nd.mac='';nd.u='';nd.rack='';delete nd.unz;nd.unzOut=true;
   const map={};nd.ports.forEach(p=>{const o=p.id;p.id=uid('p');map[o]=p.id});nd.ports.forEach(p=>{if(p.pair)p.pair=map[p.pair]});
   S.devices.push(nd);ui.sel={dev:nd.id};ui.focus='d.name';ui.popId=nd.id;save();toast('已複製 '+d.name,true);renderAll()}
-function setCounts(d,n,sf,poe,msg){snap();const T=TYPES[d.type];let removed=[];
+function setCounts(d,n,sf,poe,msg){snap();const wasUnp=unpairedSet();const T=TYPES[d.type];let removed=[];
   if(T.pass){let k=d.ports.length/2;while(k<n){d.ports.push(...pairPorts(k));k++}while(k>n){removed.push(...d.ports.splice(-2));k--}}
   else{const main=d.ports.filter(p=>p.kind!=='sfp'),sfp=d.ports.filter(p=>p.kind==='sfp');
     while(main.length<n)main.push({id:uid('p'),label:portLabel(d.type,main.length,Math.max(n,2)),kind:'rj45',mode:'access'});while(main.length>n)removed.push(main.pop());
     if(sf!=null){while(sfp.length<sf)sfp.push({id:uid('p'),label:'SFP'+(sfp.length+1),kind:'sfp',mode:'access'});while(sfp.length>sf)removed.push(sfp.pop())}
     d.ports=[...main,...sfp];if(poe!=null)applyPoe(d,poe);applyLab(d)}
   const ids=new Set(removed.map(p=>p.id));const lost=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));
-  renderAll();relaxLayout();save();toast(`${msg||'埠數已更新'}${lost?`，移除 ${lost} 條線`:''}`,true)}
+  preserveUnpairedPos(wasUnp);
+  renderAll();save();toast(`${msg||'埠數已更新'}${lost?`，移除 ${lost} 條線`:''}`,true)}
 function freeSpot(){const RR=devRects(),R=Object.values(RR),z=ui.zoom||1;
   /* 別的分頁的設備沒有畫出來，用大概的大小估算，避免新設備疊在別頁的設備上（總覽裡就會看起來像不見） */
   S.devices.forEach(d=>{if(RR[d.id])return;const w=Math.max(130,Math.ceil((d.ports||[]).length/2)*34+90)*((+d.scale)||1),h=(TYPES[d.type]&&TYPES[d.type].pass?190:150)*((+d.scale)||1);R.push({l:d.x,t:d.y,r:d.x+w,b:d.y+h})});const vx=(stage.scrollLeft-(ui.offX!=null?ui.offX:STAGE_PAD))/z,vy=(stage.scrollTop-(ui.offY!=null?ui.offY:STAGE_PAD))/z,vw=(stage.clientWidth||innerWidth)/z,vh=(stage.clientHeight||innerHeight)/z;const W=240,H=140,M=24;
@@ -4678,7 +4717,7 @@ let lastDev={};
 /* 單台展開／收合：不去推動別台設備（以前會把整排設備往下往右推，圖就亂了）。左上角固定，若展開後壓到旁邊的設備，只提醒、不自動搬。 */
 function toggleView(d){snap();d.view=viewOf(d)==='icon'?'ports':'icon';ui.sel={dev:d.id};renderAll();save();
   const R=devRects(),me=R[d.id];if(me&&viewOf(d)==='ports'){const hit=S.devices.filter(o=>o!==d&&R[o.id]&&!(R[o.id].r<=me.l||R[o.id].l>=me.r||R[o.id].b<=me.t||R[o.id].t>=me.b));if(hit.length)toast(`展開後蓋到旁邊 ${hit.length} 台設備，其他設備沒有被移動；可以拖曳這台到空位，或把旁邊的拖開`)}}
-function setAllView(v){if(!S.devices.length)return;if(S.devices.every(d=>viewOf(d)===v))return;snap();S.devices.forEach(d=>d.view=v);if(ui.view!=='map')setView('map');renderAll();relaxLayout();save()}
+function setAllView(v){if(!S.devices.length)return;if(S.devices.every(d=>viewOf(d)===v))return;snap();S.devices.forEach(d=>d.view=v);if(ui.view!=='map')setView('map');renderAll();if(v==='ports')relaxLayout();save()}
 /* keep the user's arrangement: only push devices apart where the new sizes overlap (rows left to right, then rows downwards) */
 function relaxLayout(){const R=devRects();const ds=S.devices.filter(d=>R[d.id]).sort((a,b)=>a.y-b.y||a.x-b.x);if(!ds.length)return;
   const rows=[];ds.forEach(d=>{const row=rows.find(r=>Math.abs(r.y-d.y)<70);if(row)row.ds.push(d);else rows.push({y:d.y,ds:[d]})});
@@ -4799,7 +4838,7 @@ document.addEventListener('pointerup',e=>{
     else{if(!t||t===L.from){renderAll();return}if(I.owner[t]&&I.owner[t].id!==I.owner[L.from].id&&densePick(t,L.touch)){const from=L.from;renderAll();openPortPicker(I.owner[t],t,pid=>connect(from,pid),{x:e.clientX,y:e.clientY},`把 ${pname(from)} 接到 ${I.owner[t].name} 的哪一埠？`);return}connect(L.from,t)}return}
   if(drag){const D=drag;drag=null;canvas.classList.remove('dragging');if(!D.moved&&D.region){if(D.region.swid){const sw=S.devices.find(x=>x.id===D.region.swid);ui.grp=new Set(D.region.ids);ui.grpRoot=D.region.swid;ui.grpNet=false;ui.sel=null;ui.multi.clear();renderAll();toast(`已選取「${sw?sw.name:'交換器'}」及底下共 ${D.region.ids.length} 台設備，可拖曳框線一起移動或按「整理排列」`);return}ui.grp=new Set(D.region.ids);ui.grpRoot=null;ui.sel=null;ui.multi.clear();renderAll();return}if(!D.moved){const now=Date.now();if(lastDev.id===D.d.id&&now-lastDev.t<450){lastDev={};toggleView(D.d);return}lastDev={id:D.d.id,t:now};if(ui.fpick){startFault(D.d.id);return}
     if(ui.pending&&I.owner[ui.pending]&&I.owner[ui.pending].id!==D.d.id){const from=ui.pending;const fr=D.d.ports.filter(p=>!I.cab[p.id]&&!badTarget(from,p.id));if(fr.length===1&&D.d.ports.length<=2){connect(from,fr[0].id);return}if(fr.length){openPortPicker(D.d,fr[0].id,pid=>connect(from,pid),{x:e.clientX,y:e.clientY},`把 ${pname(from)} 接到「${D.d.name}」的哪一埠？`);return}toast(`${D.d.name} 沒有空埠可接`);return}
-    ui.sel={dev:D.d.id};ui.multi.clear();ui.grp.clear();renderAll()}else{edgeFix();save();renderCanvas()}}
+    ui.sel={dev:D.d.id};ui.multi.clear();ui.grp.clear();renderAll()}else{edgeFix();const movedDevs=D.group?D.group.map(g=>g.d):[D.d];const ub=$('unzBox');const R0=(S.unzR&&S.unzR[curPage()])||(ub?{x1:ub.offsetLeft+28,y1:ub.offsetTop+62,x2:ub.offsetLeft+ub.offsetWidth-28,y2:ub.offsetTop+ub.offsetHeight-28}:null);if(R0&&movedDevs.some(x=>x.unz)){const visUnz=S.devices.filter(x=>x.unz&&onPage(x)&&!hiddenEnd(x)&&!seatHidden(x)&&!isVm(x));const allDragged=visUnz.length&&visUnz.every(x=>movedDevs.includes(x));if(!allDragged)movedDevs.forEach(x=>{if(x.unz&&(x.x<R0.x1-60||x.x>R0.x2+60||x.y<R0.y1-60||x.y>R0.y2+60)){delete x.unz;x.unzOut=true}});const rem=S.devices.filter(x=>x.unz&&onPage(x)&&!hiddenEnd(x)&&!seatHidden(x)&&!isVm(x));unzRect(rem);ui.unzSig=curPage()+'|'+S.devices.filter(x=>onPage(x)&&!hiddenEnd(x)&&!seatHidden(x)&&!isVm(x)&&isUnpaired(x)&&!x.unzOut).map(x=>x.id).sort().join()}save();renderCanvas()}}
 });
 document.addEventListener('pointercancel',()=>{if(pdrag){if(pdrag.ghost)pdrag.ghost.remove();pdrag=null}if(pan){pan=null;canvas.classList.remove('panning')}if(link){link=null;endLinkUI();renderAll()}if(drag){drag=null;canvas.classList.remove('dragging');save();renderCanvas()}if(mq){mq.box.remove();mq=null}wpd=null;
   if(rdrag){if(rdrag.ghost)rdrag.ghost.remove();rdrag=null;document.querySelectorAll('.rdrop').forEach(x=>x.remove())}});
@@ -8538,13 +8577,13 @@ ui.live=null;ui.srvRev=SRV?SRV.rev:0;
 const fmtBps=v=>v==null?'—':v>=1e9?(v/1e9).toFixed(v>=1e10?0:1)+'G':v>=1e6?(v/1e6).toFixed(v>=1e8?0:1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':Math.round(v)+'';
 function unplaced(){return S.devices.length>1&&S.devices.every(d=>!d.x&&!d.y)}
 /* 疊在一起的設備：用畫面上的實際大小判斷（掃描匯入時伺服器給的位置沒考慮卡片寬度，大交換器會蓋住旁邊的設備） */
-function devOverlaps(){const L=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d));const R=L.map(d=>{const el=document.querySelector(`#devs .dev[data-dev="${d.id}"]`);return{d,x:d.x,y:d.y,w:el?el.offsetWidth:200,h:el?el.offsetHeight:110}});const bad=new Set();
+function devOverlaps(){const L=S.devices.filter(d=>onPage(d)&&!hiddenEnd(d)&&!seatHidden(d)&&!isVm(d));const R=L.map(d=>{const el=document.querySelector(`#devs .dev[data-dev="${d.id}"]`),k=(+d.scale)||1;return{d,x:d.x,y:d.y,w:(el?el.offsetWidth:200)*k,h:(el?el.offsetHeight:110)*k}});const bad=new Set();
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);if(ox>12&&oy>12&&ox*oy>0.15*Math.min(a.w*a.h,b.w*b.h)){bad.add(a.d.id);bad.add(b.d.id)}}return{bad,R,n:L.length}}
-function unstackDevs(){/* 只把疊到別人的設備往下挪到空位，其他不動 */const {bad,R}=devOverlaps();if(!bad.size)return 0;const keep=R.filter(r=>!bad.has(r.d.id));const mv=R.filter(r=>bad.has(r.d.id)).sort((a,b)=>a.y-b.y||a.x-b.x);let n=0;
-  const hit=r=>keep.some(k=>Math.min(r.x+r.w,k.x+k.w)-Math.max(r.x,k.x)>-30&&Math.min(r.y+r.h,k.y+k.h)-Math.max(r.y,k.y)>-30);
-  mv.forEach(r=>{let g=0;const x0=r.x,y0=r.y;while(hit(r)&&g<400){g++;r.x=x0+((g%8))*(r.w+40);r.y=y0+Math.floor(g/8)*60}if(r.x!==x0||r.y!==y0){r.d.x=Math.round(r.x/10)*10;r.d.y=Math.round(r.y/10)*10;n++}keep.push(r)});return n}
+function unstackDevs(){/* 保留原本較早存在的設備不動，只把後來加入且重疊到別人的設備挪到空位 */const {bad,R}=devOverlaps();if(!bad.size)return 0;const keep=[];let n=0;
+  const hit=(r,pad)=>keep.some(k=>{const ox=Math.min(r.x+r.w,k.x+k.w)-Math.max(r.x,k.x),oy=Math.min(r.y+r.h,k.y+k.h)-Math.max(r.y,k.y);return pad?ox>-30&&oy>-30:ox>12&&oy>12&&ox*oy>0.15*Math.min(r.w*r.h,k.w*k.h)});
+  R.forEach(r=>{if(!hit(r,false)){keep.push(r);return}let g=0;const x0=r.x,y0=r.y;while(hit(r,true)&&g<400){g++;r.x=x0+((g%8))*(r.w+40);r.y=y0+Math.floor(g/8)*60}if(r.x!==x0||r.y!==y0){r.d.x=Math.round(r.x/10)*10;r.d.y=Math.round(r.y/10)*10;n++}keep.push(r)});return n}
 function placeIfNeeded(){let rl=null;try{rl=JSON.parse(sessionStorage.getItem('rtRelayout')||'null');sessionStorage.removeItem('rtRelayout')}catch(e){}
-  let full=unplaced();if(!full){renderCanvas();const o=devOverlaps();if(rl&&(rl.how==='replace'||!rl.had)&&o.bad.size)full=true;else if(o.n>3&&o.bad.size>=o.n*0.5)full=true;else if(rl){let ch=false;if(o.bad.size&&unstackDevs()){padLayout();ch=true}if(autoGatherUnz()){padLayout();ch=true}if(ch){renderAll();if(SRV&&SRV.edit)srvSave()}return false}}
+  let full=unplaced();if(!full){if(!rl)return false;renderCanvas();const o=devOverlaps();if((rl.how==='replace'||!rl.had)&&o.bad.size)full=true;else{let ch=false;if(o.bad.size&&unstackDevs()){padLayout();ch=true}if(autoGatherUnz()){padLayout();ch=true}if(ch){renderAll();if(SRV&&SRV.edit)srvSave()}return false}}
   if(!full)return false;renderCanvas();autoLayout();padLayout();if(S.devices.some(d=>d.unz)||rl)autoGatherUnz();renderAll();if(SRV&&SRV.edit)srvSave();requestAnimationFrame(()=>fitTo(devBoxR(),1));return true}
 /* ---------- 示範資料：範例設備的模擬連線狀態（假的，不寫入歷史、不告警；改了 IP 就變成真設備） ---------- */
 function demoOn(){return!!(S&&S.devices&&S.devices.some(d=>d.demo))}
@@ -8797,7 +8836,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('#liveChip.bad');
 async function livePoll0(){
   let j=null;try{const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),15000);const r=await fetch('/api/status',{cache:'no-store',signal:ac.signal}).finally(()=>clearTimeout(tt));if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json();ui.liveErr=false;ui.liveBug=''}catch(e){ui.liveErr=true;ui.liveWhy=String(e&&e.message||e)}
   if(j)try{if(j.pid&&SRV.pid&&j.pid!==SRV.pid){toast('專案已經切換了，重新載入…');setTimeout(()=>location.reload(),800);return}demoMerge(j);ui.live=j;
-    if(j.audit_open!==ui.audSrvN){ui.audSrvN=j.audit_open;auditLoad(true).then(()=>{renderCanvas();if(ui.detail)renderInsp();updateCheckBadge()})}if(j.dns_bad!==ui.dnsBad||j.dns_ts!==ui.dnsTs){ui.dnsBad=j.dns_bad||0;ui.dnsTs=j.dns_ts||0;updateCheckBadge()}evCheck(j);if(j.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){const p=await (await fetch('/api/project',{cache:'no-store'})).json();if(p.rev!==ui.srvRev){S=normalize(isoLocalMerge(p.project));ui.srvRev=p.rev;I=idx();renderAll();placeIfNeeded()}}
+    if(j.audit_open!==ui.audSrvN){ui.audSrvN=j.audit_open;auditLoad(true).then(()=>{renderCanvas();if(ui.detail)renderInsp();updateCheckBadge()})}if(j.dns_bad!==ui.dnsBad||j.dns_ts!==ui.dnsTs){ui.dnsBad=j.dns_bad||0;ui.dnsTs=j.dns_ts||0;updateCheckBadge()}evCheck(j);if(j.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){const p=await (await fetch('/api/project',{cache:'no-store'})).json();if(p.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){S=normalize(isoLocalMerge(p.project));ui.srvRev=p.rev;I=idx();renderAll();if(unplaced())placeIfNeeded()}}
     else if(ui.view==='map'&&!busy())renderCanvas();
     if(!ui.namesT||Date.now()-ui.namesT>300000){ui.namesT=Date.now();api('/api/names').then(r=>{ui.names=r.macs||{};autoNameSync()}).catch(()=>{})}
     autoLinkSync();refreshLiveCard();ui.dtRefresh&&ui.dtRefresh();ui.wlRefresh&&ui.wlRefresh();flowRefresh().then(()=>{if(ui.flow&&ui.flow.t!==ui.flowDrawn){ui.flowDrawn=ui.flow.t;if(ui.sel&&!$('modalRoot').innerHTML&&!($('insp').contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))renderInsp()}})}
@@ -9029,7 +9068,7 @@ function autoNameOf(d){const ip=String(d.ip||'').split('/')[0],n=String(d.name||
   if(ip&&n!==ip&&!macName(n)&&NIC_WORDS.test(n))return ip;
   /* 查不到主機名稱、目前名稱只是 MAC：有 IP 就改用 IP 當名稱（MAC 仍保留在設備資訊裡），之後查到主機名稱會再換成主機名稱 */
   if(ip&&macName(n)&&prefs.macToIp!==false)return ip;return null}
-function autoLinkSync(){autoNameSync();if(!SRV||!ui.live||!canEdit()||ui.ro||ui.preview||busy()||prefs.autoLink===false)return;const done=[];
+function autoLinkSync(){autoNameSync();if(!SRV||!ui.live||!canEdit()||ui.ro||ui.preview||busy()||prefs.autoLink===false)return;const wasUnp=unpairedSet(),done=[];
   S.devices.forEach(d=>{if(d.linkManual||TYPES[d.type].pass||!['end','ap','hub','sw'].includes(d.type))return;const L=linkOf(d);if(!L)return;
     if(L.wireless){let ap=L.ap&&S.devices.find(x=>x.id===L.ap);if(!ap||ap.id===d.id)ap=(d.wifi&&S.devices.find(x=>x.id===d.wifi.ap))||nearestAp(d);if(!ap)return;
       const band=L.band||(d.wifi&&d.wifi.band)||'';if(d.wifi&&d.wifi.ap===ap.id&&(d.wifi.band||'')===band)return;
@@ -9038,7 +9077,7 @@ function autoLinkSync(){autoNameSync();if(!SRV||!ui.live||!canEdit()||ui.ro||ui.
       const cabled=d.ports.some(p=>I.cab[p.id]);if(!cabled&&L.port&&!I.cab[L.port]){const mine=d.ports.find(p=>!/^(console|mgmt)/i.test(p.label))||d.ports[0];
         if(mine){S.cables.push({id:uid('c'),a:mine.id,b:L.port,label:nextLabel(),color:ui.lastColor,type:'Cat6',len:'',speed:'',dir:'none',wps:[],auto:true});I=idx();msg=`${d.name} 接到 ${pname(L.port)}`}}
       if(msg)done.push(msg)}});
-  if(done.length){save();I=idx();renderAll();toast(`自動偵測連線方式：${done.join('、')}`,true)}}
+  if(done.length){preserveUnpairedPos(wasUnp);save();I=idx();renderAll();toast(`自動偵測連線方式：${done.join('、')}`,true)}}
 function wifiCardHTML(d){if(TYPES[d.type].pass||!['end','ap','hub','sw'].includes(d.type))return'';const w=d.wifi,aps=apCandidates(d);
   const L=linkOf(d);const det=L?`<p class="hint" style="margin:8px 0 0">${d.linkManual?'已手動設定，不會自動變更。':'自動偵測：'}${d.linkManual?'偵測到 ':''}<b>${linkText(L)}</b>${d.linkManual&&canEdit()&&!ui.ro?` · <a href="#" data-wfauto>改回自動偵測</a>`:''}</p>`:(SRV?`<p class="hint" style="margin:8px 0 0">${d.linkManual?'已手動設定。':''}目前無法自動判斷：要有路由器／AP 的 SSH 用戶端清單，或這台就是執行 netmap.exe 的電腦。${d.linkManual&&canEdit()&&!ui.ro?` <a href="#" data-wfauto>改回自動偵測</a>`:''}</p>`:'');
   return`<div class="card"><span class="label">連線方式${L&&!d.linkManual?' <small>自動</small>':''}</span>
@@ -10346,7 +10385,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tri],[data
   if(k==='viewr'){focusRepair(id);return}
   if(k==='editr'){openRepair(id);return}
   if(k==='rcsv'){download(`netmap-repairs-${stamp()}.csv`,'text/csv;charset=utf-8',repairCSV());toast('已下載維修記錄 CSV');return}});
-function projData(){const o={devices:S.devices,cables:S.cables,racks:S.racks,faults:S.faults,repairs:S.repairs||[]};if(S.mode)o.mode=S.mode;if(S.isoFloor&&S.isoFloor!=='auto')o.isoFloor=S.isoFloor;if(S.pages&&S.pages.length)o.pages=S.pages;if(S.trunks&&S.trunks.length)o.trunks=S.trunks;if(S.chkign&&S.chkign.length)o.chkign=S.chkign;if(S.auditIgnore&&S.auditIgnore.length)o.auditIgnore=S.auditIgnore;if(S.coIgnore&&S.coIgnore.length)o.coIgnore=S.coIgnore;if(S.plans&&S.plans.length)o.plans=S.plans;if(S.isoProps&&S.isoProps.length)o.isoProps=S.isoProps;return o}
+function projData(){const o={devices:S.devices,cables:S.cables,racks:S.racks,faults:S.faults,repairs:S.repairs||[]};if(S.mode)o.mode=S.mode;if(S.isoFloor&&S.isoFloor!=='auto')o.isoFloor=S.isoFloor;if(S.pages&&S.pages.length)o.pages=S.pages;if(S.trunks&&S.trunks.length)o.trunks=S.trunks;if(S.chkign&&S.chkign.length)o.chkign=S.chkign;if(S.auditIgnore&&S.auditIgnore.length)o.auditIgnore=S.auditIgnore;if(S.coIgnore&&S.coIgnore.length)o.coIgnore=S.coIgnore;if(S.plans&&S.plans.length)o.plans=S.plans;if(S.isoProps&&S.isoProps.length)o.isoProps=S.isoProps;if(S.unzR&&Object.keys(S.unzR).length)o.unzR=S.unzR;return o}
 async function api(path,opt){opt=opt||{};const h={'X-Netmap':'1'};if(opt.body!=null)h['Content-Type']='application/json';if(prefs.myName)h['X-Netmap-User']=encodeURIComponent(prefs.myName);
   const r=await fetch(path,{method:opt.method||(opt.body!=null?'POST':'GET'),headers:h,body:opt.body!=null?JSON.stringify(opt.body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;e.data=j;throw e}return j}
@@ -10502,9 +10541,9 @@ function scaleDevs(d,a){if(!canEdit())return;const ds=ui.grp.size>1&&ui.grp.has(
   edgeFix();save();renderAll();toast(`${ds.length>1?ds.length+' 台設備':'「'+d.name+'」'}大小 ${Math.round((+d.scale||1)*100)}%（右鍵選單可以再調整）`)}
 function grpMoveTo(pt){const ds=grpDevs();if(!ds.length)return;snap();const x0=Math.min(...ds.map(d=>d.x)),y0=Math.min(...ds.map(d=>d.y));const dx=Math.round((pt.x-x0)/10)*10,dy=Math.round((pt.y-y0)/10)*10;
   ds.forEach(d=>{d.x=Math.max(0,d.x+dx);d.y=Math.max(0,d.y+dy)});ui.placeGrp=false;canvas.classList.remove('placing');edgeFix();save();renderAll();toast(`已把 ${ds.length} 台設備移到指定位置`,true)}
-function grpDelete(){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;snap();const ids=new Set(ds.flatMap(d=>d.ports.map(p=>p.id)));const n=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;
+function grpDelete(){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;snap();const wasUnp=unpairedSet();const ids=new Set(ds.flatMap(d=>d.ports.map(p=>p.id)));const n=S.cables.filter(c=>ids.has(c.a)||ids.has(c.b)).length;
   const delIds=new Set(ds.map(d=>d.id));S.devices.forEach(x=>{if(x.vmHost&&delIds.has(x.vmHost))delete x.vmHost});
-  S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));const gs=new Set(ds);S.devices=S.devices.filter(x=>!gs.has(x));ui.grp.clear();ui.grpRoot=null;ui.sel=null;ui.delArm=false;save();renderAll();toast(`已刪除 ${ds.length} 台設備${n?`（含 ${n} 條線）`:''}`,true)}
+  S.cables=S.cables.filter(c=>!ids.has(c.a)&&!ids.has(c.b));const gs=new Set(ds);S.devices=S.devices.filter(x=>!gs.has(x));preserveUnpairedPos(wasUnp);ui.grp.clear();ui.grpRoot=null;ui.sel=null;ui.delArm=false;save();renderAll();toast(`已刪除 ${ds.length} 台設備${n?`（含 ${n} 條線）`:''}`,true)}
 function grpToPage(pid){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;snap();ds.forEach(d=>{d.page=pid});ui.grp.clear();save();renderAll();const pg=pageList().find(p=>p.id===pid);toast(`已把 ${ds.length} 台設備移到「${pg?pg.name:'主圖'}」`,true)}
 function grpToNewPage(){if(!canEdit())return;const ds=grpDevs();if(!ds.length)return;
   modal(`<h2>新增樓層並移入</h2><p class="hint">把選取的 ${ds.length} 台設備劃進一個新的樓層（或機房、分公司）。在「全部總覽」會用彩色虛線框標出來，位置不會動。</p><div class="field"><label class="label" for="pgName2">名稱</label><input id="pgName2" placeholder="例：3F、B1 機房、台中分公司" maxlength="30"></div><div class="actions"><button class="btn primary" id="pgOk2">建立並移入</button><button class="btn" data-close>取消</button></div>`);
@@ -10853,7 +10892,7 @@ function openBundle(k){I=idx();const cs=k[0]==='T'?trunkCables((S.trunks||[]).fi
     tbl.addEventListener('change',e=>{const inp=e.target.closest('[data-blab]');if(!inp||!ed)return;const c=S.cables.find(x=>x.id===inp.dataset.blab);if(!c)return;if(!bSnapped.has(c.id))snap();bSnapped.delete(c.id);c.label=inp.value.trim();save();scheduleCanvas()});
     tbl.addEventListener('keydown',e=>{const inp=e.target.closest('[data-blab]');if(inp&&e.key==='Enter'&&!e.isComposing){e.preventDefault();inp.blur();toast('已更新線號',true)}});
   }
-  if($('tkDel'))$('tkDel').onclick=()=>{if(!canEdit())return;snap();const ids=new Set(cs.map(c=>c.id));S.cables=S.cables.filter(c=>!ids.has(c.id));S.trunks=S.trunks.filter(x=>x.id!==t.id);save();closeModal();renderAll();toast(`已刪除光纖束（${ids.size} 芯）`,true)};
+  if($('tkDel'))$('tkDel').onclick=()=>{if(!canEdit())return;snap();const wasUnp=unpairedSet();const ids=new Set(cs.map(c=>c.id));S.cables=S.cables.filter(c=>!ids.has(c.id));S.trunks=S.trunks.filter(x=>x.id!==t.id);preserveUnpairedPos(wasUnp);save();closeModal();renderAll();toast(`已刪除光纖束（${ids.size} 芯）`,true)};
   if($('tkEdit'))$('tkEdit').onclick=()=>{modal(`<h2>光纖束</h2><div class="row2"><div class="field"><label class="label" for="tkN">名稱</label><input id="tkN" value="${esc(t.name||'')}"></div><div class="field"><label class="label" for="tkL">長度 (m)</label><input id="tkL" type="number" value="${esc(t.len||'')}"></div></div>
     <div class="actions"><button class="btn primary" id="tkOk">儲存</button><button class="btn" data-close>取消</button></div>`);$('tkOk').onclick=()=>{snap();t.name=$('tkN').value.trim();t.len=$('tkL').value;trunkCables(t).forEach(c=>{c.len=t.len;c.label=(t.name||'F')+'-'+c.core});save();closeModal();renderAll()}}}
 function openTrunkNew(d){if(!canEdit())return;const others=S.devices.filter(x=>x.id!==d.id&&x.type==='patch');
@@ -11493,7 +11532,7 @@ function planSeatClick(e){const d=ui.sel&&ui.sel.dev&&S.devices.find(x=>x.id===u
     if(a==='new'){const name=$('psN').value.trim();if(!name){toast('請輸入名稱');$('psN').focus();return true}snap();const pc=addDev('end',{name,kind:$('psK').value,ip:$('psI').value.trim()||undefined,x:d.x,y:(d.y||0)+130});pc.fromPlan=true;if(planSeatLink(d,pc)){normalize(S);save();ui.plSeatAdd=null;renderAll();toast(`已新增 ${name}，接在 ${d.name}${planSeatLink._msg||''}`,true)}}
     return true}
   const lk=e.target.closest('[data-plseatlink]');if(lk&&ed){const x=S.devices.find(y=>y.id===lk.dataset.plseatlink);if(!x)return true;I=idx();if(seatLegacy(d)&&!x.ports.some(p=>!I.cab[p.id])){seatLinkResolve(d,x);return true}snap();if(planSeatLink(d,x)){save();ui.plSeatAdd=null;ui.plSeatQ='';renderAll();toast(`${x.name} 已接到 ${d.name}${planSeatLink._msg||''}`,true)}return true}
-  const off=e.target.closest('[data-plseatoff]');if(off&&ed){const x=S.devices.find(y=>y.id===off.dataset.plseatoff);if(!x)return true;const sp=new Set(d.ports.map(p=>p.id)),xp=new Set(x.ports.map(p=>p.id));const c=S.cables.find(c=>(sp.has(c.a)&&xp.has(c.b))||(sp.has(c.b)&&xp.has(c.a)));if(!c){toast(`${x.name} 不是直接接在這個座位上，請到拓樸調整`);return true}snap();S.cables=S.cables.filter(y=>y!==c);save();renderAll();toast(`已把 ${x.name} 從 ${d.name} 拔掉`,true);return true}
+  const off=e.target.closest('[data-plseatoff]');if(off&&ed){const x=S.devices.find(y=>y.id===off.dataset.plseatoff);if(!x)return true;const sp=new Set(d.ports.map(p=>p.id)),xp=new Set(x.ports.map(p=>p.id));const c=S.cables.find(c=>(sp.has(c.a)&&xp.has(c.b))||(sp.has(c.b)&&xp.has(c.a)));if(!c){toast(`${x.name} 不是直接接在這個座位上，請到拓樸調整`);return true}snap();const wasUnp=unpairedSet();S.cables=S.cables.filter(y=>y!==c);preserveUnpairedPos(wasUnp);save();renderAll();toast(`已把 ${x.name} 從 ${d.name} 拔掉`,true);return true}
   return false}
 /* 點埠：接到的座位或設備還沒放在平面圖上，問要不要放上去 */
 function planPortAsk(d,pid){const pl=curPlan();if(!pl||!canEdit()||ui.ro)return;I=I||idx();if(!I.cab[pid])return;let st=[];try{st=trace(pid)}catch(e){}
@@ -11580,8 +11619,8 @@ function openDupClean(){I=idx();const onPlan=d=>d.plan&&(S.plans||[]).some(p=>p.
   if($('dcShAll'))$('dcShAll').onclick=()=>document.querySelectorAll('[data-sh]').forEach(x=>x.checked=true);
   if($('dcShNone'))$('dcShNone').onclick=()=>document.querySelectorAll('[data-sh]').forEach(x=>x.checked=false);
   const go=$('dcGo');if(go)go.onclick=()=>{const M=[...document.querySelectorAll('[data-dc=m]:checked')].map(x=>pairs[+x.value]),D=[...document.querySelectorAll('[data-dc=d]:checked')].map(x=>x.value);if(!M.length&&!D.length){toast('沒有勾選項目');return}
-    closeModal();snap();const sv=window.snap;window.snap=()=>{};try{M.forEach(x=>{if(S.devices.includes(x.src)&&S.devices.includes(x.dst))mergeDev(x.src,x.dst,false)});const ids=new Set(D);const pids=new Set(S.devices.filter(d=>ids.has(d.id)).flatMap(d=>d.ports.map(p=>p.id)));S.cables=S.cables.filter(c=>!pids.has(c.a)&&!pids.has(c.b));S.devices=S.devices.filter(d=>!ids.has(d.id));S.devices.forEach(s=>{if(s.type==='seat')s.ports.forEach(p=>{if(p.dev&&ids.has(p.dev))delete p.dev})})}finally{window.snap=sv}
-    ui.sel=null;ui.detail=null;save();renderAll();toast(`已合併 ${M.length} 組、刪除 ${D.length} 台`,true)}}
+    closeModal();snap();const wasUnp=unpairedSet();const sv=window.snap;window.snap=()=>{};try{M.forEach(x=>{if(S.devices.includes(x.src)&&S.devices.includes(x.dst))mergeDev(x.src,x.dst,false)});const ids=new Set(D);const pids=new Set(S.devices.filter(d=>ids.has(d.id)).flatMap(d=>d.ports.map(p=>p.id)));S.cables=S.cables.filter(c=>!pids.has(c.a)&&!pids.has(c.b));S.devices=S.devices.filter(d=>!ids.has(d.id));S.devices.forEach(s=>{if(s.type==='seat')s.ports.forEach(p=>{if(p.dev&&ids.has(p.dev))delete p.dev})})}finally{window.snap=sv}
+    preserveUnpairedPos(wasUnp);ui.sel=null;ui.detail=null;save();renderAll();toast(`已合併 ${M.length} 組、刪除 ${D.length} 台`,true)}}
 /* ===== 合併重複的設備（例如平面圖匯入時建的 BUSINESS25 和掃描到的 business25） ===== */
 function dupCands(d){I=I||idx();const k=planKeyN(d.name.replace(/^座位\s*/,''));const out=[];const add=(x,why)=>{if(x&&x!==d&&!out.some(o=>o.d===x))out.push({d:x,why})};
   S.devices.forEach(x=>{if(x===d)return;const same=(d.type==='seat')===(x.type==='seat');if(!same)return;if(k&&planKeyN(x.name.replace(/^座位\s*/,''))===k)add(x,'名稱相同');
