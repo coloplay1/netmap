@@ -1441,6 +1441,18 @@ body.light .top,body.light #left,body.light #dock,body.light #legend,body.light 
 .lw-grp.warn{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 12%,var(--panel))}
 .lw-grp .lg-txt{flex:1 1 220px;min-width:0;font-size:12.5px;line-height:1.5}
 .lw-grp .lg-txt b{display:block;font-size:13.5px}
+.lw-mode{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:var(--soft);border:1px solid var(--line);margin:2px 0 8px}
+.lw-mode button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:7px;cursor:pointer}
+.lw-mode button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.lw-step{padding:12px 14px;border-radius:12px;border:1.5px solid var(--line2);background:var(--sunk);margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.lw-step.ready{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.lw-step.hit{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--panel))}
+.lw-step.warn{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--panel))}
+.lw-step .ls-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.lw-step .ls-sub{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0}
+.lw-step-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lw-step-acts .btn.big{padding:9px 16px;font-size:13.5px;font-weight:700}
+.lw-user{color:var(--accent);font-weight:600;margin-left:6px;font-size:12px}
 .co-list{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow-y:auto;margin-top:8px}
 .co-card{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:7px}
 .co-card.attach{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
@@ -2353,8 +2365,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.51.22',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
+const APP_VERSION='3.51.23',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
 const CHANGELOG=[
+ {v:'3.51.23',d:'2026-12-08',t:'拔插認線升級為「步驟對孔」模式：先拍在線基準 → 手動拔線 → 按「我已拔線，立即偵測！」瞬間定位對應設備',i:['新增預設的「⚡ 步驟對孔（推薦）」引導流程：選定交換器／HUB 與目標埠號後，按「① 開始偵測（拍下在線基準）」記下目前在線清單，現場手動拔線後按「② 我已拔線，立即偵測！」即只針對剛才在線設備做高精度即時比對，1 秒內精準鎖定剛斷線的對應設備（並顯示使用人姓名）。','支援選填「已插回，複驗排除誤判」：若同時斷線多台（例如拔到傻瓜 HUB 的 Uplink 線或剛好有別台關機），可一鍵建立 HUB 或插回複驗出「拔線斷＋插回通」的雙重確認設備；綁定完成後自動遞增下一個空埠，連續對孔更流暢。','後端新增 /api/linkwatch/snapshot（雙重重試平行 ICMP 快照），同時相容舊版 netmap.exe 自動降級使用既有的 linkwatch API，並保留原本的「持續自動監看」切換分頁。']},
  {v:'3.51.22',d:'2026-12-08',t:'修正「圖面不符」略過／確認後重開瀏覽器又再出現的問題，並加強狀態持久化與即時存檔',i:['修正「圖面比對」視窗點選「圖是對的，略過」或批次略過時，未等待伺服器寫入完成且靜默吞掉權限／網路錯誤、也未即時刷新畫布徽章的問題。','已略過的圖面不符項目改為三層同步持久化：同時寫入專案檔（project.json 的 auditIgnore）、伺服器設定（settings.json 的 audit_ignore）與本機瀏覽器備援鏡像；即使重開瀏覽器、重建 metrics.db、重跑比對或尚未更新 netmap.exe，已確認略過的差異都不會再重新跳出（仍可在「已略過」分頁隨時按「改回待處理」）。','點選「改成實際的接法」時改為立即送出存檔（不再等 700ms 防抖），避免操作後馬上關掉瀏覽器導致改線未存回服務而重開後又跳回不符。']},
  {v:'3.51.21',d:'2026-12-08',t:'平面圖新增電腦可直接連線交換器、新增網路埠，線號重複時一鍵改放既有設備或轉成資訊座',i:['平面圖右側「網路埠狀態」新增「＋ 連線到交換器／設備…」、「＋ 新增網路埠」與已接線時的「變更連線設備…／線材詳細／拔線／埠位設定」按鈕，在平面圖直接就能接線或擴充埠數，不用再跳回拓樸。','在平面圖新放的電腦輸入線號時，若該線號已用在拓樸既有的線（例如 D-LINK02 ↔ PJ50），狀態列立即提供一鍵「改放既有的設備到此位置」或「轉成資訊座（座位）對上線號」，自動保留位置與使用人且支援 Ctrl+Z 復原。','修正非座位終端設備在線號欄輸入交換器預留線號時未自動配對接線的問題，並最佳化連線視窗在連接電腦時將交換器／Hub 排在最上方。']},
  {v:'3.51.20',d:'2026-12-07',t:'拓樸視圖支援自動帶入平面圖「使用人／姓名」，並可直接於設備屬性編輯、搜尋與雙向同步',i:['拓樸畫布設備卡片與「顯示圖層」新增「使用人」圖層（預設開啟）：電腦／終端設備會自動抓取本身填寫的「使用人／姓名」（d.user），若本身未填但已對應到平面圖座位（透過線號或座位孔），會自動帶入平面圖座位填好的使用人並於卡片顯示「👤 姓名」。','在拓樸視圖右側「設備屬性 ▸ 設定」直接新增「使用人／姓名」欄位，不用切到平面圖就能直接填寫或覆寫；同時支援反向帶入平面圖卡片顯示，兩邊填寫皆即時雙向互通。','上方搜尋欄與快速指令面板（Ctrl+K）同步支援以使用人姓名搜尋定位拓樸設備。']},
@@ -9971,70 +9984,223 @@ function openLinkWatch(preSwId){
   const defSw=(preSwId&&switches.find(d=>d.id===preSwId))||switches.find(d=>d.type==='hub')||switches.find(d=>d.type==='sw')||switches[0];
   const ipRe=/^\d{1,3}(?:\.\d{1,3}){3}$/;
   const cleanIp=d=>String(d.ip||'').split('/')[0].trim();
+  const freePorts=sw=>{I=idx();return sw?(TYPES[sw.type].pass?sw.ports.filter(p=>p.side===0):sw.ports).filter(p=>!I.cab[p.id]):[]};
   const candsFor=(swId,scope)=>{I=idx();
     const all=S.devices.filter(d=>d.id!==swId&&ipRe.test(cleanIp(d))&&!d.off);
-    if(scope==='all')return all.slice(0,100);
+    if(scope==='all')return all.slice(0,160);
     const smart=all.filter(d=>!(d.wifi&&d.wifi.ap)&&(d.behind===swId||d.pending||!d.ports.some(p=>I.cab[p.id])));
-    return(smart.length?smart:all).slice(0,100)};
+    return(smart.length?smart:all).slice(0,160)};
+  const devUser=id=>{const d=S.devices.find(x=>x.id===id);if(!d)return'';const sm=typeof devSeatMap==='function'?devSeatMap():null;return typeof userOf==='function'?userOf(d,sm):(d.user||'')};
   const initItems=candsFor(defSw.id,'smart').map(d=>({id:d.id,name:d.name,ip:cleanIp(d),state:'up',rtt:null,down_secs:0}));
-  lwState={swId:defSw.id,scope:'smart',running:false,tick:0,timer:null,simT:null,items:initItems,bound:[],err:''};
+  const initPort=(freePorts(defSw)[0]||{}).id||'';
+  lwState={mode:'step',step:'idle',busy:false,swId:defSw.id,portId:initPort,scope:'smart',running:false,tick:0,timer:null,simT:null,items:initItems,baseUp:[],baseDownCnt:0,droppedIds:[],verifiedIds:[],elapsedMs:0,justBound:'',bound:[],err:''};
   const ed=canEdit()&&!ui.ro;
-  modal(`<h2>⚡ 拔插認線（傻瓜交換器對孔）</h2>
-    <p class="hint">站在交換器前把某條線<b>拔掉 3 秒再插回</b>，系統會立刻標出剛斷線又恢復的設備；確認孔位後按「綁定」就自動畫好線。若拔到某台傻瓜 HUB 的 Uplink 線而讓<b>多台同時斷復</b>，可直接一鍵建立 HUB 節點。</p>
-    ${SRV?'':'<p class="hint" style="color:var(--warn)">目前為純網頁版（未連接本地 <code>netmap.exe</code> 監控服務），無法直接從瀏覽器發 Ping。你可以先點「模擬一次拔插」或「模擬拔 Uplink（多台）」體驗現場對孔與建 HUB 流程。</p>'}
-    <div class="lw-bar">
-      <div class="field"><label class="label" for="lwSw">目標交換器</label><select id="lwSw">${switches.map(d=>`<option value="${esc(d.id)}"${d.id===defSw.id?' selected':''}>${esc(d.name)}（${esc(typeName(d))}）</option>`).join('')}</select></div>
-      <div class="field"><label class="label" for="lwScope">監看對象</label><select id="lwScope"><option value="smart">待接線／未接線有線設備（優先）</option><option value="all">全部有 IP 的設備</option></select></div>
-      <button class="btn primary" id="lwGo"${ed?'':' disabled'}>${SRV?'開始偵測':'模擬一次拔插'}</button>
-      ${!SRV&&ed?'<button class="btn" id="lwSimGrp" title="模擬拔掉傻瓜 HUB 的上行線，讓多台設備同時斷線又恢復">模擬拔 Uplink（多台）</button>':''}
+  modal(`<h2>⚡ 拔插認線（現場對孔）</h2>
+    <div class="lw-mode" role="group" aria-label="偵測模式">
+      <button type="button" data-lwmode="step" aria-pressed="true">⚡ 步驟對孔（推薦）</button>
+      <button type="button" data-lwmode="auto" aria-pressed="false">📡 持續自動監看</button>
     </div>
+    <p class="hint" id="lwIntro"></p>
+    ${SRV?'':'<p class="hint" style="color:var(--warn)">目前為純網頁版（未連接本地 <code>netmap.exe</code> 監控服務），無法直接從瀏覽器發 Ping，按鈕會以模擬資料示範完整對孔流程。</p>'}
+    <div class="lw-bar">
+      <div class="field"><label class="label" for="lwSw">目標交換器／HUB</label><select id="lwSw">${switches.map(d=>`<option value="${esc(d.id)}"${d.id===defSw.id?' selected':''}>${esc(d.name)}（${esc(typeName(d))}）</option>`).join('')}</select></div>
+      <div class="field" id="lwPortBox"><label class="label" for="lwPort">要認的孔位</label><select id="lwPort"></select></div>
+      <div class="field"><label class="label" for="lwScope">監看對象</label><select id="lwScope"><option value="smart">待接線／未接線有線設備（優先）</option><option value="all">全部有 IP 的設備</option></select></div>
+      <button class="btn primary" id="lwGo" hidden${ed?'':' disabled'}>${SRV?'開始偵測':'模擬一次拔插'}</button>
+      ${!SRV&&ed?'<button class="btn" id="lwSimGrp" hidden title="模擬拔掉傻瓜 HUB 的上行線，讓多台設備同時斷線又恢復">模擬拔 Uplink（多台）</button>':''}
+    </div>
+    <div id="lwStepBox"></div>
     <div class="lw-stat" id="lwStat"></div>
     <div id="lwGrp" hidden></div>
     <div class="lw-list" id="lwList"></div>
     <div class="lw-done" id="lwDone" hidden></div>
     <div class="actions"><button class="btn" id="lwStop" hidden>停止偵測</button><button class="btn" id="lwCo">📊 歷史同斷同復推斷…</button><button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true);
-  const freePorts=sw=>{I=idx();return(TYPES[sw.type].pass?sw.ports.filter(p=>p.side===0):sw.ports).filter(p=>!I.cab[p.id])};
+  const syncPortSel=()=>{const st=lwState;if(!st||!$('lwPort'))return;
+    const sw=S.devices.find(d=>d.id===st.swId)||switches[0];const fps=freePorts(sw);
+    if(!fps.some(p=>p.id===st.portId))st.portId=(fps[0]||{}).id||'';
+    $('lwPort').innerHTML=fps.length?fps.map(p=>`<option value="${esc(p.id)}"${p.id===st.portId?' selected':''}>埠 ${esc(p.label)}</option>`).join(''):'<option value="">無空埠</option>';
+    $('lwPort').disabled=!fps.length};
+  const snapProbe=async(targets,tries=2,simFn)=>{
+    if(!SRV){await new Promise(r=>setTimeout(r,260));return simFn(targets)}
+    try{return await api('/api/linkwatch/snapshot',{body:{targets,tries}})}
+    catch(e){
+      if(e.status!==404)throw e;
+      /* 相容舊版 netmap.exe（尚未提供 /api/linkwatch/snapshot）：改用既有的 start → 等第 1 輪 → stop */
+      const t0=Date.now();
+      await api('/api/linkwatch/start',{body:{targets}});
+      try{
+        for(let i=0;i<18;i++){
+          await new Promise(r=>setTimeout(r,350));
+          const j=await api('/api/linkwatch');
+          if((j.tick||0)>=1){
+            return{ok:true,elapsed_ms:Date.now()-t0,items:(j.items||[]).map(x=>({id:x.id,name:x.name,ip:x.ip,up:x.state==='up'||x.state==='replugged'||x.state==='appeared',rtt:x.rtt}))};
+          }
+        }
+        throw new Error('快照等待逾時，請再試一次');
+      }finally{api('/api/linkwatch/stop',{body:{}}).catch(()=>{})}
+    }
+  };
+  const openMkHub=(ids,reason)=>{
+    const swId=lwState?lwState.swId:defSw.id;
+    stopLinkWatch();
+    openGroupToHub(ids,{name:`HUB-現場群組`,uplinkSwId:swId,reason,onDone:()=>{
+      if(SRV)ids.forEach(id=>api('/api/linkwatch/ack',{body:{id}}).catch(()=>{}));
+    }});
+  };
   const draw=()=>{const st=lwState;if(!st||!$('lwList'))return;
     const sw=S.devices.find(d=>d.id===st.swId)||switches[0];
-    const fps=sw?freePorts(sw):[];
+    const fps=freePorts(sw);
+    syncPortSel();
+    const curPort=fps.find(p=>p.id===st.portId)||fps[0]||null;
+    const curPortLbl=curPort?`埠 ${curPort.label}`:'（無空埠）';
+    document.querySelectorAll('[data-lwmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lwmode===st.mode)));
+    const isStep=st.mode==='step';
+    $('lwPortBox').hidden=!isStep;
+    $('lwGo').hidden=isStep;
+    if($('lwSimGrp'))$('lwSimGrp').hidden=isStep;
+    $('lwIntro').innerHTML=isStep
+      ?'<b>① 按「開始偵測」記下目前在線設備 → ② 現場手動拔線 → ③ 按「我已拔線，立即偵測！」</b>只比對剛才在線的設備，1 秒內精準抓出對應電腦或傻瓜 HUB。'
+      :'站在交換器前把某條線<b>拔掉 3 秒再插回</b>，系統每 2 秒持續 Ping 並自動標出剛斷線又恢復的設備；多台同時斷復時可一鍵建立 HUB。';
+    const stepBox=$('lwStepBox');
+    if(isStep){
+      stepBox.hidden=false;
+      const cls=st.busy?'ready':st.step==='baseline'?'ready':(st.step==='detected'||st.step==='verified')?((st.droppedIds.length||st.verifiedIds.length)?'hit':'warn'):'';
+      let sh='';
+      if(st.busy){
+        const bMsg=st.busy==='base'?'正在拍下目前在線基準（平行 Ping 中）…':st.busy==='drop'?`正在即時偵測剛才在線的 ${st.baseUp.length} 台設備…`:'正在複驗插回狀態…';
+        sh=`<div class="lw-step ready"><div class="ls-hd"><span class="lw-dot on"></span><span>${bMsg}</span></div><p class="ls-sub">只對目標清單做快速平行 Ping（未回應自動重試一次排除抖動），通常 1 秒左右完成。</p></div>`;
+      }else if(st.step==='idle'){
+        sh=`<div class="lw-step"><div class="ls-hd">步驟 ①：先拍下「拔線前」的在線基準</div>
+          <p class="ls-sub">確認「<b>${esc(sw?sw.name:'')}</b>」的線目前都還插著，按下方按鈕記下現在哪些設備在線（共檢查 ${st.items.length} 台）。</p>
+          <div class="lw-step-acts"><button type="button" class="btn primary big" id="lwSnapBase"${ed?'':' disabled'}>① 開始偵測（拍下在線基準）</button></div></div>`;
+      }else if(st.step==='baseline'){
+        sh=`<div class="lw-step ready"><div class="ls-hd"><span class="lw-dot on"></span><span>步驟 ②：已記下 ${st.baseUp.length} 台在線基準${st.baseDownCnt?`（另有 ${st.baseDownCnt} 台原本離線）`:''}${st.elapsedMs?` · ${st.elapsedMs}ms`:''}</span></div>
+          ${st.justBound?`<p class="ls-sub" style="color:#22c55e;font-weight:700">✓ ${esc(st.justBound)}！請把線插回，若要繼續認下一孔（<b>${esc(curPortLbl)}</b>）請直接拔下一條線再按偵測。</p>`:''}
+          <p class="ls-sub">現在請到「<b>${esc(sw?sw.name:'')}</b>」前<b>手動拔掉 ${esc(curPortLbl)} 的網路線</b>，拔掉後立刻按下：</p>
+          <div class="lw-step-acts"><button type="button" class="btn primary big" id="lwSnapDrop"${ed&&st.baseUp.length?'':' disabled'}>② 我已拔線，立即偵測！</button>${!SRV&&ed&&st.baseUp.length>=2?'<button type="button" class="btn" id="lwSnapDropGrp">模擬拔到 HUB（多台斷線）</button>':''}<button type="button" class="btn" id="lwSnapBase">重新拍基準</button></div></div>`;
+      }else if(st.step==='detected'||st.step==='verified'){
+        const ver=st.step==='verified';
+        const hitIds=ver&&st.verifiedIds.length?st.verifiedIds:st.droppedIds;
+        const hits=hitIds.map(id=>st.items.find(x=>x.id===id)).filter(Boolean);
+        if(hits.length===1){
+          const h=hits[0],u=devUser(h.id);
+          sh=`<div class="lw-step hit"><div class="ls-hd">🎯 ${ver?'雙重確認對應設備':'找到對應設備'}：${esc(h.name)}${u?`<span class="lw-user">👤 ${esc(u)}</span>`:''} <small style="font-family:var(--f-mono);font-weight:400">(${esc(h.ip)})</small></div>
+            <p class="ls-sub">${ver?'拔線時斷線、插回後已恢復在線，確認就是這台！':'剛才基準在線、拔線後立刻失聯，幾乎可以確定就是這條線！'}${st.elapsedMs?`（耗時 ${st.elapsedMs}ms）`:''}</p>
+            <div class="lw-step-acts">${ed&&curPort?`<input id="lwQuickLbl" placeholder="線號（選填，例：C16）" style="height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);font-family:var(--f-mono);width:170px"><button type="button" class="btn primary big" id="lwQuickBind" data-did="${esc(h.id)}">確認綁定到 ${esc(curPortLbl)}</button>`:''}${!ver?'<button type="button" class="btn" id="lwSnapVerify" title="插回網路線後再測一次，確認這台恢復在線">已插回，複驗一次</button>':''}<button type="button" class="btn" id="lwSnapDrop">再偵測一次</button><button type="button" class="btn" id="lwSnapBase">重新拍基準</button></div></div>`;
+        }else if(hits.length>=2){
+          sh=`<div class="lw-step ${ver?'hit':'warn'}"><div class="ls-hd">⚡ ${ver?`雙重確認 ${hits.length} 台同時拔斷又插回！`:`同時偵測到 ${hits.length} 台斷線！`}</div>
+            <p class="ls-sub">${ver?'這幾台在拔線時一起斷、插回時一起通，幾乎確定串在同一台傻瓜 HUB／交換器下。':'疑似拔到某台傻瓜 HUB 的 Uplink 線（或剛好有另一台電腦同時關機）；可直接建立 HUB，或插回線按「已插回，複驗排除誤判」。'}</p>
+            <div class="lw-step-acts">${ed?`<button type="button" class="btn primary big" id="lwStepHub">一鍵建立 HUB 並歸入這 ${hits.length} 台…</button>`:''}${!ver?'<button type="button" class="btn" id="lwSnapVerify">已插回，複驗排除誤判</button>':''}<button type="button" class="btn" id="lwSnapBase">重新拍基準</button></div></div>`;
+        }else{
+          sh=`<div class="lw-step warn"><div class="ls-hd">⚠ 沒有偵測到剛斷線的設備${st.elapsedMs?`（${st.elapsedMs}ms）`:''}</div>
+            <p class="ls-sub">可能原因：① 該設備原本就關機或擋 Ping；② 該設備目前已接在圖上別的孔（不在「未接線優先」清單）；③ 剛拔下尚未逾時。</p>
+            <div class="lw-step-acts"><button type="button" class="btn primary" id="lwSnapDrop">再偵測一次</button>${st.scope==='smart'?'<button type="button" class="btn" id="lwSwitchAll">改測「全部有 IP 設備」並重拍基準</button>':''}<button type="button" class="btn" id="lwSnapBase">重新拍基準</button></div></div>`;
+        }
+      }
+      stepBox.innerHTML=sh;
+      if($('lwSnapBase'))$('lwSnapBase').onclick=()=>takeBaseline();
+      if($('lwSnapDrop'))$('lwSnapDrop').onclick=()=>detectUnplug(false);
+      if($('lwSnapDropGrp'))$('lwSnapDropGrp').onclick=()=>detectUnplug(true);
+      if($('lwSnapVerify'))$('lwSnapVerify').onclick=()=>verifyReplug();
+      if($('lwSwitchAll'))$('lwSwitchAll').onclick=()=>{lwState.scope='all';$('lwScope').value='all';takeBaseline()};
+      if($('lwQuickBind'))$('lwQuickBind').onclick=()=>{const b=$('lwQuickBind');const lbl=($('lwQuickLbl')||{}).value||'';bindDev(b.dataset.did,lwState.portId,lbl)};
+      if($('lwStepHub'))$('lwStepHub').onclick=()=>{const ids=(st.step==='verified'&&st.verifiedIds.length?st.verifiedIds:st.droppedIds);openMkHub(ids,`步驟對孔偵測到 ${ids.length} 台設備同時斷線`)};
+    }else{
+      stepBox.hidden=true;stepBox.innerHTML='';
+    }
     const actCnt=st.items.filter(x=>x.state==='replugged'||x.state==='appeared'||x.state==='dropped').length;
-    $('lwStat').innerHTML=`<span class="lw-dot${st.running?' on':''}"></span><span>${st.err?`<b style="color:var(--bad)">${esc(st.err)}</b>`:st.running?`偵測中（第 ${st.tick} 輪 · 每 2 秒 Ping ${st.items.length} 台）${actCnt?` · <b>偵測到 ${actCnt} 台異動！</b>`:' · 請拔掉目標線 3 秒再插回'}`:`待命中：將監看 ${st.items.length} 台設備 · 目標「${esc(sw?sw.name:'')}」剩餘 ${fps.length} 個空埠`}</span>`;
-    if($('lwStop'))$('lwStop').hidden=!st.running;
+    $('lwStat').innerHTML=isStep
+      ?`<span class="lw-dot${st.step==='baseline'||st.busy?' on':''}"></span><span>${st.err?`<b style="color:var(--bad)">${esc(st.err)}</b>`:`目標「${esc(sw?sw.name:'')}」剩餘 ${fps.length} 個空埠 · 名單共 ${st.items.length} 台${st.baseUp.length?`（基準在線 ${st.baseUp.length} 台）`:''}`}</span>`
+      :`<span class="lw-dot${st.running?' on':''}"></span><span>${st.err?`<b style="color:var(--bad)">${esc(st.err)}</b>`:st.running?`偵測中（第 ${st.tick} 輪 · 每 2 秒 Ping ${st.items.length} 台）${actCnt?` · <b>偵測到 ${actCnt} 台異動！</b>`:' · 請拔掉目標線 3 秒再插回'}`:`待命中：將監看 ${st.items.length} 台設備 · 目標「${esc(sw?sw.name:'')}」剩餘 ${fps.length} 個空埠`}</span>`;
+    if($('lwStop'))$('lwStop').hidden=isStep||!st.running;
     if($('lwGo')){if(SRV)$('lwGo').textContent=st.running?'重新偵測':'開始偵測';else $('lwGo').textContent='模擬一次拔插'}
-    /* 群組拔插偵測：僅計算真正「斷線後插回（replugged）」的設備（不含原本就離線才剛開機的 appeared），避免誤判 */
+    /* 持續監看模式的群組拔插偵測 */
     const grpRep=st.items.filter(x=>x.state==='replugged');
     const grpDrop=st.items.filter(x=>x.state==='dropped');
     const gEl=$('lwGrp');
     if(gEl){
-      if(grpRep.length>=2&&ed){
+      if(!isStep&&grpRep.length>=2&&ed){
         gEl.hidden=false;gEl.className='lw-grp';
         gEl.innerHTML=`<div class="lg-txt"><b>⚡ 偵測到 ${grpRep.length} 台設備同時斷線又恢復！</b>疑似串在同一台傻瓜 HUB／交換器下（剛才拔到的應是這台 HUB 的 Uplink 線）。</div><button type="button" class="btn primary" id="lwMkHub">一鍵建立 HUB 並歸入這 ${grpRep.length} 台…</button>`;
-        $('lwMkHub').onclick=()=>{
-          const ids=grpRep.map(x=>x.id),swId=st.swId;
-          stopLinkWatch();
-          openGroupToHub(ids,{name:`HUB-現場群組`,uplinkSwId:swId,reason:`拔插認線偵測到 ${ids.length} 台設備同時斷線又恢復`,onDone:()=>{
-            if(SRV)ids.forEach(id=>api('/api/linkwatch/ack',{body:{id}}).catch(()=>{}));
-          }});
-        };
-      }else if(grpDrop.length>=2){
+        $('lwMkHub').onclick=()=>openMkHub(grpRep.map(x=>x.id),`拔插認線偵測到 ${grpRep.length} 台設備同時斷線又恢復`);
+      }else if(!isStep&&grpDrop.length>=2){
         gEl.hidden=false;gEl.className='lw-grp warn';
         gEl.innerHTML=`<div class="lg-txt"><b>🔌 目前有 ${grpDrop.length} 台設備同時斷線</b>疑似拔到某台傻瓜 HUB 的 Uplink 線——請把線插回，待恢復後即可一鍵建立 HUB 節點。</div>`;
       }else{gEl.hidden=true;gEl.innerHTML=''}
     }
-    const bTxt={replugged:x=>`⚡ 剛拔插完成（斷 ${x.down_secs||3}s）`,appeared:()=>'⚡ 剛插上線',dropped:x=>`🔌 已拔線（${x.down_secs||1}s）`,up:x=>x.rtt!=null?`在線 ${x.rtt}ms`:'在線',down:()=>'目前離線',init:()=>'初始化…'};
-    const portOpts=fps.length?fps.map(p=>`<option value="${esc(p.id)}">埠 ${esc(p.label)}</option>`).join(''):'<option value="">無空埠</option>';
+    const bTxt={replugged:x=>isStep?'✓ 雙重確認（拔斷＋插回）':`⚡ 剛拔插完成（斷 ${x.down_secs||3}s）`,appeared:()=>'⚡ 剛插上線',dropped:x=>isStep?'🎯 拔線後斷線':`🔌 已拔線（${x.down_secs||1}s）`,up:x=>x.rtt!=null?`在線 ${x.rtt}ms`:'在線',down:()=>'目前離線',init:()=>'初始化…'};
+    const portOpts=fps.length?fps.map(p=>`<option value="${esc(p.id)}"${p.id===st.portId?' selected':''}>埠 ${esc(p.label)}</option>`).join(''):'<option value="">無空埠</option>';
     $('lwList').innerHTML=st.items.length?st.items.map(it=>{
       const hot=it.state==='replugged'||it.state==='appeared'||it.state==='dropped';
       const stL=(bTxt[it.state]||bTxt.up)(it);
+      const u=devUser(it.id);
       return`<div class="lw-row ${it.state}" data-lwdev="${esc(it.id)}">
-        <div class="lw-info"><b>${esc(it.name)}</b><small>${esc(it.ip)}</small></div>
+        <div class="lw-info"><b>${esc(it.name)}${u?`<span class="lw-user">👤 ${esc(u)}</span>`:''}</b><small>${esc(it.ip)}</small></div>
         <span class="lw-badge ${it.state}">${esc(stL)}</span>
         ${ed&&(hot||!st.running)?`<div class="lw-bind"><select data-lwp aria-label="接到哪個埠"${fps.length?'':' disabled'}>${portOpts}</select><input data-lwl placeholder="線號(選填)" aria-label="線號"><button type="button" class="btn sm${hot?' primary':''}" data-lwbind="${esc(it.id)}"${fps.length?'':' disabled'}>確認綁定</button></div>`:''}
       </div>`}).join(''):'<p class="hint" style="padding:12px 2px">目前沒有可監看的有 IP 設備（或已全部完成綁定）。</p>';
     const done=$('lwDone');
     if(st.bound.length){done.hidden=false;done.innerHTML=`<b>已完成綁定（${st.bound.length}）：</b>`+st.bound.map(b=>`${esc(b.dev)} → ${esc(b.sw)} 埠 ${esc(b.port)}${b.label?'（'+esc(b.label)+'）':''}`).join('、')}
     else done.hidden=true};
-  const refreshLocal=()=>{const st=lwState;if(!st)return;st.items=candsFor(st.swId,st.scope).map(d=>({id:d.id,name:d.name,ip:cleanIp(d),state:'up',rtt:null,down_secs:0}));st.err='';draw()};
+  const resetStep=()=>{const st=lwState;if(!st)return;
+    st.step='idle';st.busy=false;st.baseUp=[];st.baseDownCnt=0;st.droppedIds=[];st.verifiedIds=[];st.elapsedMs=0;st.justBound='';st.err='';
+    st.items=candsFor(st.swId,st.scope).map(d=>({id:d.id,name:d.name,ip:cleanIp(d),state:'up',rtt:null,down_secs:0}));draw()};
+  const takeBaseline=async()=>{const st=lwState;if(!st||st.busy)return;
+    const cands=candsFor(st.swId,st.scope).map(d=>({id:d.id,name:d.name,ip:cleanIp(d)}));
+    if(!cands.length){st.err='沒有可偵測的有 IPv4 設備';draw();return}
+    st.busy='base';st.err='';st.justBound='';st.droppedIds=[];st.verifiedIds=[];draw();
+    try{
+      const r=await snapProbe(cands,2,ts=>({ok:true,elapsed_ms:260,items:ts.map((x,i)=>({...x,up:i<Math.max(1,ts.length-1),rtt:i<Math.max(1,ts.length-1)?(1.2+i*.4).toFixed(1)*1:null}))}));
+      if(!lwState)return;
+      const list=r.items||[];
+      lwState.baseUp=list.filter(x=>x.up);
+      lwState.baseDownCnt=list.length-lwState.baseUp.length;
+      lwState.elapsedMs=r.elapsed_ms||0;
+      lwState.items=[...list.filter(x=>x.up).map(x=>({id:x.id,name:x.name,ip:x.ip,state:'up',rtt:x.rtt,down_secs:0})),...list.filter(x=>!x.up).map(x=>({id:x.id,name:x.name,ip:x.ip,state:'down',rtt:null,down_secs:0}))];
+      lwState.step='baseline';lwState.busy=false;draw();
+    }catch(e){if(lwState){lwState.busy=false;lwState.err=e.message||'拍取基準失敗';draw()}}};
+  const detectUnplug=async(simMulti)=>{const st=lwState;if(!st||st.busy)return;
+    const targets=st.baseUp.map(x=>({id:x.id,name:x.name,ip:x.ip}));
+    if(!targets.length){st.err='剛才的基準沒有在線設備，請切換監看對象或重新拍基準';draw();return}
+    st.busy='drop';st.err='';st.justBound='';draw();
+    try{
+      const r=await snapProbe(targets,2,ts=>{
+        const dropN=simMulti?Math.min(3,ts.length):1;
+        return{ok:true,elapsed_ms:280,items:ts.map((x,i)=>({...x,up:i>=dropN,rtt:i>=dropN?1.5:null}))};
+      });
+      if(!lwState)return;
+      const upMap=new Map((r.items||[]).filter(x=>x.up).map(x=>[x.id,x.rtt]));
+      const dropped=lwState.baseUp.filter(x=>!upMap.has(x.id));
+      const dropSet=new Set(dropped.map(x=>x.id));
+      lwState.droppedIds=dropped.map(x=>x.id);
+      lwState.verifiedIds=[];
+      lwState.elapsedMs=r.elapsed_ms||0;
+      const downRest=lwState.items.filter(x=>!lwState.baseUp.some(b=>b.id===x.id));
+      lwState.items=[
+        ...dropped.map(x=>({id:x.id,name:x.name,ip:x.ip,state:'dropped',rtt:null,down_secs:1})),
+        ...lwState.baseUp.filter(x=>!dropSet.has(x.id)).map(x=>({id:x.id,name:x.name,ip:x.ip,state:'up',rtt:upMap.get(x.id)??x.rtt,down_secs:0})),
+        ...downRest
+      ];
+      lwState.step='detected';lwState.busy=false;draw();
+    }catch(e){if(lwState){lwState.busy=false;lwState.err=e.message||'即時偵測失敗';draw()}}};
+  const verifyReplug=async()=>{const st=lwState;if(!st||st.busy||!st.droppedIds.length)return;
+    const targets=st.baseUp.filter(x=>st.droppedIds.includes(x.id)).map(x=>({id:x.id,name:x.name,ip:x.ip}));
+    if(!targets.length)return;
+    st.busy='verify';st.err='';draw();
+    try{
+      const r=await snapProbe(targets,2,ts=>({ok:true,elapsed_ms:220,items:ts.map(x=>({...x,up:true,rtt:1.4}))}));
+      if(!lwState)return;
+      const backMap=new Map((r.items||[]).filter(x=>x.up).map(x=>[x.id,x.rtt]));
+      lwState.verifiedIds=lwState.droppedIds.filter(id=>backMap.has(id));
+      lwState.elapsedMs=r.elapsed_ms||0;
+      const vSet=new Set(lwState.verifiedIds),dSet=new Set(lwState.droppedIds);
+      lwState.items=[
+        ...lwState.items.filter(x=>vSet.has(x.id)).map(x=>({...x,state:'replugged',rtt:backMap.get(x.id)??x.rtt})),
+        ...lwState.items.filter(x=>!vSet.has(x.id)&&!dSet.has(x.id)),
+        ...lwState.items.filter(x=>dSet.has(x.id)&&!vSet.has(x.id)).map(x=>({...x,state:'down',rtt:null}))
+      ];
+      lwState.step='verified';lwState.busy=false;draw();
+    }catch(e){if(lwState){lwState.busy=false;lwState.err=e.message||'複驗失敗';draw()}}};
   const poll=async()=>{const st=lwState;if(!st||!st.running||!SRV)return;
     try{const j=await api('/api/linkwatch');if(!lwState||!lwState.running)return;
       lwState.running=!!j.running;lwState.tick=j.tick||0;lwState.items=j.items||[];lwState.err='';draw();
@@ -10069,12 +10235,25 @@ function openLinkWatch(preSwId){
     S.cables.push({id:uid('c'),a:sp.id,b:dp.id,label:(lbl||'').trim(),color:ui.lastColor||'#2C6FB7',type:'Cat6',len:'',speed:'',dir:'none',wps:[]});
     save();I=idx();renderAll();
     lwState.items=lwState.items.filter(x=>x.id!==devId);
+    lwState.baseUp=lwState.baseUp.filter(x=>x.id!==devId);
+    lwState.droppedIds=lwState.droppedIds.filter(id=>id!==devId);
+    lwState.verifiedIds=lwState.verifiedIds.filter(id=>id!==devId);
+    lwState.portId=(freePorts(sw)[0]||{}).id||'';
     lwState.bound.push({dev:dev.name,sw:sw.name,port:sp.label,label:(lbl||'').trim()});
-    if(SRV)api('/api/linkwatch/ack',{body:{id:devId}}).catch(()=>{});
+    if(lwState.mode==='step'){
+      lwState.justBound=`已綁定 ${dev.name} → ${sw.name} 埠 ${sp.label}${(lbl||'').trim()?'（'+(lbl||'').trim()+'）':''}`;
+      if(!lwState.droppedIds.length&&!lwState.verifiedIds.length)lwState.step=lwState.baseUp.length?'baseline':'idle';
+    }
+    if(SRV&&lwState.running)api('/api/linkwatch/ack',{body:{id:devId}}).catch(()=>{});
     toast(`已綁定：${dev.name} → ${sw.name} 埠 ${sp.label}`,true);
     draw()};
-  $('lwSw').onchange=e=>{if(!lwState)return;lwState.swId=e.target.value;if(!lwState.running)refreshLocal();else draw()};
-  $('lwScope').onchange=e=>{if(!lwState)return;lwState.scope=e.target.value;if(!lwState.running)refreshLocal();else startWatch()};
+  document.querySelectorAll('[data-lwmode]').forEach(b=>b.onclick=()=>{const st=lwState;if(!st)return;const m=b.dataset.lwmode;if(st.mode===m)return;
+    if(st.timer){clearInterval(st.timer);st.timer=null}
+    if(st.running&&SRV)api('/api/linkwatch/stop',{body:{}}).catch(()=>{});
+    st.running=false;st.mode=m;resetStep()});
+  $('lwSw').onchange=e=>{if(!lwState)return;lwState.swId=e.target.value;lwState.portId='';if(lwState.mode==='step')resetStep();else if(!lwState.running)resetStep();else draw()};
+  $('lwPort').onchange=e=>{if(!lwState)return;lwState.portId=e.target.value;draw()};
+  $('lwScope').onchange=e=>{if(!lwState)return;lwState.scope=e.target.value;if(lwState.mode==='step')resetStep();else if(!lwState.running)resetStep();else startWatch()};
   $('lwGo').onclick=startWatch;
   if($('lwSimGrp'))$('lwSimGrp').onclick=()=>{const st=lwState;if(!st)return;
     const picks=st.items.slice(0,Math.min(3,st.items.length));

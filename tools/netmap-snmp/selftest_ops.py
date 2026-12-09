@@ -410,6 +410,19 @@ _ad_st.audit_mark("moved|pc1|p12", "open")
 assert _ad_st.audit_open() == 1 and "moved|pc1|p12" not in (_ad_st.settings.get("audit_ignore") or [])
 print("audit_ignore durable persistence OK")
 
+# LinkWatch.snapshot：驗證即時快照 2 次重試可排除單封包抖動，且能精準抓出拔線設備
+_snap_calls = {"10.0.0.51": 0, "10.0.0.52": 0}
+def _flaky_ping(ip):
+    _snap_calls[ip] = _snap_calls.get(ip, 0) + 1
+    if ip == "10.0.0.51": return None if _snap_calls[ip] == 1 else 0.002  # 第 1 包抖動，第 2 包正常
+    return None  # 真的拔線了
+_lw_snap = S.LinkWatch(ping_fn=_flaky_ping)
+_ok_s, _res_s = _lw_snap.snapshot([{"id": "d51", "name": "PC-51", "ip": "10.0.0.51"}, {"id": "d52", "name": "PC-52", "ip": "10.0.0.52"}], tries=2)
+assert _ok_s and _res_s["ok"], _res_s
+_up_map = {x["id"]: x["up"] for x in _res_s["items"]}
+assert _up_map == {"d51": True, "d52": False}, _up_map
+print("LinkWatch.snapshot 2-try verification OK")
+
 
 
 

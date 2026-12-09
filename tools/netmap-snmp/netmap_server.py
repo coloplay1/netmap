@@ -2553,6 +2553,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act == "ack":
                 sv.linkwatch.ack(str(body.get("id") or ""))
                 return s._send(200, sv.linkwatch.status())
+            if act == "snapshot":
+                tries = max(1, min(3, int(body.get("tries") or 2)))
+                ok, res = sv.linkwatch.snapshot(body.get("targets") or [], tries=tries)
+                return s._send(200 if ok else 400, res if ok else {"error": res})
             return s._send(404, {"error": "not found"})
         s._send(404, {"error": "not found"})
 
@@ -2612,10 +2616,10 @@ class LinkWatch:
         s.stop_ev = threading.Event()
         s.thread = None
 
-    def start(s, targets):
-        clean = []
-        seen = set()
-        for t in (targets or [])[:100]:
+    @staticmethod
+    def _clean_targets(targets, limit=160):
+        clean, seen = [], set()
+        for t in (targets or [])[:limit]:
             if not isinstance(t, dict): continue
             did = str(t.get("id") or "").strip()[:64]
             ip = str(t.get("ip") or "").split("/")[0].strip()
@@ -2625,6 +2629,35 @@ class LinkWatch:
             except ValueError: continue
             seen.add(did)
             clean.append({"id": did, "name": str(t.get("name") or ip)[:60], "ip": ip})
+        return clean
+
+    def snapshot(s, targets, tries=2):
+        """即時快照 Ping：用於「拍基準 → 手動拔線 → 按已拔線立即偵測」。未回應者重試最多 tries 次，避免單封包抖動誤判。"""
+        clean = s._clean_targets(targets, limit=160)
+        if not clean:
+            return False, "沒有可偵測的有效 IPv4 設備（請確認目標設備已填 IP）"
+        t0 = time.time()
+        res = {c["id"]: None for c in clean}
+        pending = list(clean)
+        for attempt in range(max(1, min(3, int(tries or 2)))):
+            if not pending: break
+            if attempt > 0: time.sleep(0.18)
+            with ThreadPoolExecutor(max_workers=min(48, max(1, len(pending)))) as ex:
+                futs = {ex.submit(s.ping_fn, c["ip"]): c for c in pending}
+                nxt = []
+                for f in futs:
+                    c = futs[f]
+                    try: rtt = f.result()
+                    except Exception: rtt = None
+                    if rtt is not None: res[c["id"]] = rtt
+                    else: nxt.append(c)
+            pending = nxt
+        items = [{"id": c["id"], "name": c["name"], "ip": c["ip"], "up": res[c["id"]] is not None,
+                  "rtt": round(res[c["id"]] * 1000, 1) if res[c["id"]] is not None else None} for c in clean]
+        return True, {"ok": True, "ts": round(time.time(), 2), "elapsed_ms": int((time.time() - t0) * 1000), "items": items}
+
+    def start(s, targets):
+        clean = s._clean_targets(targets, limit=160)
         if not clean:
             return False, "沒有可偵測的有效 IPv4 設備（請確認目標設備已填 IP）"
         s.stop()

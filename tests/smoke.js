@@ -524,6 +524,28 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const reopened=auditOpenFor(()=>true).length===1&&!audIgnSet().has(k);
     audIgnLocalSave(prevLoc);S=JSON.parse(keep);ui.audit=prevAud;I=idx();renderAll();
     return hiddenBySet&&hiddenByLocal&&reopened}),'「圖面不符」已略過項目具備專案檔與本機鏡像持久化，重開瀏覽器不重複出現且可改回待處理');
+  ok(await p.evaluate(async()=>{
+    const keep=JSON.stringify(S);
+    const sw=S.devices.find(d=>d.type==='sw'||d.type==='hub');
+    const pc=addDev('end',{name:'LW-TEST-PC',kind:'PC 桌機',ip:'192.168.99.51',user:'測試員',x:600,y:300});
+    normalize(S);I=idx();
+    openLinkWatch(sw.id);
+    const stepDefault=lwState&&lwState.mode==='step'&&lwState.step==='idle'&&!!$('lwSnapBase')&&!!$('lwPort');
+    $('lwSnapBase').click();
+    await new Promise(r=>setTimeout(r,350));
+    const baseOk=lwState&&lwState.step==='baseline'&&lwState.baseUp.length>=1&&!!$('lwSnapDrop');
+    $('lwSnapDrop').click();
+    await new Promise(r=>setTimeout(r,350));
+    const dropOk=lwState&&lwState.step==='detected'&&lwState.droppedIds.length===1&&!!$('lwQuickBind')&&!!$('lwSnapVerify');
+    $('lwSnapVerify').click();
+    await new Promise(r=>setTimeout(r,350));
+    const verOk=lwState&&lwState.step==='verified'&&lwState.verifiedIds.length===1;
+    const prevBound=lwState.bound.length;
+    $('lwQuickBind').click();
+    const bindOk=lwState&&lwState.bound.length===prevBound+1&&lwState.justBound.includes('已綁定');
+    closeModal();
+    S=JSON.parse(keep);I=idx();renderAll();
+    return stepDefault&&baseOk&&dropOk&&verOk&&bindOk}),'拔插認線「步驟對孔」流程（拍基準 → 已拔線立即偵測 → 插回複驗 → 綁定並準備下一孔）正常運作');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   console.log('手機');
   p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
