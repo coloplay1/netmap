@@ -542,8 +542,8 @@ DEFAULT_SETTINGS = {"port": 8080, "interval": 60, "retention_days": 7, "lan_edit
 
 def ndc_key(x): return "%s|%s" % (x.get("status"), x.get("name") or x.get("ip"))
 
-PROJECT_KEYS = ("devices", "cables", "racks", "faults", "repairs", "pages", "trunks", "chkign", "plans", "isoProps", "coIgnore", "auditIgnore")
-PROJECT_OPT_KEYS = ("mode", "isoFloor")
+PROJECT_KEYS = ("devices", "cables", "racks", "faults", "repairs", "pages", "trunks", "chkign", "plans", "isoProps", "coIgnore", "auditIgnore", "advisories")
+PROJECT_OPT_KEYS = ("mode", "isoFloor", "unzR")
 def _pack_project(src):
     d = src if isinstance(src, dict) else {}
     out = {k: d.get(k, []) for k in PROJECT_KEYS}

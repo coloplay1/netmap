@@ -465,6 +465,35 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const noNukeOk=!relayoutRan&&snapPos.every(([id,x,y])=>{const d=S.devices.find(k=>k.id===id);return d&&d.x===x&&d.y===y});
     prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;ui.grp.clear();renderAll();
     return setCountsOk&&unzSaved&&delLeaveOk&&addAppendOk&&downKeptOk&&noNukeOk}),'整理好設備後編輯埠數、增刪其他設備、拔線或重整皆不打亂既有排版');
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S);
+    const srv=addDev('end',{name:'WEB-IIS-01',kind:'伺服器',ip:'10.99.1.10',rack:'R1',u:12,x:220,y:220});
+    const pc2=addDev('end',{name:'APP-02',kind:'PC 桌機',ip:'10.99.1.20',x:480,y:220});
+    if(!S.racks.some(r=>r.name==='R1'))S.racks.push({name:'R1',size:42});
+    if(!S.plans.length)S.plans=[{id:'pl_adv',name:'1F',w:1200,h:800,shapes:[]}];
+    pc2.plan={id:S.plans[0].id,x:240,y:200};
+    normalize(S);I=idx();renderAll();
+    openAdvisory('__new');
+    $('advTitle').value='IIS 修補測試清單';
+    $('advText').value='IP,Hostname,Severity,CVE,Note\n10.99.1.10,WEB-IIS-01,Critical,CVE-2026-0001,IIS 10 待更新\n10.99.1.20,APP-02,High,CVE-2026-0001,待確認\n10.99.1.99,UNKNOWN-SRV,Medium,CVE-2026-0002,不在圖上';
+    $('advText').oninput();
+    const prevOk=$('advPrev').textContent.includes('已對應圖上 2 台')&&$('advPrev').textContent.includes('不在圖上 1 台');
+    $('advGo').click();
+    const adv=S.advisories&&S.advisories[0];
+    const barOk=!!adv&&!$('advBar').hidden&&$('advBar').textContent.includes('IIS 修補測試清單');
+    const topoOk=!!document.querySelector(`#devs .dev[data-dev="${srv.id}"].adv-crit`)&&!!document.querySelector(`[data-advbadge="${srv.id}"]`);
+    const savedOk=Array.isArray(projData().advisories)&&projData().advisories.length===1;
+    setView('rack');
+    const rackOk=!!document.querySelector(`#rackView .rdev[data-rdev="${srv.id}"].adv-hit .advpill`);
+    ui.planId=S.plans[0].id;setView('plan');
+    const planOk=!!document.querySelector(`#planView .plcard[data-pdev="${pc2.id}"].adv-hit .pladv`);
+    /* 在設備屬性面板直接把 WEB-IIS-01 改成「已修補」→ 徽章消失、CSV 可匯出 */
+    setView('map');ui.sel={dev:srv.id};ui.detail=srv.id;renderAll();
+    const stSel=document.querySelector('#insp [data-advst]');
+    const inspOk=!!stSel;
+    if(stSel){stSel.value='done';stSel.dispatchEvent(new Event('change',{bubbles:true}))}
+    const patchedOk=!document.querySelector(`#devs .dev[data-dev="${srv.id}"].adv-crit`)&&advCSV(adv).includes('已修補');
+    ui.advFocus=null;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
+    return prevOk&&barOk&&topoOk&&savedOk&&rackOk&&planOk&&inspOk&&patchedOk}),'弱掃／修補清單匯入對應 IP、同步亮顯拓樸／機櫃／平面圖、屬性卡更新修補進度與匯出 CSV');
   ok(await p.evaluate(()=>{
     const d=S.devices[0],pb=$('pagebar');
     const pr=pb.getBoundingClientRect();
