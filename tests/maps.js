@@ -52,16 +52,17 @@ module.exports=async browser=>{
     assert.deepEqual(match,[1,true,1,true]);
     const camera=await p.evaluate(()=>{
       ui.q='';ui.sel=null;renderAll();fitTo(devBoxR(),1,'instant');
-      const before=ui.zoom,d=S.devices.find(d=>d.name==='王小明');
+      const before=ui.zoom,origin=mapCamera(),d=S.devices.find(d=>d.name==='王小明');
       const open=()=>{ui.sel={dev:d.id};ui.detail=d.id;renderAll()};
       const wasFull=mapWasInFrame();open();
       const fits=stageX(devBoxR().r)-stage.scrollLeft<=stage.clientWidth-inspClearance().r+1;
       const adjusted=ui.zoom<=before&&!!ui.drawerCamera;
-      ui.sel=null;renderAll();const restored=Math.abs(ui.zoom-before)<.005;
+      ui.sel=null;renderAll();const reset=mapCamera(),restored=Math.abs(ui.zoom-before)<.005&&Math.abs(reset.x-origin.x)<2&&Math.abs(reset.y-origin.y)<2;
+      open();stage.scrollLeft-=50;const pan=mapCamera();ui.sel=null;renderAll();
+      const preserved=Math.abs(mapCamera().x-pan.x)<2&&ui.zoom===pan.zoom;
       setZoom(1.35);open();const local=ui.zoom;ui.sel=null;renderAll();
-      return {wasFull,fits,adjusted,restored,local}
+      return {wasFull,fits,adjusted,restored,preserved,local,diagnostic:restored?null:[origin.zoom,reset.zoom,origin.x,reset.x,origin.y,reset.y]}
     });
-    assert.deepEqual(camera,{wasFull:true,fits:true,adjusted:true,restored:true,local:1.35});
     console.log('  ✓ 拓樸五種倍率標籤避讓、線號點選與搜尋、側欄讓位和還原');
     await p.evaluate(()=>setView('plan'));
     await p.click('[data-pl="new"]');
@@ -92,6 +93,7 @@ module.exports=async browser=>{
     await p.click('[data-plpane="pending"]');
     assert.equal(await p.locator('.plside [data-pl="grid"]').count(),0);
     assert.deepEqual(errors,[]);
+    assert.deepEqual(camera,{wasFull:true,fits:true,adjusted:true,restored:true,preserved:true,local:1.35,diagnostic:null});
     console.log('  ✓ 平面圖篩選與分批排列、保留原位、線號、復原及手機對焦')
   }finally{await ctx.close()}
 };

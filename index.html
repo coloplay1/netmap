@@ -4421,18 +4421,24 @@ function mapWasInFrame(){
   const x=stage.scrollLeft,y=stage.scrollTop;
   return stageX(box.l)>=x-2&&stageX(box.r)<=x+stage.clientWidth+2&&stageY(box.t)>=y-2&&stageY(box.b)<=y+stage.clientHeight+2
 }
-function fitMapDrawer(){
-  const b=devBoxR();if(!b)return;
-  // 對全圖視角調整可用寬度。使用者已經放大局部時只移動選中的設備。
-  const old=ui.zoom;
-  fitTo(b,old,'instant');
-  ui.drawerCamera={project:S,page:curPage(),zoom:ui.zoom,before:old,x:stage.scrollLeft,y:stage.scrollTop}
+function mapCamera(){
+  return {project:S,page:curPage(),zoom:ui.zoom,x:stage.scrollLeft-ui.offX,y:stage.scrollTop-ui.offY}
 }
-function restoreDrawerCamera(){
+function fitMapDrawer(before){
+  const b=devBoxR();if(!b)return;
+  fitTo(b,before.zoom,'instant');
+  ui.drawerCamera={before,after:mapCamera()}
+}
+function takeDrawerCamera(){
   const state=ui.drawerCamera;ui.drawerCamera=null;
-  if(!state||state.project!==S||state.page!==curPage()||ui.view!=='map'||ui.zoom!==state.zoom||
-    Math.abs(state.x-stage.scrollLeft)>3||Math.abs(state.y-stage.scrollTop)>3)return;
-  fitTo(devBoxR(),state.before,'instant')
+  if(!state||ui.view!=='map')return;
+  const a=state.after,b=mapCamera();
+  if(a.project===S&&a.page===b.page&&a.zoom===b.zoom&&Math.abs(a.x-b.x)<=3&&Math.abs(a.y-b.y)<=3)return state.before
+}
+function restoreDrawerCamera(before){
+  if(!before)return;
+  setZoom(before.zoom);
+  stage.scrollTo({left:before.x+ui.offX,top:before.y+ui.offY,behavior:'instant'})
 }
 
 function drawWires(){$('canvas').dataset.detail=wireDetail();peekDev=null;PDC={};const tr=traceSet(),m=ui.match,R=devRects(),lanes={};drawRegions(R);drawSwitchGroups(R);computeRunVlans();let h='';const BG=bundleGroups(tr),inB=new Set();Object.values(BG).forEach(a=>a.forEach(c=>inB.add(c.id)));
@@ -4603,8 +4609,8 @@ function nudgeClearOfInsp(s){
   }
 }
 function renderInsp(){const box=$('insp'),el=$('inspBody');const s=ui.sel;I=I||idx();el.style.removeProperty('--tc');let title='';
-  const wasOpen=box.classList.contains('open'),wasFull=!wasOpen&&s&&mapWasInFrame();
-  const close=()=>{box.classList.remove('open');box.inert=true;document.body.classList.remove('insp-open');if(wasOpen&&ui.view==='map'){sizeStage(true);restoreDrawerCamera()}else ui.drawerCamera=null};
+  const wasOpen=box.classList.contains('open'),wasFull=!wasOpen&&s&&mapWasInFrame()?mapCamera():null;
+  const close=()=>{box.classList.remove('open');box.inert=true;document.body.classList.remove('insp-open');if(wasOpen&&ui.view==='map'){sizeStage(true);restoreDrawerCamera(before)}else ui.drawerCamera=null};
   if(!s)ui.detail=null;
   if(ui.view==='overview'||ui.multi.size>1||!s){close();return}
   if(s.dev){const d=S.devices.find(x=>x.id===s.dev);if(!d||(!prefs.autoDrawer&&ui.detail!==s.dev)){close();return}inspDev(el,d);drawerTabs(el,'dev',d);if(ui.rkBack&&d.rack===ui.rkBack&&S.racks.some(r=>r.name===ui.rkBack))el.insertAdjacentHTML('afterbegin',`<button class="rkback" data-rkback data-nav="1">‹ 回到機櫃 ${esc(ui.rkBack)}</button>`);title=`設備屬性 <small>（${esc(typeName(d))}）</small>`}
@@ -4618,7 +4624,7 @@ function renderInsp(){const box=$('insp'),el=$('inspBody');const s=ui.sel;I=I||i
   if(changed){ui.sheetKey=selKey();ui.sheet=ui.detail===selKey()?'full':'peek'}
   box.classList.toggle('peek',ui.sheet!=='full');$('inspPeek').innerHTML=peekHTML(s);
   if(ui.ro)el.querySelectorAll('input,select,textarea,button').forEach(x=>{if(!x.matches('[data-nav],[data-itabbtn],[data-advopen],[data-sec-asset]'))x.disabled=true});
-  if(ui.view==='map'){sizeStage(true);if(wasFull)fitMapDrawer();else if(changed||!wasOpen)nudgeClearOfInsp(s)}
+  if(ui.view==='map'){sizeStage(true);if(wasFull)fitMapDrawer(wasFull);else if(changed||!wasOpen)nudgeClearOfInsp(s)}
 }
 function peekHTML(s){I=I||idx();let a='',b='';
   if(s.dev){const d=S.devices.find(x=>x.id===s.dev);if(!d)return'';const used=d.ports.filter(p=>I.cab[p.id]).length;a=d.name;b=[typeName(d),[d.brand,d.model].filter(Boolean).join(' '),d.ip,`已接 ${used}/${d.ports.length} 埠`].filter(Boolean).join(' · ')}
