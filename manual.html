@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.59.0 · netmap.exe v1.20.30</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.60.0 · netmap.exe v1.20.30</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.59.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.60.0</a>
   </div>
 </div>
 
@@ -537,17 +537,20 @@ code,td,li,p{overflow-wrap:anywhere}
 <li>最下面一行是<b>接到哪台交換器的哪一埠</b>（經過配線架也會一路追到交換器）。</li>
 </ul>
 <figure><img src="manual/plan.jpg" alt="平面圖檢視模式" loading="lazy"><figcaption>平面圖：點座位 A-01，右側可以改每個孔的線號與網路／電話；左下顯示它接到 SW-CORE-01 的哪幾埠，虛線指向交換器的位置（示範資料）。</figcaption></figure>
-<h4>暗色智慧平面與分類篩選</h4>
-<p>平面圖頂列右邊的「<b>🌃 智慧平面</b>」切換成「暗外景＋明亮室內」的俯視建築儀表板，適合掛在大螢幕或值班室；再按一次回標準風格，設定會記住。</p>
+<h4>平面圖監控模式與分類篩選</h4>
+<p>按「<b>監控模式</b>」（原智慧平面）切換標準平面與監控畫面。完成編輯後即可查看監控列。開啟模式只會顯示已有的狀態，不會啟動監控服務。範例會標示「示範資料」。</p>
 <ul>
-<li><b>房間與牆</b>：房間內部是明亮的俯視地板，機房是深藍高架地板格紋；外框是有高光與立面的厚牆，往深藍底板投下陰影。房間左上角的深藍狀態條顯示名稱與在線統計，例如「機房 · 8/8 在線」；房間裡有設備斷線時，牆和邊緣會泛紅橘警示光。</li>
-<li><b>設備與座位</b>：一個發光的類型圖示加一行膠囊，顯示名稱和使用人（設備顯示 IP）。在線是青色光暈，斷線是紅色實心警報膠囊，沒監控或空孔是灰藍色。線號、IP、接到哪台交換器的哪一埠，<b>滑鼠移到膠囊上</b>（手機點一下）才展開；點設備一樣會跳出交換器埠的視窗。</li>
+<li><b>查看狀態</b>　樓層與房間分列在線、離線、無資料。無資料包括未監控、尚未回報或暫待確認的設備。服務中斷或資料逾時會顯示提示，此時畫面保留上次狀態。</li>
+<li><b>計數方式</b>　同一座位的電腦、電話分開計算，空孔與停用設備不計。每台設備在該圖只算一次，機櫃優先，其次是獨立設備卡和座位。分類列按圖上物件統計，數字可能與監控列不同。</li>
+<li><b>找離線設備</b>　點「離線」移到第一台異常設備，再點「下一台」可逐一查看。定位列顯示可用的座位、IP、線號、上游設備與埠位。按「✕」收起定位列。</li>
+<li><b>看清密集區域</b>　自動模式在 60% 以下精簡一般標籤，95% 以下隱藏次要資訊。標籤太近時保留圖示與狀態，不移動設備。滑鼠停留可看提示，點選卡片可查線路。</li>
+<li><b>全螢幕</b>　隱藏編輯工具並符合畫面。點座位或機櫃可輪看其中設備，按「退出全螢幕」或 <kbd>Esc</kbd> 返回。不支援全螢幕時會改用視窗滿版。</li>
 <li><b>家具</b>：桌子有木紋和俯視的螢幕、鍵盤，機櫃是深灰機身加發光 LED 條。</li>
 <li><b>底圖</b>：有室內設計的 3D 俯視渲染圖的話，上傳成底圖後地板會自動變透明，只留厚牆與狀態條，不會蓋住渲染圖。沒有的話，可以把「匯出平面圖 PNG」交給會畫圖的 AI 畫成 3D 俯視圖再上傳。公司內部的圖只上傳到自己的服務或瀏覽器。</li>
-<li><b>分類篩選</b>：畫布上方的膠囊「全部、網通／AP、電腦／座位、印表機、攝影機、異常、空孔」都附數量；點一類只標亮那一類，其他自動淡化，再點一次或按 <kbd>Esc</kbd> 恢復。標準風格也能用；「異常」「空孔」的數字和上面的燈號徽章一致。</li>
+<li><b>分類篩選</b>：畫布上方的膠囊「全部、網通／AP、電腦／座位、印表機、攝影機、異常、空孔」都附數量；點一類只標亮那一類，其他自動淡化，再點一次或按 <kbd>Esc</kbd> 恢復。標準風格也能用。</li>
 <li><b>編輯版面</b>時仍顯示完整的卡片（看得到線號，方便對位）；<b>列印</b>維持白底的標準樣式。</li>
 </ul>
-<figure><img src="manual/plan-smart.jpg" alt="暗色智慧平面" loading="lazy"><figcaption>智慧平面：明亮的房間地板浮在深藍底板上，行政區的攝影機斷線，整間房邊緣泛紅（示範資料）。</figcaption></figure>
+<figure><img src="manual/plan-smart.jpg" alt="暗色智慧平面" loading="lazy"><figcaption>智慧平面舊版示意圖。行政區攝影機斷線時，房間邊緣泛紅。</figcaption></figure>
 <figure><img src="manual/plan-smart-hover.jpg" alt="滑鼠移到膠囊上展開細節" loading="lazy"><figcaption>滑鼠移到印表機的膠囊上：展開線號、IP 與接到的交換器埠。</figcaption></figure>
 <h4>建立與編輯平面圖</h4>
 <figure><img src="manual/plan-edit.jpg" alt="平面圖編輯模式與多選對齊" loading="lazy"><figcaption>編輯模式：畫布在左、「工具與待放」在右，中間可拖曳調整；選了 3 個座位，上方操作列可以接到新 HUB、對齊、均分或排成格子。</figcaption></figure>
@@ -1294,7 +1297,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.59.0　拓樸標籤避讓、線號搜尋與平面圖自動排列</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>線號避開設備、群組標題和其他標籤，擁擠時簡化流量或加引線。點線號可直接選線，搜尋時優先完整線號。</li><li>拓樸隨縮放簡化資訊。桌機全圖展開設備側欄會自動讓出空間，局部放大時保留倍率。</li><li>平面圖分開待放清單與繪圖工具，支援依篩選排列。自動排列依卡片尺寸分欄，完成後直接對焦新放置的設備。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.60.0　平面圖監控模式與離線定位</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>依設備統計樓層與房間的在線、離線及無資料數量，多孔座位逐台計數。</li><li>點離線數量逐台定位，顯示線號、上游設備與埠位。</li><li>縮小及密集區域自動精簡標籤，支援全螢幕監看。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.59.0　拓樸標籤避讓、線號搜尋與平面圖自動排列</b><span class="tag">2026-12-12</span></div><ul><li>線號避開設備、群組標題和其他標籤，擁擠時簡化流量或加引線。點線號可直接選線，搜尋時優先完整線號。</li><li>拓樸隨縮放簡化資訊。桌機全圖展開設備側欄會自動讓出空間，局部放大時保留倍率。</li><li>平面圖分開待放清單與繪圖工具，支援依篩選排列。自動排列依卡片尺寸分欄，完成後直接對焦新放置的設備。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.58.0　管理總覽、跨期通報與批次處理</b><span class="tag">2026-12-12</span></div><ul><li>新增管理總覽，從網路監控、資安通報、維修單和盤點數字直接進入明細。一般離線、維護及無資料分開呈現。</li><li>通報可批次指派負責人、期限及進度，保留逐項複驗。跨期關聯保留原始紀錄，報表分開顯示整體及篩選修補率。</li><li>清冊新增盤點週期與完整度提醒，維修單可設期限。設備資訊、網路流量、資安紀錄和維修歷程分頁顯示。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.57.0　資安通報中心、軟體清冊與修補複驗</b><span class="tag">2026-12-12</span></div><ul><li>可手動建立通報、查詢已登記的服務、指定負責人及期限。只使用專案清冊及自行提供的資料。</li><li>保留同一設備的多筆弱點，修正 IP 誤判為嚴重度、CVSS 分級及專案匯入遺漏。識別衝突時請人工核對。</li><li>串接維修單、複驗依據與限期接受風險。舊紀錄缺少複驗時間的已修補項目列為待複驗。支援跨期比對及 CSV、Excel、列印報表。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.56.0　設備監控策略、一般離線與維護模式</b><span class="tag">2026-12-12</span><span class="tag">netmap.exe 1.20.30</span></div><ul><li>新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。</li><li>提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。</li><li>一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。</li></ul></div>
@@ -1584,7 +1588,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.59.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.60.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

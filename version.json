@@ -1,8 +1,8 @@
 {
- "web": "3.59.0",
+ "web": "3.60.0",
  "exe": "1.20.30",
  "date": "2026-12-12",
- "title": "拓樸標籤避讓、線號搜尋與平面圖自動排列",
+ "title": "平面圖監控模式與離線定位",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.30.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
