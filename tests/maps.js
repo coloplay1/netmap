@@ -252,5 +252,49 @@ module.exports=async browser=>{
     await p.click('#isoExit');
     assert.deepEqual(errors,[]);
     console.log('  ✓ 2.5D 場景統計、多孔座位、逐台定位、恢復更新、標籤優先順序、手機與空樓層')
+    const visuals=await p.evaluate(()=>{
+      const original=JSON.stringify(S);
+      const devs=Array.from({length:9},(_,i)=>({id:'test'+i,type:'sw',u:i+1,uh:i===8?2:1,ping:false,ports:[]}));
+      devs.push({u:0},{u:12,uh:2});
+      const cab={id:'rk',kind:'rack_cab',gx:3,gy:3,isRackCab:true,rackObj:{size:12},devs,label:'12U'};
+      const {slots,pitch,height}=isoCabinetModel(cab);
+      const units=slots.length===9&&slots[0].base<slots[8].base&&Math.abs(slots[8].top-slots[8].base-2*pitch)<1e-6&&
+        height<isoCabinetModel({rackObj:{size:42}}).height;
+      const g=document.createElement('canvas').getContext('2d');
+      ISO.cam={x:140,y:20,z:1};ISO.iconScale=1;ISO.labels=[];
+      let hits=true;
+      for(let rot=0;rot<4;rot++){
+        ISO.hits=[];cab.rackObj.isoRot=rot;
+        isoDrawNode(g,cab,0,true,false,false);
+        for(const v of [0,height]){
+          const pt=isoToScreen(3,3,v);
+          hits=hits&&isoHitTest(pt.x,pt.y)===cab.id
+        }
+      }
+      const ap={kind:'ap',gx:4,gy:3,dev:{isoSc:1}};
+      const small=isoNodeScale(ap)<isoNodeScale({kind:'desk'});
+      ap.dev.isoSc=1.5;
+      const scale=small&&Math.abs(isoNodeScale(ap)-1.2)<.001;
+      isoDrawNode(g,ap,0,false,false,false);
+      const wall={x1:1,y1:4,x2:6,y2:4,glass:true};
+      const covers=isoWallCovers(wall,cab)&&!isoWallCovers({...wall,y1:1,y2:1},cab);
+      const a={gx:1,gy:3},b={gx:6,gy:3},e={a,b,kind:'wire'},wifi={a,b,kind:'wifi'};
+      const scene={nodes:[a,b,cab],walls:[wall],gridW:8,gridH:6,edges:[e,wifi]};
+      isoPrepareRoutes(scene);
+      const path=e.route;
+      const detour=wall.covers&&!wifi.route&&path.length===4&&path[1][1]!==3&&
+        path.every(([x,y],i)=>!i||x===path[i-1][0]||y===path[i-1][1]);
+      const spread=JSON.stringify(isoRoute(e,scene,scene.tracks))!==JSON.stringify(path);
+      isoPrepareRoutes(scene);
+      const cached=e.route===path;
+      b.gx=7;
+      const pts=isoWirePoints(e),end=isoToScreen(7,3,.04);
+      isoPrepareRoutes(scene);
+      const moved=pts.at(-1).x===end.x&&pts.at(-1).y===end.y&&e.route!==path&&e.route.at(-1)[0]===7;
+      return {units,hits,scale,covers,detour,spread,cached,moved,unchanged:JSON.stringify(S)===original}
+    });
+    assert.deepEqual(visuals,{units:true,hits:true,scale:true,covers:true,detour:true,spread:true,cached:true,moved:true,unchanged:true});
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 2.5D 機櫃 U 位、四向點選、比例、牆面遮擋、繞線、分流、快取與拖曳更新')
   }finally{await ctx.close()}
 };
