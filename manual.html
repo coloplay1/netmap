@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.57.0 · netmap.exe v1.20.30</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.58.0 · netmap.exe v1.20.30</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.57.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.58.0</a>
   </div>
 </div>
 
@@ -690,6 +690,15 @@ code,td,li,p{overflow-wrap:anywhere}
 </ol>
 <div class="tip">線上版只讀取偵測資訊，包括版本、連接埠和設備總數。完整圖面與即時統計要到服務網址查看。勾選自動進入後，只有偵測到單一、符合先前連接埠的服務才會自動切換。</div>
 
+<h3 id="e-overview">管理總覽</h3>
+<p>按上方「總覽」或以 Ctrl+K 搜尋「管理總覽」。本頁統計整個專案，點數字即可進入該類別的明細。資料來自專案紀錄和現有監控結果，範例資料及連線中斷均有提示。</p>
+<ul>
+<li><b>網路監控</b>　正常為綠色，異常為紅色，需留意為黃色，維護中為藍色。一般離線、暫緩告警、已停用與無資料另列。沒有即時資料的設備不會列入正常。</li>
+<li><b>資安通報</b>　依本機日期分別列出已逾期、今天至 3 天內到期、4 至 7 天內到期的待辦。緊急待辦、待確認及待複驗可能同時落在上述分類。提醒在畫面內顯示，不寄信。</li>
+<li><b>維修單</b>　可填維修期限。由通報新增時預填通報期限，兩種期限後續獨立管理。重開已修復且通報複驗通過的維修單時，確認後會把通報改回處理中，原有複驗歷程保留。</li>
+<li><b>軟體清冊</b>　有效盤點需填寫作業系統或軟體、管理人員和有效盤點日期。從盤點日起滿 90 天即到期。可在清冊改為 30、60、90、180 或 365 天，設定存在該瀏覽器。未盤點、資料不全、已到期均不列入有效盤點率的分子。</li>
+</ul>
+<p>設備側欄分為「設備資訊」「網路流量」「資安紀錄」「維修歷程」。資安紀錄可登記軟體和查看各期通報，維修歷程列出直接關聯此設備或其線路的單據。</p>
 <h3 id="e-advisory">資安通報中心</h3>
 <p>在「排障中心 → 檢查」開啟「資安通報中心」，或按 Ctrl+K 搜尋「通報」。可按需要建立通報，不需要更新程式。此功能只整理自行登記或匯入的資料，不會主動掃描漏洞、查詢外部資料庫或寄信。</p>
 <ol>
@@ -699,6 +708,10 @@ code,td,li,p{overflow-wrap:anywhere}
 <li><b>修補與複驗</b>　在通報中指派人員及期限，或轉維修單。維修單標為已修復時，項目轉入待複驗。先儲存待複驗，再填複驗人及依據，選「已修補（複驗通過）」才算完成。舊版缺少複驗時間的已修補紀錄也會列為待複驗。誤報、不受影響與接受風險都須記錄人員和原因。接受風險到期後，重新檢視時會回到待確認。</li>
 <li><b>追蹤進度</b>　選定一份通報可亮顯拓樸或與另一期比對。本期未列出的項目不會自動結案。主管報表依目前篩選結果彙整，支援 Excel 與列印另存 PDF。複驗修補率為已複驗通過數除以扣除誤報和不受影響的項目數，接受風險不算完成。逾期以本機日期判斷。</li>
 </ol>
+<h4>跨期關聯與批次處理</h4>
+<p>全部通報預設勾選「跨期合併計數」。同設備且編號、檢查代碼、連接埠與協定相同的不同日期紀錄只計一次。缺少配對、日期或編號與檢查代碼，或同日有多筆相符紀錄時，分開列出。優先顯示尚未完成且最早到期者，再依風險及報告日期排序。篩選風險時會顯示該級別的待辦。</p>
+<p>按「關聯」查看各期原始紀錄。合併不會同步變更其他期的狀態。取消勾選即可逐筆查看與匯出。整體複驗修補率固定採全專案合併數，篩選修補率依目前清單、搜尋和篩選條件計算。分母為零時顯示「—」。</p>
+<p>勾選待辦或按「選取本頁待辦」，再選「批次處理」。可跨頁選取，切換篩選或搜尋會清除選取。可改負責人、單位、期限及進度，空白欄位保持原值。提交前請展開所選紀錄核對。一次復原可撤銷整批變更。結案、排除及接受風險仍須逐項提供依據。</p>
 <p>完整專案 JSON、清冊與報表可能包含人名、設備及處理紀錄，請妥善保管。專案使用「對外交付」遮蔽資料時會一併移除清冊與通報。</p>
 <h3 id="e-policy">設備監控策略</h3>
 <p>使用本地監控服務 v1.20.30 以上。點「排障 → 監控策略」搜尋名稱、IP 或類型，也能在圖上按設備右鍵，或從設備的「網路流量」分頁進入。網頁版可以編輯並儲存策略，須由監控服務執行。</p>
@@ -1278,7 +1291,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.57.0　資安通報中心、軟體清冊與修補複驗</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>可手動建立通報、查詢已登記的服務、指定負責人及期限。只使用專案清冊及自行提供的資料。</li><li>保留同一設備的多筆弱點，修正 IP 誤判為嚴重度、CVSS 分級及專案匯入遺漏。識別衝突時請人工核對。</li><li>串接維修單、複驗依據與限期接受風險。舊紀錄缺少複驗時間的已修補項目列為待複驗。支援跨期比對及 CSV、Excel、列印報表。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.58.0　管理總覽、跨期通報與批次處理</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>新增管理總覽，從網路監控、資安通報、維修單和盤點數字直接進入明細。一般離線、維護及無資料分開呈現。</li><li>通報可批次指派負責人、期限及進度，保留逐項複驗。跨期關聯保留原始紀錄，報表分開顯示整體及篩選修補率。</li><li>清冊新增盤點週期與完整度提醒，維修單可設期限。設備資訊、網路流量、資安紀錄和維修歷程分頁顯示。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.57.0　資安通報中心、軟體清冊與修補複驗</b><span class="tag">2026-12-12</span></div><ul><li>可手動建立通報、查詢已登記的服務、指定負責人及期限。只使用專案清冊及自行提供的資料。</li><li>保留同一設備的多筆弱點，修正 IP 誤判為嚴重度、CVSS 分級及專案匯入遺漏。識別衝突時請人工核對。</li><li>串接維修單、複驗依據與限期接受風險。舊紀錄缺少複驗時間的已修補項目列為待複驗。支援跨期比對及 CSV、Excel、列印報表。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.56.0　設備監控策略、一般離線與維護模式</b><span class="tag">2026-12-12</span><span class="tag">netmap.exe 1.20.30</span></div><ul><li>新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。</li><li>提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。</li><li>一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.55.0　排障中心、按鈕重疊修正與介面密度</b><span class="tag">2026-12-12</span></div><ul><li>修正拖曳預覽樣式造成的文字重疊及按鈕無法點選。</li><li>排障中心可依狀態切換，搜尋、篩選及排序無回應設備，分開顯示群組與單台操作。</li><li>面板新增精簡、標準、舒適三種密度，調整對話框、屬性欄、表格與浮動工具列。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.53.0　動態首頁、監控快捷入口與啟動偏好設定</b><span class="tag">2026-12-12</span></div><ul><li>選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。</li><li>首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。</li><li>簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。</li></ul></div>
@@ -1566,7 +1580,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.57.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.58.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
