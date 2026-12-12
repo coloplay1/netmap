@@ -1,8 +1,8 @@
 {
- "web": "3.62.0",
+ "web": "3.63.0",
  "exe": "1.20.30",
  "date": "2026-12-12",
- "title": "2.5D 戰情室場景統計與離線定位",
+ "title": "2.5D 戰情室機櫃與線路視覺優化",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.30.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

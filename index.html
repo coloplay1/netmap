@@ -2885,8 +2885,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.62.0',MIN_EXE='1.20.30';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.30';
+const APP_VERSION='3.63.0',MIN_EXE='1.20.30';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.30';
 const CHANGELOG=[
+ {v:'3.63.0',d:'2026-12-12',t:'2.5D 戰情室機櫃與線路視覺優化',i:['機櫃依容量、起始 U 位與設備高度呈現，顯示各台狀態燈。未定位設備可從機櫃管理卡查看。','依設備類型調整比例，保留手動倍率。玻璃牆、實牆及矮隔間遮住設備時自動淡化。','有線路徑優先繞開設備及分散重疊線段，追線時凸顯選取路徑。無線連線以虛線弧呈現。']},
  {v:'3.62.0',d:'2026-12-12',t:'2.5D 戰情室場景統計與離線定位',i:['依目前場景統計在線、離線及無資料設備，沒有監控資料時不顯示在線率。','多孔座位與機櫃可逐台定位離線設備，手機也能使用狀態列。','設備名稱與流量依優先順序避開重疊，開啟設備卡時保留可見空間。']},
  {v:'3.61.0',d:'2026-12-12',t:'平面圖座位卡片與設備詳情',i:['平面圖提供精簡、標準、詳細三種卡片，空間有限時自動減少文字。','離線設備改用警示符號與紅色側線，降低牆壁和隔板亮度。','點選座位查看各孔的設備與上游埠位，可直接定位到拓樸圖。']},
  {v:'3.60.0',d:'2026-12-12',t:'平面圖監控模式與離線定位',i:['依設備統計樓層與房間的在線、離線及無資料數量，多孔座位逐台計數。','點離線數量逐台定位，顯示線號、上游設備與埠位。','縮小及密集區域自動精簡標籤，支援全螢幕監看。']},
@@ -6145,7 +6146,7 @@ function isoBuildScene(){
             addNode(makeRackNode(s.rack,mx(s.x+45),my(s.y+30),s,true));
           }
         }else if(s.k==='line'||s.k==='wall'){
-          walls.push({x1:mx(s.x),y1:my(s.y),x2:mx(s.x2),y2:my(s.y2),glass:false,low:isHome});
+          walls.push({x1:mx(s.x),y1:my(s.y),x2:mx(s.x2),y2:my(s.y2),glass:s.wk==='glass',low:s.wk==='part'||(isHome&&s.wk!=='glass')});
         }
       });
       pdevs.forEach(d=>{
@@ -6334,7 +6335,7 @@ function isoBuildScene(){
     const na=nodeMap.get(aId),nb=nodeMap.get(bId);
     const bad=na.st==='bad'||nb.st==='bad';
     const isHub=na.kind==='hub'||nb.kind==='hub';
-    edges.push({id:key,a:na,b:nb,kind,cabId,bad,isHub,lane:edges.length%5-2});
+    edges.push({id:key,a:na,b:nb,kind,cabId,bad,isHub});
   };
   S.cables.forEach(c=>{
     const a=I.owner[c.a],b=I.owner[c.b];if(!a||!b)return;
@@ -6416,14 +6417,19 @@ function isoFit(){
   if(!ISO.scene||!$('isoStage'))return;
   const {gridW,gridH}=ISO.scene,v=isoViewport();
   const left=isoProj(0,gridH,0).x,right=isoProj(gridW,0,0).x;
-  const top=isoProj(0,0,4.2).y,bottom=isoProj(gridW,gridH,0).y;
+  let top=isoProj(0,0,4.2).y;
+  for(const n of ISO.scene.nodes)if(n.isRackCab){
+    const sc=isoNodeScale(n);
+    top=Math.min(top,isoProj(n.gx,n.gy,isoNodeHeight(n)*sc).y-19*sc)
+  }
+  const bottom=isoProj(gridW,gridH,0).y;
   const z=Math.max(.12,Math.min(1.45,v.w/(right-left+48),v.h/(bottom-top+48)));
   ISO.cam.z=z;ISO.cam.x=v.x-(left+right)*z/2;ISO.cam.y=v.y-(top+bottom)*z/2
 }
 function isoFocusNode(id,onlyIfCovered=false){
   const n=ISO.scene?.nodeMap.get(id)||ISO.scene?.devToNode.get(id);
   if(!n)return;
-  const v=isoViewport(),p=isoProj(n.gx,n.gy,n.isRackCab?1.7:.85);
+  const v=isoViewport(),p=isoProj(n.gx,n.gy,isoNodeHeight(n)*isoNodeScale(n)/2);
   const c=ISO.cam,x=p.x*c.z+c.x,y=p.y*c.z+c.y;
   if(onlyIfCovered&&Math.abs(v.x-x)<v.w/2-35&&Math.abs(v.y-y)<v.h/2-48)return;
   if(!onlyIfCovered)c.z=Math.max(c.z,1.05);
@@ -6977,7 +6983,8 @@ function isoRenderInsp(){
     const rName=directNd.rackName;
     const rObj=S.racks.find(x=>x.name===rName)||directNd.rackObj||{name:rName,size:42};
     const devs=rackDevs(rName).filter(d=>!d.off);
-    const usedU=devs.reduce((a,d)=>a+(d.u?uhOf(d):0),0);
+    const placed=new Set(isoCabinetModel(directNd).slots.map(s=>s.d));
+    const usedU=[...placed].reduce((a,d)=>a+uhOf(d),0);
     const canEd=canEdit()&&!ui.ro;
     const rot=((rObj.isoRot||0)%4+4)%4;
     const scPct=Math.round((rObj.isoSc||1)*100);
@@ -7009,7 +7016,7 @@ function isoRenderInsp(){
           const st=devState(d),dot=st==='bad'?'#f43f5e':st==='ok'?'#34d399':'#94a3b8';
           return`<div style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(7,16,32,.78);border:1px solid #1d3559">
             <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex:none"></span>
-            <button type="button" data-irkdev="${esc(d.id)}" style="border:0;background:none;color:#f1f5f9;font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer;flex:1;min-width:0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="點擊檢視／編輯 ${esc(d.name)}">${esc(d.name)}<small style="display:block;font-size:10px;color:#94a3b8;font-weight:500">${d.u?'U'+d.u+' · ':''}${esc(typeName(d))}${d.ip?' · '+esc(d.ip):''}</small></button>
+            <button type="button" data-irkdev="${esc(d.id)}" style="border:0;background:none;color:#f1f5f9;font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer;flex:1;min-width:0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="點擊檢視／編輯 ${esc(d.name)}">${esc(d.name)}<small style="display:block;font-size:10px;color:#94a3b8;font-weight:500">${placed.has(d)?'U'+esc(d.u)+' · ':d.u?'U 位超出範圍 · ':'未定位 · '}${esc(typeName(d))}${d.ip?' · '+esc(d.ip):''}</small></button>
             ${canEd?`<button type="button" data-irkout="${esc(d.id)}" style="border:1px solid #2b4a78;background:#0e1b33;color:#cbd5e1;border-radius:6px;padding:2px 6px;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer;flex:none" title="移出機櫃">移出</button>`:''}
           </div>`;
         }).join(''):'<div style="font-size:11.5px;color:#64748b;padding:6px 4px">機櫃目前是空的，請從下方加入設備。</div>'}
@@ -7505,7 +7512,7 @@ function isoPaintLabels(g,W,H){
   for(const p of ISO.zoneLabels)add(p);
   for(const hit of ISO.hits){
     const size=Math.max(6,Math.min(38,hit.r*.95));
-    add({...box(hit.x,hit.y,size,size),owner:hit.id})
+    add({...box(hit.x,hit.y,hit.ry?hit.r*1.8:size,hit.ry?hit.ry*2:size),owner:hit.id})
   }
   const clear=(a,id)=>a.l>=3&&a.r<=W-3&&a.t>=3&&a.b<=H-3&&
     !visit(a,k=>used.get(k)?.some(b=>b.owner!==id&&a.l<b.r+3&&a.r>b.l-3&&a.t<b.b+3&&a.b>b.t-3));
@@ -7565,10 +7572,164 @@ function isoLabel(g,x,y,text,borderCol,bgCol,txtCol){
   g.fillStyle=txtCol||'#f1f5f9';g.textAlign='center';g.textBaseline='middle';
   g.fillText(txt,x,y+0.5);
 }
+/* 只對場景節點套用相對尺寸，保留原始平面座標與手動倍率。 */
+const ISO_PROPORTIONS={ap:.8,hub:.82,modem:.84,netbox:.93,phone:.74,phone_mob:.72,cam:.76,tablet:.84,printer:.95};
+function isoNodeScale(n){
+  const obj=n.isRackCab?n.rackObj:n.dev;
+  return (ISO_PROPORTIONS[n.kind]||1)*Math.max(.35,Math.min(4,(ISO.iconScale||1)*(obj?.isoSc||1)))
+}
+function isoCabinetModel(n){
+  const size=Math.max(1,Math.floor(+n.rackObj?.size||42)),height=Math.min(4,1.25+.052*size);
+  const pitch=(height-.42)/size,slots=[];
+  for(const d of n.devs||[]){
+    const u=+d.u,units=uhOf(d);
+    if(!Number.isInteger(u)||!Number.isInteger(units)||u<1||units<1||u+units-1>size)continue;
+    const base=.22+(u-1)*pitch;
+    slots.push({d,base,top:base+units*pitch})
+  }
+  return {size,height,pitch,slots}
+}
+function isoNodeHeight(n){
+  return n.isRackCab?(n.cabinet??=isoCabinetModel(n)).height:n.kind==='rack' ? .66 : n.kind==='ap' ? .28 : 1.45
+}
+function isoLed(st){return st==='bad'?'#ff7285':st==='ok'?'#47e7b6':'#94a3b8'}
+function isoDrawChassis(g,n,rot,sc,sel,box){
+  const zs=sc*ISO.cam.z,h=isoNodeHeight(n),cab=n.isRackCab;
+  const edge=sel?'#67e8f9':n.st==='bad'?'#fb7185':'#6485a3';
+  const x=.5,y=cab ? .57 : .4;
+  const pt=(a,b,z)=>isoToScreen(n.gx+a*sc,n.gy+b*sc,z*sc);
+  const front=(u,v)=>rot%2?pt(x,(2*u-1)*y,v):pt((2*u-1)*x,y,v);
+  const side=(u,v)=>rot%2?pt((2*u-1)*x,y,v):pt(x,(2*u-1)*y,v);
+  const panel=(f,l,r,b,t,col,stroke)=>isoPoly(g,[f(l,b),f(r,b),f(r,t),f(l,t)],col,stroke,.85);
+  box(-x,-y,0,x*2,y*2,.1,'#304661','#091321','#060e1c','#344c65');
+  const body=box(-x,-y,.1,x*2,y*2,h-.1,'#415d77','#1f374f','#14263c',edge);
+  panel(front,.06,.94,.16,h-.12,'#060f1c','#526d85');
+  panel(side,.11,.89,.19,h-.11,'#15283e','#354e65');
+  if(zs>.45){
+    for(let i=0;i<6;i++){
+      const v=-y*.55+i*y*.2;
+      isoPoly(g,[pt(-.29,v,h),pt(.29,v,h),pt(.29,v+.05,h),pt(-.29,v+.05,h)],'#1a3047')
+    }
+    if(cab)for(let i=0;i<5;i++)panel(side,.23,.77,.32+i*.09,.36+i*.09,'#071627')
+  }
+  const lamp=(v,st,r)=>{
+    const p=front(.81,v);
+    g.fillStyle=isoLed(st);g.beginPath();g.arc(p.x,p.y,r,0,Math.PI*2);g.fill()
+  };
+  if(cab){
+    const {slots,pitch,size}=n.cabinet;
+    for(const l of [.08,.89])panel(front,l,l+.03,.19,h-.16,'#7691aa');
+    if(pitch*22*zs>1)for(let u=4;u<size;u+=4)panel(front,.11,.22,.22+u*pitch,.22+(u+.32)*pitch,'#52647a');
+    for(const {d,base,top} of slots){
+      const selected=d.id===ISO.selId,state=devState(d),mid=(base+top)/2;
+      panel(front,.13,.87,base+.05*pitch,top-.05*pitch,selected?'#167591':state==='bad'?'#95384d':d.type==='sw'?'#467494':'#46576d',selected?'#a5f3fc':null);
+      if((top-base)*zs*22>3)panel(front,.19,.63,base+.22*(top-base),top-.22*(top-base),'#172b41');
+      lamp(mid,state,Math.max(.65,Math.min(1.65*zs,(top-base)*10*zs)))
+    }
+  }else{
+    for(let i=0;i<5;i++)panel(front,.14+i*.11,.21+i*.11,.25,.45,'#44607c');
+    lamp(.35,n.st,1.8*zs)
+  }
+  return body.t0.y
+}
+function isoWallHeight(w){return w.h||(w.low?1.25:w.glass?2.68:2.1)}
+function isoWallCovers(w,n){
+  const a=isoProj(w.x1,w.y1,0),b=isoProj(w.x2,w.y2,0),p=isoProj(n.gx,n.gy,0);
+  const sc=isoNodeScale(n),r=(n.isRackCab?36:23)*sc;
+  if(p.x<Math.min(a.x,b.x)-r||p.x>Math.max(a.x,b.x)+r)return false;
+  const t=Math.max(0,Math.min(1,(p.x-a.x)/(b.x-a.x||1)));
+  const y=a.y+t*(b.y-a.y),pad=Math.abs(b.y-a.y)*Math.min(1,r/Math.max(1,Math.abs(b.x-a.x)));
+  return Math.max(a.y,b.y)>=p.y-4&&y+pad>=p.y-4&&y-pad-isoWallHeight(w)*22<=p.y+10*sc
+}
+function isoDrawWall(g,w,ft,trace){
+  const h=isoWallHeight(w),at=(t,z)=>isoToScreen(w.x1+t*(w.x2-w.x1),w.y1+t*(w.y2-w.y1),z);
+  const a=at(0,0),b=at(1,0),c=at(1,h),d=at(0,h);
+  g.save();
+  g.globalAlpha*=w.covers ? (trace ? .16 : .29) : trace ? .52 : .88;
+  isoPoly(g,[a,b,c,d],w.glass?'rgba(74,189,223,.095)':w.low?ft.lowL:ft.solFill,w.glass?'#5c9cb677':w.low?ft.lowE:ft.solStr,1);
+  if(w.low){
+    const dx=w.x2-w.x1,dy=w.y2-w.y1,k=.12/(Math.hypot(dx,dy)||1);
+    const back=(x,y)=>isoToScreen(x-dy*k,y+dx*k,h);
+    isoPoly(g,[d,c,back(w.x2,w.y2),back(w.x1,w.y1)],ft.lowTop,ft.lowE,.8)
+  }
+  if(w.glass){
+    const count=Math.ceil(Math.hypot(w.x2-w.x1,w.y2-w.y1)/2.6);
+    g.strokeStyle='rgba(141,205,229,.42)';g.lineWidth=1;g.beginPath();
+    for(let i=1;i<count;i++){
+      const p=at(i/count,0),q=at(i/count,h);
+      g.moveTo(p.x,p.y);g.lineTo(q.x,q.y)
+    }
+    g.stroke();
+    g.strokeStyle='#659cb5';g.lineWidth=Math.max(1,1.6*ISO.cam.z);
+    g.beginPath();g.moveTo(d.x,d.y);g.lineTo(c.x,c.y);g.stroke()
+  }
+  g.restore()
+}
+/* 以等角地板座標評估兩種轉角及內外走道。只快取示意折線，不回寫接線或平面圖。 */
+function isoRoute(e,scene,tracks){
+  const a=[e.a.gx,e.a.gy],b=[e.b.gx,e.b.gy];
+  let best=Infinity,result;
+  function consider(...via){
+    const path=[a];
+    for(const p of [...via,b]){
+      const q=path[path.length-1];
+      if(p[0]!==q[0]||p[1]!==q[1])path.push(p)
+    }
+    let score=(path.length-2)*.36;
+    for(let i=1;i<path.length;i++){
+      const p=path[i-1],q=path[i],k=p[0]===q[0]?1:0;
+      const lo=Math.min(p[k],q[k]),hi=Math.max(p[k],q[k]),at=p[1-k];
+      score+=hi-lo;
+      if(score>=best)return;
+      for(const n of scene.nodes){
+        if(n===e.a||n===e.b)continue;
+        const x=k?n.gy:n.gx,y=k?n.gx:n.gy,r=n.clearance;
+        if(x>lo-r&&x<hi+r&&Math.abs(at-y)<r)score+=12
+      }
+      for(const s of tracks[k]){
+        if(Math.abs(s.at-at)<.18)score+=Math.max(0,Math.min(hi,s.hi)-Math.max(lo,s.lo))*1.75
+      }
+    }
+    if(score<best){best=score;result=path}
+  }
+  consider([a[0],b[1]]);consider([b[0],a[1]]);
+  for(let k=0;k<2;k++){
+    const mid=(a[k]+b[k])/2,limit=k?scene.gridH:scene.gridW;
+    for(const v of [mid,mid-.32,mid+.32,Math.min(a[k],b[k])-.92,Math.max(a[k],b[k])+.92]){
+      if(v<.12||v>limit-.12||v===a[k]||v===b[k])continue;
+      if(k)consider([a[0],v],[b[0],v]);else consider([v,a[1]],[v,b[1]])
+    }
+  }
+  return result
+}
+function isoPrepareRoutes(scene){
+  const moved=n=>n.routeX!==n.gx||n.routeY!==n.gy||n.routeScale!==isoNodeScale(n);
+  if(scene.tracks&&!scene.nodes.some(moved))return;
+  const tracks=scene.tracks=[[],[]];
+  for(const n of scene.nodes){
+    n.routeX=n.gx;n.routeY=n.gy;n.routeScale=isoNodeScale(n);
+    n.clearance=(n.isRackCab ? .72 : n.kind==='desk' ? .64 : .51)*n.routeScale
+  }
+  for(const w of scene.walls)w.covers=scene.nodes.some(n=>isoWallCovers(w,n));
+  for(const e of scene.edges){
+    if(e.kind==='wifi')continue;
+    const path=e.route=isoRoute(e,scene,tracks);
+    for(let i=1;i<path.length;i++){
+      const p=path[i-1],q=path[i],k=p[0]===q[0]?1:0;
+      tracks[k].push({at:p[1-k],lo:Math.min(p[k],q[k]),hi:Math.max(p[k],q[k])})
+    }
+  }
+}
+function isoWirePoints(e){
+  const {a,b}=e;
+  const path=a.gx===a.routeX&&a.gy===a.routeY&&b.gx===b.routeX&&b.gy===b.routeY?
+    e.route:[[a.gx,a.gy],[a.gx,b.gy],[b.gx,b.gy]];
+  return path.map(([x,y])=>isoToScreen(x,y,.04))
+}
 function isoDrawNode(g,nd,now,isSel,isHov,dim){
   const z=ISO.cam.z,gx=nd.gx,gy=nd.gy;
   const rot=((nd.isRackCab?(nd.rackObj&&nd.rackObj.isoRot||0):(nd.dev&&nd.dev.isoRot!=null?nd.dev.isoRot:(nd.defRot||0)))%4+4)%4;
-  const sc=Math.max(0.35,Math.min(4.0,(ISO.iconScale||1)*(nd.isRackCab?(nd.rackObj&&nd.rackObj.isoSc||1):(nd.dev&&nd.dev.isoSc||1))));
+  const sc=isoNodeScale(nd);
   const zs=z*sc;
   const sBox=(lx,ly,lz,w,d,h,ct,cl,cr,ce)=>isoBoxR(g,gx,gy,rot,lx*sc,ly*sc,lz*sc,w*sc,d*sc,h*sc,ct,cl,cr,ce);
   const sBoxU=(lx,ly,lz,w,d,h,ct,cl,cr,ce)=>isoBox(g,gx+lx*sc,gy+ly*sc,lz*sc,w*sc,d*sc,h*sc,ct,cl,cr,ce);
@@ -7596,54 +7757,11 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
   }
 
   let topY=c.y-24*zs,lblX=c.x,hitX=c.x,hitY=c.y-14*zs,hitR=26*zs;
-  if(nd.kind==='rack_cab'){
-    /* 🗄 統一 42U 機櫃（單一立體機櫃內依實際上架設備顯示對應 U 位機箱條與狀態燈） */
-    const b=sBoxU(-0.5,-0.5,0,1.0,1.0,2.3,bad?'#3a1929':'#1b3554','#0d1e36','#091526',isSel?'#22d3ee':bad?'#f43f5e':'#38bdf8');
-    /* 頂部機櫃散熱框蓋 */
-    sBoxU(-0.38,-0.38,2.3,0.76,0.76,0.06,bad?'#5b2336':'#25486e','#152d4a','#0e1f36',isSel?'#67e8f9':'#5682b0');
-    const faceRight=rot===3||rot===1;
-    const fPt=(u,v)=>faceRight?isoToScreen(gx+0.505*sc,gy+(-0.42+u*0.84)*sc,v*sc):isoToScreen(gx+(-0.42+u*0.84)*sc,gy+0.505*sc,v*sc);
-    /* 玻璃門框內槽 */
-    const door=[fPt(0,0.16),fPt(1,0.16),fPt(1,2.14),fPt(0,2.14)];
-    isoPoly(g,door,'rgba(6,13,26,0.62)',isSel?'rgba(34,211,238,0.65)':'rgba(56,189,248,0.34)',1.1);
-    const devs=nd.devs||[];
-    if(devs.length){
-      const shown=devs.slice(0,7);
-      shown.forEach((dv,si)=>{
-        const vTop=2.04-si*0.26,vBot=vTop-0.19;
-        const dst=devState(dv);
-        const strip=[fPt(0.06,vBot),fPt(0.94,vBot),fPt(0.94,vTop),fPt(0.06,vTop)];
-        const fill=dst==='bad'?'#5b1930':dv.type==='fw'?'#3b2a54':dv.kind==='ISP 數據機'?'#334e68':'#1d3b5c';
-        const edge=dst==='bad'?'#fb7185':dv.type==='sw'?'#38bdf8':dv.kind==='ISP 數據機'?'#93c5fd':'#64748b';
-        isoPoly(g,strip,fill,edge,0.9);
-        const led=fPt(0.16,(vTop+vBot)/2);
-        g.fillStyle=dst==='bad'?'#fb7185':dst==='ok'?'#34d399':'#fbbf24';
-        g.fillRect(led.x-1.6*zs,led.y-1.2*zs,3.2*zs,2.4*zs);
-        const led2=fPt(0.28,(vTop+vBot)/2);
-        g.fillStyle=dst==='bad'?'#fda4af':(pulse>0.55?'#67e8f9':'#22d3ee');
-        g.fillRect(led2.x-1.3*zs,led2.y-1.1*zs,2.6*zs,2.1*zs);
-      });
-    }else{
-      /* 空機櫃內部 U 位導軌橫線 */
-      g.strokeStyle='rgba(100,130,175,0.28)';g.lineWidth=1;
-      g.beginPath();
-      for(let k=0;k<6;k++){const v=0.38+k*0.3;const a=fPt(0.1,v),e=fPt(0.9,v);g.moveTo(a.x,a.y);g.lineTo(e.x,e.y)}
-      g.stroke();
-    }
-    topY=b.t0.y-14*z;hitR=35*zs;
-  }else if(nd.kind==='rack'){
-    const b=sBoxU(-0.46,-0.46,0,0.92,0.92,2.15,bad?'#3a1929':'#1b3554','#0f223a','#0b172a',isSel?'#22d3ee':bad?'#f43f5e':'#345c8a');
-    /* 機櫃正面 LED 燈陣（隨方向切換朝左下或朝右下） */
-    const faceRight=rot===3||rot===1;
-    for(let row=0;row<5;row++){
-      for(let col=0;col<3;col++){
-        const u=0.2+col*0.28,v=0.35+row*0.36;
-        const lp=faceRight?isoToScreen(gx+0.47*sc,gy+(-0.46+u*0.92)*sc,v*sc):isoToScreen(gx+(-0.46+u*0.92)*sc,gy+0.47*sc,v*sc);
-        g.fillStyle=bad?'#fb7185':((row+col)%3===0&&pulse>0.6)?'#67e8f9':'#34d399';
-        g.fillRect(lp.x-1.5*zs,lp.y-1.2*zs,3*zs,2.2*zs);
-      }
-    }
-    topY=b.t0.y-12*z;hitR=32*zs;
+  let hitRY;
+  if(nd.kind==='rack_cab'||nd.kind==='rack'){
+    topY=isoDrawChassis(g,nd,rot,sc,isSel,sBoxU)-14*z;
+    hitY=c.y-11*isoNodeHeight(nd)*zs;
+    hitR=(nd.isRackCab?37:31)*zs;hitRY=(11*isoNodeHeight(nd)+18)*zs;
   }else if(nd.kind==='home_router'){
     /* 🏠 家庭無線路由器（平放主體＋三支立式 Wi-Fi 天線＋訊號波紋＋前方面板 LED） */
     const b=sBox(-0.46,-0.34,0,0.92,0.68,0.28,bad?'#4c1d30':'#1f3c5c',bad?'#2e111e':'#132842',bad?'#1e0b14':'#0c1a2e',isSel?'#22d3ee':bad?'#f43f5e':'#38bdf8');
@@ -7745,10 +7863,13 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
     }
     topY=b.t0.y-12*z;hitR=26*zs;
   }else if(nd.kind==='ap'){
-    const b=sBoxU(-0.34,-0.34,0.05,0.68,0.68,0.22,'#21415f','#162d45','#0f2033',isSel?'#67e8f9':'#22d3ee');
-    g.beginPath();g.ellipse(b.t0.x,b.t0.y+8*zs,(18+8*pulse)*zs,(9+4*pulse)*zs,0,0,Math.PI*2);
-    g.strokeStyle=`rgba(34,211,238,${0.38*(1-pulse*0.55)})`;g.lineWidth=1.3;g.stroke();
-    topY=b.t0.y-12*z;hitR=24*zs;
+    const disc=(v,r,col)=>{
+      g.beginPath();g.ellipse(c.x,c.y-v*zs,r*zs,r*.5*zs,0,0,Math.PI*2);
+      g.fillStyle=col;g.fill()
+    };
+    disc(1,21,'#364e69');disc(3,21,isSel?'#67e8f9':'#8aa4bc');
+    disc(6,20,'#d3e4ee');disc(6,9,'#4d657b');disc(6,7,isoLed(nd.st));disc(6,4.5,'#e0edf6');
+    hitY=c.y-4*zs;topY=c.y-16*zs-12*z;hitR=23*zs;
   }else if(nd.kind==='empty'){
     if(nd.wallMount==='back'||nd.wallMount==='left'){
       /* 貼牆發光黃金 RJ45 資訊座＋上方浮動插頭氣泡（精準貼附於 3D 剖面外牆） */
@@ -8001,7 +8122,7 @@ function isoDrawNode(g,nd,now,isSel,isHov,dim){
     isoQueueNode(nd,lblX,topY,c,isSel,isHov,dim,sc)
   }
   g.restore();
-  ISO.hits.push({id:nd.id,x:hitX,y:hitY,r:hitR});
+  ISO.hits.push({id:nd.id,x:hitX,y:hitY,r:hitR,ry:hitRY});
 }
 function isoDrawProp(g,pr,now,isSel,isHov){
   const z=ISO.cam.z,gx=pr.gx,gy=pr.gy;
@@ -8293,12 +8414,14 @@ function isoDrawFrame(ts){
     });
   }
 
-  /* 5. 地面圓角正交發光線路 ＋ 家庭模式浮空 Wi-Fi 弧形電波 */
+  /* 5. 有線地板走線及無線弧線。拖動時只更新端點，放開後重新規劃。 */
+  if(!ISO.scene.tracks||!ISO.nodeDrag?.moved)isoPrepareRoutes(ISO.scene);
   const hasTrace=!!(ISO.traceEdges&&ISO.traceEdges.size);
-  edges.forEach((e,ei)=>{
+  const ordered=hasTrace?[...edges.filter(e=>!ISO.traceEdges.has(e.id)),...edges.filter(e=>ISO.traceEdges.has(e.id))]:edges;
+  ordered.forEach((e,ei)=>{
     const hot=hasTrace&&ISO.traceEdges.has(e.id);
     if(!ISO.wireAll&&hasTrace&&!hot)return;
-    const dim=(hasTrace&&!hot)||(ISO.filter&&!(ISO.filter==='bad'&&e.bad)&&!(ISO.filter==='hub'&&e.isHub));
+    const dim=!hot&&(hasTrace||(ISO.filter&&!(ISO.filter==='bad'&&e.bad)&&!(ISO.filter==='hub'&&e.isHub)));
     const ax=e.a.gx,ay=e.a.gy,bx=e.b.gx,by=e.b.gy;
     const col=e.bad?'#f43f5e':e.isHub?'#f59e0b':e.kind==='wifi'?'#38bdf8':hot?'#22d3ee':'#10b981';
     const hi=e.bad?'#fecdd3':e.isHub?'#fef3c7':e.kind==='wifi'?'#bae6fd':'#d1fae5';
@@ -8306,18 +8429,18 @@ function isoDrawFrame(ts){
     if(dim)g.globalAlpha=0.18;
     g.lineCap='round';g.lineJoin='round';
 
-    if(isHome&&e.kind==='wifi'){
-      /* 家庭模式：浮空弧形無線電波連線（從路由器天線拱向手機／筆電／平板） */
+    const moving=ISO.showFlow&&!redMotion&&!dim&&!e.bad;
+    if(e.kind==='wifi'){
       const p0=isoToScreen(ax,ay,0.85),p2=isoToScreen(bx,by,0.58);
       const ctrl=isoToScreen((ax+bx)/2,(ay+by)/2,1.95+Math.min(0.8,Math.hypot(bx-ax,by-ay)*0.12));
-      g.setLineDash([6,6]);g.lineDashOffset=-animT*22;
+      g.setLineDash([6,6]);g.lineDashOffset=moving?-animT*22:0;
       g.beginPath();g.moveTo(p0.x,p0.y);g.quadraticCurveTo(ctrl.x,ctrl.y,p2.x,p2.y);
       g.strokeStyle=col;g.globalAlpha*=hot?0.35:0.22;g.lineWidth=(hot?8:5.5)*ISO.cam.z;g.stroke();
       g.globalAlpha=dim?0.22:(hot?0.92:0.75);
       g.strokeStyle=col;g.lineWidth=(hot?2.4:1.8)*ISO.cam.z;g.stroke();
       g.setLineDash([]);
-      if(!dim&&!redMotion){
-        const t=(animT*(e.bad?0.45:0.35)+ei*0.21)%1;
+      if(moving){
+        const t=(animT*.35+ei*0.21)%1;
         const it=1-t;
         const px=it*it*p0.x+2*it*t*ctrl.x+t*t*p2.x;
         const py=it*it*p0.y+2*it*t*ctrl.y+t*t*p2.y;
@@ -8330,55 +8453,31 @@ function isoDrawFrame(ts){
       return;
     }
 
-    const off=e.lane*0.16;
-    const midX=(ax+bx)/2+off;
-    const pts=[isoToScreen(ax,ay,0.04),isoToScreen(midX,ay,0.04),isoToScreen(midX,by,0.04),isoToScreen(bx,by,0.04)];
-    if(e.kind==='wifi')g.setLineDash([6,5]);
-    /* 外層霓虹光暈（圓角 90° 彎折） */
-    isoRoundedPath(g,pts,12*ISO.cam.z);
-    g.strokeStyle=col;g.globalAlpha*=hot?0.36:0.22;g.lineWidth=(hot?9.5:6.8)*ISO.cam.z;g.stroke();
-    /* 主線 */
-    g.globalAlpha=dim?0.22:(hot?0.96:0.8);
-    g.strokeStyle=col;g.lineWidth=(hot?3.0:2.2)*ISO.cam.z;g.stroke();
-    /* 內蕊亮線 */
-    g.strokeStyle=hi;g.lineWidth=(hot?1.2:0.85)*ISO.cam.z;g.stroke();
-    g.setLineDash([]);
-    /* 流動光點封包 */
-    if(!dim&&!redMotion&&(hot||edges.length<=65)){
-      const segs=[];let tot=0;
-      for(let k=0;k<pts.length-1;k++){const d=Math.hypot(pts[k+1].x-pts[k].x,pts[k+1].y-pts[k].y);segs.push({a:pts[k],b:pts[k+1],d});tot+=d}
-      if(tot>10){
-        const spd=e.bad?0.45:(hot?0.55:0.28);
-        const prog=(animT*spd+ei*0.17)%1;
-        let dist=prog*tot;
-        for(const sg of segs){
-          if(dist<=sg.d&&sg.d>0){
-            const r=dist/sg.d,px=sg.a.x+(sg.b.x-sg.a.x)*r,py=sg.a.y+(sg.b.y-sg.a.y)*r;
-            g.beginPath();g.arc(px,py,(hot?3.4:2.5)*ISO.cam.z,0,Math.PI*2);
-            g.fillStyle='#fff';g.globalAlpha=0.95;g.fill();
-            g.beginPath();g.arc(px,py,(hot?7.5:5.2)*ISO.cam.z,0,Math.PI*2);
-            g.fillStyle=col;g.globalAlpha=0.38;g.fill();
-            break;
-          }
-          dist-=sg.d;
-        }
-      }
+    const pts=isoWirePoints(e),z=ISO.cam.z;
+    isoRoundedPath(g,pts,7*z);
+    g.strokeStyle=hot?col:'#041420';g.globalAlpha=dim ? .1 : hot ? .36 : .54;g.lineWidth=(hot?8:4.2)*z;g.stroke();
+    g.strokeStyle=col;g.globalAlpha=dim ? .18 : hot ? 1 : e.bad ? .94 : .76;g.lineWidth=Math.max(1,(hot?3.4:1.9)*z);g.stroke();
+    if(hot){g.strokeStyle=hi;g.lineWidth=1.2*z;g.stroke()}
+    /* 沿同一條圓角路徑繪製動畫，轉彎時不偏離線段。 */
+    if(moving&&(hot||edges.length<=65)){
+      g.setLineDash([1,138*z]);g.lineDashOffset=-(animT*(hot?72:44)+ei*21)*z;
+      g.strokeStyle=hi;g.lineWidth=(hot?4.2:3)*z;g.globalAlpha=.94;g.stroke()
     }
     g.restore();
   });
 
   /* 5.5 編輯模式接線預覽（橡皮筋霓虹線） */
   if(ISO.edit&&ISO.tool==='wire'&&ISO.wireFrom){
-    const src=ISO.scene.nodeMap.get(ISO.wireFrom.devId);
+    const src=ISO.scene.nodeMap.get(ISO.wireFrom.devId)||ISO.scene.devToNode.get(ISO.wireFrom.devId);
     const tgt=ISO.hovId&&ISO.hovId!==ISO.wireFrom.devId?ISO.scene.nodeMap.get(ISO.hovId):null;
     const dst=tgt?{gx:tgt.gx,gy:tgt.gy}:ISO.ghost;
     if(src&&dst){
-      const ax=src.gx,ay=src.gy,bx=dst.gx,by=dst.gy,midX=(ax+bx)/2;
-      const pts=[isoToScreen(ax,ay,0.06),isoToScreen(midX,ay,0.06),isoToScreen(midX,by,0.06),isoToScreen(bx,by,0.06)];
+      const ax=src.gx,ay=src.gy,bx=dst.gx,by=dst.gy;
+      const pts=isoRoute({a:src,b:tgt||dst},ISO.scene,ISO.scene.tracks).map(([x,y])=>isoToScreen(x,y,.06));
       g.save();
       g.lineCap='round';g.lineJoin='round';
       g.setLineDash([8,6]);g.lineDashOffset=-animT*28;
-      isoRoundedPath(g,pts,12*ISO.cam.z);
+      isoRoundedPath(g,pts,7*ISO.cam.z);
       g.strokeStyle='rgba(34,211,238,0.35)';g.lineWidth=8*ISO.cam.z;g.stroke();
       g.strokeStyle=tgt?'#34d399':'#22d3ee';g.lineWidth=2.6*ISO.cam.z;g.stroke();
       g.setLineDash([]);
@@ -8399,43 +8498,7 @@ function isoDrawFrame(ts){
   items.sort((a,b)=>a.depth-b.depth);
   items.forEach(it=>{
     if(it.k==='wall'){
-      const w=it.w;
-      if(w.low){
-        /* 低矮實體室內隔間牆（隨地板色系搭配，含厚度與頂面） */
-        const h=1.42,t=0.14;
-        const alongX=Math.abs(w.x2-w.x1)>=Math.abs(w.y2-w.y1);
-        if(alongX){
-          const x1=Math.min(w.x1,w.x2),len=Math.max(0.2,Math.abs(w.x2-w.x1));
-          isoBox(g,x1,w.y1-t/2,0,len,t,h,ft.lowTop,ft.lowL,ft.lowR,ft.lowE);
-        }else{
-          const y1=Math.min(w.y1,w.y2),len=Math.max(0.2,Math.abs(w.y2-w.y1));
-          isoBox(g,w.x1-t/2,y1,0,t,len,h,ft.lowTop,ft.lowL,ft.lowR,ft.lowE);
-        }
-      }else{
-        const h=w.h||(w.glass?2.68:2.1);
-        const p0=isoToScreen(w.x1,w.y1,0),p1=isoToScreen(w.x2,w.y2,0),t1=isoToScreen(w.x2,w.y2,h),t0=isoToScreen(w.x1,w.y1,h);
-        isoPoly(g,[p0,p1,t1,t0],w.glass?'rgba(34,211,238,0.11)':ft.solFill,w.glass?'rgba(56,189,248,0.58)':ft.solStr,1.4);
-        if(w.glass){
-          /* 玻璃斜向反光條 */
-          const sa=isoToScreen(w.x1+(w.x2-w.x1)*0.15,w.y1+(w.y2-w.y1)*0.15,h*0.92);
-          const sb=isoToScreen(w.x1+(w.x2-w.x1)*0.32,w.y1+(w.y2-w.y1)*0.32,h*0.92);
-          const sc=isoToScreen(w.x1+(w.x2-w.x1)*0.12,w.y1+(w.y2-w.y1)*0.12,h*0.18);
-          const sd=isoToScreen(w.x1+(w.x2-w.x1)*0.02,w.y1+(w.y2-w.y1)*0.02,h*0.18);
-          isoPoly(g,[sa,sb,sc,sd],'rgba(186,230,253,0.09)',null,0);
-          /* 金屬框架上下橫樑與直向窗框 */
-          g.strokeStyle='rgba(30,54,84,0.92)';g.lineWidth=Math.max(2,3.2*ISO.cam.z);
-          g.beginPath();g.moveTo(t0.x,t0.y);g.lineTo(t1.x,t1.y);g.moveTo(p0.x,p0.y);g.lineTo(p1.x,p1.y);g.stroke();
-          g.strokeStyle='rgba(56,189,248,0.45)';g.lineWidth=1.2;
-          g.beginPath();
-          for(const f of [0.33,0.67]){
-            const gx=w.x1+(w.x2-w.x1)*f,gy=w.y1+(w.y2-w.y1)*f;
-            const mb=isoToScreen(gx,gy,0),mt=isoToScreen(gx,gy,h);
-            g.moveTo(mb.x,mb.y);g.lineTo(mt.x,mt.y);
-          }
-          g.moveTo(t0.x,t0.y);g.lineTo(t1.x,t1.y);
-          g.stroke();
-        }
-      }
+      isoDrawWall(g,it.w,ft,hasTrace);
     }else if(it.k==='prop'){
       const pr=it.pr;
       isoDrawProp(g,pr,animT,pr.id===ISO.selPropId,pr.id===ISO.hovPropId);
@@ -8490,7 +8553,7 @@ function isoDrawFrame(ts){
   if(ISO.nodeDrag&&(ISO.nodeDrag.armed||ISO.nodeDrag.moved)){
     const dn=ISO.nodeDrag.nd;
     const rot=((dn.isRackCab?(dn.rackObj&&dn.rackObj.isoRot||0):(dn.dev&&dn.dev.isoRot!=null?dn.dev.isoRot:(dn.defRot||0)))%4+4)%4;
-    const sc=Math.max(0.35,Math.min(4.0,(ISO.iconScale||1)*(dn.isRackCab?(dn.rackObj&&dn.rackObj.isoSc||1):(dn.dev&&dn.dev.isoSc||1))));
+    const sc=isoNodeScale(dn);
     const [hw,hd]=dn.kind==='rack_cab'?[0.66,0.66]:dn.kind==='desk'?[0.72,0.68]:dn.kind==='tv'?[0.74,0.44]:dn.kind==='rack'?[0.62,0.62]:['home_router','netbox','hub','printer','projector','plc','pos','laptop'].includes(dn.kind)?[0.6,0.48]:[0.48,0.46];
     drawMoveBox(dn.gx,dn.gy,rot,hw,hd,sc,'#22d3ee','rgba(34,211,238,0.12)',ISO.nodeDrag.moved?'✥ 拖曳移動中（Alt 自由）':'✥ 可移動 · 拖曳搬移');
   }else if(ISO.propDrag&&(ISO.propDrag.armed||ISO.propDrag.moved)){
@@ -8528,7 +8591,7 @@ function isoDrawFrame(ts){
 function isoHitTest(mx,my){
   for(let i=ISO.hits.length-1;i>=0;i--){
     const h=ISO.hits[i];
-    if(Math.hypot(mx-h.x,my-h.y)<=h.r)return h.id;
+    if(Math.hypot((mx-h.x)/h.r,(my-h.y)/(h.ry||h.r))<=1)return h.id;
   }
   return null;
 }
