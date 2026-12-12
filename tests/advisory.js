@@ -26,7 +26,9 @@ module.exports=async browser=>{
     await layout();await click('inventory');await click('import');
     await p.fill('#secRaw','IP,軟體,版本,部門,管理人員\n192.0.2.10,IIS,10,資訊,小林\n192.0.2.10,App,10,資訊,小林\n192.0.2.11,Other,3,測試,王');
     assert.match(await p.textContent('#secAssetPrev'),/可更新 1 台 · 略過 1 筆/);
-    await click('save');await p.fill('#secFind','A-01');await click('edit');
+    await click('save');await p.fill('#secFind','192.0.2.10');
+    assert.equal(await p.locator('#secList [data-did]').count(),1);
+    await click('edit');assert.match(await p.textContent('#mod h2'),/192\.0\.2\.10/);
     assert.equal(await p.inputValue('#sec_version'),'10\n10');
     await click('save');await click('back');await click('manual');await layout();
     await p.fill('#advTitle','網站公告');await p.fill('#advCode','NOTICE-1');await p.fill('#advDue','2020-01-01');
