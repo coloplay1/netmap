@@ -4219,7 +4219,7 @@ document.addEventListener('click',e=>{const u=e.target.closest('[data-unz]');if(
 function drawLodChips(){const G={};S.cables.forEach(c=>{const a=I.owner[c.a],b=I.owner[c.b];if(!a||!b||!onPage(a)||!onPage(b))return;const ha=hiddenEnd(a),hb=hiddenEnd(b);if(ha&&!hb)(G[b.id]=G[b.id]||new Set()).add(a.id);else if(hb&&!ha)(G[a.id]=G[a.id]||new Set()).add(b.id)});
   Object.entries(G).forEach(([pid,set])=>{const el=document.querySelector(`#devs .dev[data-dev="${pid}"]`);if(!el)return;const d=S.devices.find(x=>x.id===pid);const ch=document.createElement('button');ch.className='lodchip';ch.dataset.lod=pid;ch.textContent=`終端 ×${set.size}`;ch.title='點一下展開這台底下的終端設備';ch.style.left=d.x+'px';ch.style.top=(d.y+el.offsetHeight+(el.querySelector('.dlabel')?0:56))+'px';ch.dataset.kids=[...set].join(',');$('devs').appendChild(ch)})}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-lod]');if(!c)return;const ids=new Set([c.dataset.lod,...c.dataset.kids.split(',')]);const box=devBox(ids);setZoom(.9);requestAnimationFrame(()=>fitTo(box,1))});
-function sizeStage(keepView){
+function sizeStage(keepView,camera){
   const cv=$('canvas'),st=$('stage'),z=ui.zoom||1;
   const sw=(st&&st.clientWidth)||innerWidth,sh=(st&&st.clientHeight)||innerHeight;
   const bw=Math.max(0,(ui.bx2||0)-(ui.bx1||0)),bh=Math.max(0,(ui.by2||0)-(ui.by1||0));
@@ -4227,22 +4227,22 @@ function sizeStage(keepView){
   const ox=has?ui.bx1:0,oy=has?ui.by1:0;
   const cw=has?bw:Math.max(800,sw/z),ch=has?bh:Math.max(520,sh/z);
   const clr=inspClearance();
-  const padX=Math.max(STAGE_PAD,Math.ceil((sw-cw*z)/2)+40);
-  const padY=Math.max(STAGE_PAD,Math.ceil((sh-ch*z)/2)+40);
-  const padR=padX+clr.r,padB=padY+clr.b;
-  const prevOffX=ui.offX,prevOffY=ui.offY;
-  const prevSL=st?st.scrollLeft:0,prevST=st?st.scrollTop:0;
   const samePage=ui._bPage===curPage();ui._bPage=curPage();
+  const view=camera||(keepView&&samePage&&ui.offX!=null&&st?mapCamera():null);
+  // 視角落在新邊界外時補足該側留白，避免瀏覽器將捲動位置截斷。
+  const baseX=Math.max(STAGE_PAD,Math.ceil((sw-cw*z)/2)+40);
+  const baseY=Math.max(STAGE_PAD,Math.ceil((sh-ch*z)/2)+40);
+  const padX=view?Math.max(baseX,Math.ceil(ox*z-view.x)):baseX;
+  const padY=view?Math.max(baseY,Math.ceil(oy*z-view.y)):baseY;
+  const padR=Math.max(baseX+clr.r,view?Math.ceil(sw+view.x-(ox+cw)*z):0);
+  const padB=Math.max(baseY+clr.b,view?Math.ceil(sh+view.y-(oy+ch)*z):0);
   const offX=padX-ox*z,offY=padY-oy*z;
   ui.ox=ox;ui.oy=oy;ui.padX=padX;ui.padY=padY;ui.offX=offX;ui.offY=offY;
   cv.style.transform=`scale(${z})`;
   cv.style.left=offX+'px';cv.style.top=offY+'px';
   $('sizer').style.width=Math.ceil(cw*z+padX+padR)+'px';
   $('sizer').style.height=Math.ceil(ch*z+padY+padB)+'px';
-  if(keepView&&samePage&&prevOffX!=null&&st){
-    st.scrollLeft=Math.max(0,prevSL+(offX-prevOffX));
-    st.scrollTop=Math.max(0,prevST+(offY-prevOffY));
-  }
+  if(view)st.scrollTo({left:view.x+offX,top:view.y+offY,behavior:'instant'});
   $('zReset').textContent=Math.round(z*100)+'%';
   {const mr=$('mobReset'),mz=$('mobResetZ');if(mz)mz.textContent=Math.round(z*100)+'%';if(mr)mr.classList.toggle('zoomed',Math.abs(z-(ui.homeZoom||1))>.06)}
   if(!$('ctx').hidden&&ui.ctxA&&typeof positionCtx==='function')positionCtx(ui.ctxA);
@@ -4436,9 +4436,8 @@ function takeDrawerCamera(){
   if(a.project===S&&a.page===b.page&&a.zoom===b.zoom&&Math.abs(a.x-b.x)<=3&&Math.abs(a.y-b.y)<=3)return state.before
 }
 function restoreDrawerCamera(before){
-  if(!before)return;
-  setZoom(before.zoom);
-  stage.scrollTo({left:before.x+ui.offX,top:before.y+ui.offY,behavior:'instant'})
+  if(before&&before.zoom!==ui.zoom)setZoom(before.zoom);
+  sizeStage(true,before)
 }
 
 function drawWires(){$('canvas').dataset.detail=wireDetail();peekDev=null;PDC={};const tr=traceSet(),m=ui.match,R=devRects(),lanes={};drawRegions(R);drawSwitchGroups(R);computeRunVlans();let h='';const BG=bundleGroups(tr),inB=new Set();Object.values(BG).forEach(a=>a.forEach(c=>inB.add(c.id)));
@@ -4614,7 +4613,7 @@ function renderInsp(){const box=$('insp'),el=$('inspBody');const s=ui.sel;I=I||i
     // 在收起側欄、畫布尺寸改變前，先確認使用者是否移動過視角。
     const before=takeDrawerCamera();
     box.classList.remove('open');box.inert=true;document.body.classList.remove('insp-open');
-    if(wasOpen&&ui.view==='map'){sizeStage(true);restoreDrawerCamera(before)}
+    if(wasOpen&&ui.view==='map')restoreDrawerCamera(before)
   };
   if(!s)ui.detail=null;
   if(ui.view==='overview'||ui.multi.size>1||!s){close();return}
