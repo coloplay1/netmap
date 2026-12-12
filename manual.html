@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.56.0 · netmap.exe v1.20.30</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.57.0 · netmap.exe v1.20.30</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.56.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.57.0</a>
   </div>
 </div>
 
@@ -690,6 +690,16 @@ code,td,li,p{overflow-wrap:anywhere}
 </ol>
 <div class="tip">線上版只讀取偵測資訊，包括版本、連接埠和設備總數。完整圖面與即時統計要到服務網址查看。勾選自動進入後，只有偵測到單一、符合先前連接埠的服務才會自動切換。</div>
 
+<h3 id="e-advisory">資安通報中心</h3>
+<p>在「排障中心 → 檢查」開啟「資安通報中心」，或按 Ctrl+K 搜尋「通報」。可按需要建立通報，不需要更新程式。此功能只整理自行登記或匯入的資料，不會主動掃描漏洞、查詢外部資料庫或寄信。</p>
+<ol>
+<li><b>盤點設備</b>　在設備屬性或「軟體與服務清冊」登記作業系統、軟體與服務、版本、用途、部門、管理人員與盤點日期。可先匯出 CSV 再填寫。匯入 UTF-8 CSV 或 TSV 時，第一列須有欄名，以設備 ID、IP、Hostname 或 MAC 對照現有設備。識別衝突時請先核對，空白欄位不覆蓋原資料。</li>
+<li><b>收到公告</b>　選「新增通報」，填名稱、編號、嚴重度、公告網址、說明與期限。例如收到 IIS 公告時，可輸入 IIS 搜尋清冊，核對後勾選要追蹤的設備。每項從「待確認」開始，請由管理人員核對適用範圍。未指定負責人時沿用清冊管理人員。</li>
+<li><b>已有報告</b>　選「匯入弱掃報告」，可貼上 IP 或使用含欄名的 CSV／TSV。例如 <code>IP,Hostname,Severity,CVSS,CVE,Plugin ID,Port,Protocol,Note</code>。分數優先，缺少風險資訊時沿用選定的預設值。多個編號與不同埠分項追蹤。未配對可在「處理／複驗」核對後手動指定。日期請使用 YYYY-MM-DD。</li>
+<li><b>修補與複驗</b>　在通報中指派人員及期限，或轉維修單。維修單標為已修復時，項目轉入待複驗。先儲存待複驗，再填複驗人及依據，選「已修補（複驗通過）」才算完成。舊版缺少複驗時間的已修補紀錄也會列為待複驗。誤報、不受影響與接受風險都須記錄人員和原因。接受風險到期後，重新檢視時會回到待確認。</li>
+<li><b>追蹤進度</b>　選定一份通報可亮顯拓樸或與另一期比對。本期未列出的項目不會自動結案。主管報表依目前篩選結果彙整，支援 Excel 與列印另存 PDF。複驗修補率為已複驗通過數除以扣除誤報和不受影響的項目數，接受風險不算完成。逾期以本機日期判斷。</li>
+</ol>
+<p>完整專案 JSON、清冊與報表可能包含人名、設備及處理紀錄，請妥善保管。專案使用「對外交付」遮蔽資料時會一併移除清冊與通報。</p>
 <h3 id="e-policy">設備監控策略</h3>
 <p>使用本地監控服務 v1.20.30 以上。點「排障 → 監控策略」搜尋名稱、IP 或類型，也能在圖上按設備右鍵，或從設備的「網路流量」分頁進入。網頁版可以編輯並儲存策略，須由監控服務執行。</p>
 <p><b>原來的筆電仍出現異常？</b> 舊設備沿用原設定。搜尋「筆電」後選一台，選「僅記錄狀態」，按「儲存策略」或「套用至同類型」。批次操作會覆蓋同類型的自訂策略，包括重新開啟已停用的 Ping，請核對數量再確認。</p>
@@ -1268,7 +1278,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.56.0　設備監控策略、一般離線與維護模式</b><span class="tag new">最新 · 2026-12-12</span><span class="tag">netmap.exe 1.20.30</span></div><ul><li>新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。</li><li>提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。</li><li>一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.57.0　資安通報中心、軟體清冊與修補複驗</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>可手動建立通報、查詢已登記的服務、指定負責人及期限。只使用專案清冊及自行提供的資料。</li><li>保留同一設備的多筆弱點，修正 IP 誤判為嚴重度、CVSS 分級及專案匯入遺漏。識別衝突時請人工核對。</li><li>串接維修單、複驗依據與限期接受風險。舊紀錄缺少複驗時間的已修補項目列為待複驗。支援跨期比對及 CSV、Excel、列印報表。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.56.0　設備監控策略、一般離線與維護模式</b><span class="tag">2026-12-12</span><span class="tag">netmap.exe 1.20.30</span></div><ul><li>新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。</li><li>提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。</li><li>一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.55.0　排障中心、按鈕重疊修正與介面密度</b><span class="tag">2026-12-12</span></div><ul><li>修正拖曳預覽樣式造成的文字重疊及按鈕無法點選。</li><li>排障中心可依狀態切換，搜尋、篩選及排序無回應設備，分開顯示群組與單台操作。</li><li>面板新增精簡、標準、舒適三種密度，調整對話框、屬性欄、表格與浮動工具列。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.53.0　動態首頁、監控快捷入口與啟動偏好設定</b><span class="tag">2026-12-12</span></div><ul><li>選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。</li><li>首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。</li><li>簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.52.0　新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度</b><span class="tag">2026-12-10</span></div><ul><li>在「檔案 ▸ 匯入資料 ▸ 弱掃／修補清單（亮顯拓樸）…」、「排障中心 ▸ 檢查」與快速指令面板（Ctrl+K）新增弱點／資安通報修補追蹤功能：支援上傳 CSV／TSV 檔或直接貼上 OpenVAS／Nessus／Microsoft Defender／WSUS／通報信件文字，自動擷取 IP、主機名稱、MAC、CVE 與嚴重度並對應圖上設備。</li><li>一鍵在拓樸圖亮顯受影響設備（上方顯示懸浮修補進度條、淡化無關設備並自動縮放對焦），同時在機櫃視圖（標出機櫃與 U 位）與平面圖（含座位連線電腦）同步顯示「🛡」警示徽章，迅速掌握實體位置、上游交換器埠與使用人。</li><li>支援逐台切換修補狀態（待處理／處理中／已修補／不受影響）、點擊設備屬性卡直接更新狀態、一鍵轉成維修單、把不在圖上的 IP 一鍵加入圖面，以及匯出修補進度 CSV；專案資料同步保存於 project.json 與本機備援鏡像。</li></ul></div>
@@ -1555,7 +1566,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.56.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.57.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
