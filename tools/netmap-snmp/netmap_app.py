@@ -671,6 +671,7 @@ class App:
             keep = s.tree.selection()
             s.tree.delete(*s.tree.get_children())
             tg = s.service.poller.targets()
+            ping = s.service.pinger.snapshot() if s.store.settings.get("ping_enabled", True) else {}
             for d, host in tg:
                 ds = stat.get("devices", {}).get(d["id"])
                 ps = [stat["ports"][p["id"]] for p in d.get("ports", []) if p["id"] in stat.get("ports", {})]
@@ -680,11 +681,15 @@ class App:
                 if busy and busy.get("util") is not None:
                     bt = f"{busy['util']:.0%}　↓{fmt_bps(busy.get('in'))} ↑{fmt_bps(busy.get('out'))}"
                 state = "等待輪詢" if not ds else ("正常" if ds["up"] else ds.get("err") or "沒有回應")
-                pg = s.service.pinger.snapshot().get(d["id"])
+                pg = ping.get(d["id"])
+                reason = s.service.monitor.decisions.get(d["id"], {}).get("reason")
+                if reason:
+                    state = {"record": "一般離線", "maintenance": "維護中", "paused": "暫停告警", "disabled": "停用監控",
+                             "schedule": "非監控時段", "upstream": "上游異常"}.get(reason, "等待確認")
                 if pg and pg.get("rtt") is not None: state += f"　Ping {pg['rtt']:.0f} ms"
                 elif pg and pg.get("st") == "down": state += "　Ping 不通"
                 shown = ("SSH " + host[6:]) if host.startswith("ssh://") else ("本機網卡 " + host[8:]) if host.startswith("local://") else ("SNMP " + host)
-                s.tree.insert("", "end", iid=d["id"], values=(d.get("name", ""), shown, state, f"{upn} ／ {dn}" if ps else "—", bt), tags=(("up" if ds and ds["up"] else "down") if ds else (),))
+                s.tree.insert("", "end", iid=d["id"], values=(d.get("name", ""), shown, state, f"{upn} ／ {dn}" if ps else "—", bt), tags=(("up" if ds and ds["up"] else "down"),) if ds and not reason else ())
             sel = [i for i in keep if s.tree.exists(i)]
             if sel: s.tree.selection_set(sel)
             if not tg:

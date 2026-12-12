@@ -2104,6 +2104,27 @@ body[data-density="comfortable"]{--ui-font:14px;--ui-gap:10px;--ui-row:40px;--ui
 }
 @media(max-width:620px){#triageView{left:4px;right:4px;padding-inline:8px}}
 
+
+/* 監控策略 */
+.mp-choices,.mp-pause,#mpSchedule{display:grid;gap:var(--ui-gap)}
+.mp-choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.mp-choices label,.mp-days label,.mp-row{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--soft)}
+.mp-choices label:has(:checked),.mp-days label:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
+.mp-choices small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.mp-days,.mp-tools{display:flex;flex-wrap:wrap;gap:6px}
+.mp-days label{padding:8px;flex:auto;justify-content:center}
+#mpDelay input{width:95px}
+.mcard:has(.mp-choices)>*{flex:none}
+#mpList{overflow:auto;min-height:80px}
+.mp-row{justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere;margin-bottom:6px;cursor:default}
+.mp-row>span{flex:1 1 150px;min-width:0}
+.mp-pause,.mp-quiet{padding:var(--ui-pad);border-radius:12px;background:var(--soft)}
+.mp-quiet summary{cursor:pointer;font-weight:600;line-height:1.6}
+#mpSchedule[hidden],#mpDelay[hidden]{display:none!important}
+.mp-quiet .tri-item{margin-top:8px}
+.mp-choices input,.mp-days input{accent-color:var(--accent)}
+.mp-tools{align-items:center;justify-content:space-between}
+
 </style>
 </head>
 <body>
@@ -2576,8 +2597,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.55.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
+const APP_VERSION='3.56.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.30';
 const CHANGELOG=[
+ {v:'3.56.0',exe:'1.20.30',d:'2026-12-12',t:'設備監控策略、一般離線與維護模式',i:['新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。','提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。','一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。']},
  {v:'3.55.0',d:'2026-12-12',t:'排障中心、按鈕重疊修正與介面密度',i:['修正拖曳預覽樣式造成的文字重疊及按鈕無法點選。','排障中心可依狀態切換，搜尋、篩選及排序無回應設備，分開顯示群組與單台操作。','面板新增精簡、標準、舒適三種密度，調整對話框、屬性欄、表格與浮動工具列。']},
  {v:'3.53.0',d:'2026-12-12',t:'動態首頁、監控快捷入口與啟動偏好設定',i:['選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。','首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。','簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。']},
  {v:'3.52.0',d:'2026-12-10',t:'新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度',i:['在「檔案 ▸ 匯入資料 ▸ 弱掃／修補清單（亮顯拓樸）…」、「排障中心 ▸ 檢查」與快速指令面板（Ctrl+K）新增弱點／資安通報修補追蹤功能：支援上傳 CSV／TSV 檔或直接貼上 OpenVAS／Nessus／Microsoft Defender／WSUS／通報信件文字，自動擷取 IP、主機名稱、MAC、CVE 與嚴重度並對應圖上設備。','一鍵在拓樸圖亮顯受影響設備（上方顯示懸浮修補進度條、淡化無關設備並自動縮放對焦），同時在機櫃視圖（標出機櫃與 U 位）與平面圖（含座位連線電腦）同步顯示「🛡」警示徽章，迅速掌握實體位置、上游交換器埠與使用人。','支援逐台切換修補狀態（待處理／處理中／已修補／不受影響）、點擊設備屬性卡直接更新狀態、一鍵轉成維修單、把不在圖上的 IP 一鍵加入圖面，以及匯出修補進度 CSV；專案資料同步保存於 project.json 與本機備援鏡像。']},
@@ -2905,10 +2927,160 @@ function newPorts(type,n,sfp){const out=[];
   for(let i=0;i<(sfp||0);i++)out.push({id:uid('p'),label:'SFP'+(i+1),kind:'sfp'});
   return out}
 function applyPoe(d,poe){const rj=d.ports.filter(p=>p.kind==='rj45'&&p.side!==1);rj.forEach((p,i)=>p.poe=poe==='all'||i<(+poe||0))}
+/* 設備監控策略。舊資料沒有 monitorPolicy，保留原本的告警行為。 */
+const MP_NAMES={always:'持續監控',delay:'延遲告警',schedule:'排程監控',record:'僅記錄狀態',disabled:'停用監控'};
+const MP_REASON={record:'一般離線',schedule:'非監控時段',delay:'等待確認',confirm:'等待確認',disabled:'停用監控',maintenance:'維護中',paused:'暫停告警',upstream:'上游異常'};
+function mpKind(d){return d.type==='end'?d.kind||'其他':d.type}
+function mpDefault(d){
+  const k=mpKind(d);
+  if(['筆電','手機','平板 / HMI','平板'].includes(k))return 'record';
+  if(k==='PC 桌機')return 'schedule';
+  if(['NAS','NAS 儲存','印表機'].includes(k))return 'delay';
+  return 'always'
+}
+function mpPolicy(d){
+  const p=d.monitorPolicy||{};
+  const mode=d.ping===false?'disabled':p.mode==='auto'?mpDefault(d):Object.hasOwn(MP_NAMES,p.mode)?p.mode:mpKind(d)==='手機'?'record':'always';
+  return {mode,minutes:Number.isInteger(p.minutes)?p.minutes:mpKind(d)==='印表機'?30:5,
+    days:Array.isArray(p.days)?p.days:[0,1,2,3,4],start:Number.isInteger(p.start)?p.start:540,end:Number.isInteger(p.end)?p.end:1080}
+}
+function mpClock(){return Date.now()/1000+(ui.live?.clockDelta||0)}
+function mpReason(d){
+  if(!d)return '';
+  if(d.off||d.ping===false)return 'disabled';
+  if(d.maintenance)return 'maintenance';
+  const now=mpClock();
+  if(d.muteUntil>now)return 'paused';
+  const p=mpPolicy(d);
+  if(p.mode==='disabled'||p.mode==='record')return p.mode;
+  // 以服務主機判定的時段和上游為準，範例與離線編輯則用本機時間。
+  const live=ui.live?.monitor?.[d.id];
+  if(live)return live.reason||'';
+  if(p.mode==='schedule'){
+    const dt=new Date(now*1000),m=dt.getHours()*60+dt.getMinutes();
+    const day=(dt.getDay()+6-(p.start>p.end&&m<p.end?1:0))%7;
+    if(p.start!==p.end&&p.days.length&&(!p.days.includes(day)||!(p.start<p.end?m>=p.start&&m<p.end:m>=p.start||m<p.end)))return 'schedule'
+  }
+  if(p.mode==='delay'){
+    const pg=pingOf(d),ld=ui.live?.devices?.[d.id];
+    const since=Math.min(pg?.st==='down'?(pg.firstFail||pg.since||Infinity):Infinity,ld?.up===false?(ld.downSince||Infinity):Infinity);
+    if(since!==Infinity&&now-since<p.minutes*60)return 'delay'
+  }
+  return ''
+}
+function mpDown(d){
+  if(!d||d.off||d.ping===false)return false;
+  const ld=ui.live?.devices?.[d.id];
+  return pingOf(d)?.st==='down'||(ld?.up===false&&(d.monitor!==false||d.sshmon||ld.via==='local'||ld.via==='ssh'))
+}
+function mpAlert(d){return mpDown(d)&&!mpReason(d)}
+function mpEligible(d){return !!d&&!d.off&&!['patch','seat'].includes(d.type)}
+function mpLabel(d){
+  const p=mpPolicy(d),r=mpReason(d);
+  return r&&['maintenance','paused'].includes(r)?MP_REASON[r]:MP_NAMES[p.mode]+(p.mode==='delay'?` · ${p.minutes} 分鐘`:'')
+}
+function mpButton(d){
+  if(!mpEligible(d))return '';
+  const tip=`監控策略 · ${mpLabel(d)}`;
+  return triCanEdit()?`<button class="btn sm" data-mp="${esc(d.id)}">${esc(tip)}</button>`:`<span class="hint">${esc(tip)}</span>`
+}
+function mpQuietList(){
+  if(!liveOn())return '';
+  const rows=S.devices.filter(d=>mpDown(d)&&mpReason(d)&&mpReason(d)!=='disabled');
+  if(!rows.length)return '';
+  const st=triState();
+  return `<details class="mp-quiet" ${st.showQuiet?'open':''}><summary>一般離線與暫緩告警 · ${rows.length} 台</summary>
+    ${rows.map(d=>{
+      const root=ui.live.monitor?.[d.id]?.root,parent=root&&S.devices.find(x=>x.id===root);
+      const last=pingOf(d)?.lastOnline;
+      return `<div class="tri-item"><b>${esc(d.name||d.ip)}</b><span>${MP_REASON[mpReason(d)]||'一般離線'}${parent?' · '+esc(parent.name):''}</span>
+        <span class="hint">${esc(d.ip)}${last?' · 最後在線 '+esc(new Date(last*1000).toLocaleString('zh-TW')):''}</span>
+        <div class="acts">${mpButton(d)}${triAction('see',d.id,'圖上定位')}</div></div>`
+    }).join('')}</details>`
+}
+function mpManage(){
+  const list=S.devices.filter(mpEligible);
+  modal(`<h2>設備監控策略</h2><input type="search" id="mpSearch" placeholder="搜尋筆電、設備名稱或 IP" aria-label="搜尋監控設備">
+    <p class="hint">選一台設備編輯，也可以一次套用到同類型。既有設備會保留原設定。</p><div id="mpList"></div>
+    <div class="actions"><button class="btn" data-close>關閉</button></div>`);
+  const draw=()=>{
+    const q=$('mpSearch').value.trim().toLowerCase();
+    $('mpList').innerHTML=list.filter(d=>[d.name,d.ip,typeName(d),mpLabel(d)].join(' ').toLowerCase().includes(q)).map(d=>`<div class="mp-row"><span>${esc(d.name)}<br><small>${esc(typeName(d))} · ${esc(d.ip||'無 IP')}</small></span>${mpButton(d)}</div>`).join('')||'<p class="hint">沒有符合的設備</p>'
+  };
+  $('mpSearch').oninput=draw;draw()
+}
+function mpEdit(d){
+  if(!mpEligible(d)||!triCanEdit())return;
+  const p=mpPolicy(d),peers=S.devices.filter(x=>mpEligible(x)&&x.type===d.type&&mpKind(x)===mpKind(d));
+  const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const paused=d.muteUntil>mpClock(),old=SRV&&vcmp(SRV.version||'0','1.20.30')<0;
+  modal(`<h2>監控策略 · ${esc(d.name||d.ip)}</h2>
+    <p class="hint">${esc(typeName(d))} · ${esc(d.ip||'未設定 IP')}　建議使用「${MP_NAMES[mpDefault(d)]}」</p>
+    ${old?'<p class="c-warn">請先將監控服務更新至 v1.20.30，舊版不支援監控策略。</p>':!SRV?'<p class="hint">此處可儲存設定，需使用 v1.20.30 以上的本地服務執行監控。</p>':''}
+    <div class="mp-choices">${Object.entries(MP_NAMES).map(([key,title],i)=>`<label><input type="radio" name="mpMode" value="${key}" ${p.mode===key?'checked':''}><span><b>${title}</b><small>${['連續失敗達門檻後告警','持續離線超過指定時間才告警','只在指定星期與時段告警','保留上下線歷史，離線不列為故障','停止 Ping 並停用設備離線告警'][i]}</small></span></label>`).join('')}</div>
+    <label id="mpDelay">離線 <input id="mpMinutes" type="number" min="1" max="10080" step="1" value="${p.minutes}"> 分鐘後告警</label>
+    <div id="mpSchedule"><div class="mp-days">${[...'一二三四五六日'].map((t,i)=>`<label><input type="checkbox" value="${i}" ${p.days.includes(i)?'checked':''}>${t}</label>`).join('')}</div>
+      <div class="actions"><input type="time" aria-label="開始時間" id="mpStart" value="${hhmm(p.start)}"> 至 <input type="time" aria-label="結束時間" id="mpEnd" value="${hhmm(p.end)}"></div>
+      <p class="hint">以監控主機當地時間為準。跨午夜時依開始日計算，進入時段仍離線會告警。</p></div>
+    <div class="mp-pause"><b>這台設備的暫時設定</b>
+      <span class="hint">${d.maintenance?'維護中，手動恢復後重新告警':paused?'已暫停至 '+esc(new Date(d.muteUntil*1000).toLocaleString('zh-TW')):'目前沒有暫停'}</span>
+      <div class="actions">${[['1','暫停 1 小時'],['8','暫停 8 小時'],['tomorrow','暫停至明天'],['maintenance','設為維護中'],['resume','恢復告警']].map(([k,t])=>`<button class="btn sm" data-mute="${k}" ${old||k==='resume'&&!paused&&!d.maintenance?'disabled':''}>${t}</button>`).join('')}</div>
+      <small class="hint">暫停按鈕立即生效，只調整這台設備，保留原監控策略。明天指本機次日 00:00。</small></div>
+    <div class="actions"><button class="btn primary" id="mpSave" ${old?'disabled':''}>儲存策略</button>
+    ${peers.length>1?`<button class="btn" id="mpBatch" ${old?'disabled':''}>套用至同類型（${peers.length} 台）</button>`:''}
+    <button class="btn" data-close>取消</button></div>`);
+  const mode=()=>$('mod').querySelector('[name=mpMode]:checked').value;
+  const update=()=>{$('mpDelay').hidden=mode()!=='delay';$('mpSchedule').hidden=mode()!=='schedule'};
+  $('mod').addEventListener('change',update);update();
+  const finish=(list,msg)=>{
+    for(const x of list)if(ui.live?.monitor)delete ui.live.monitor[x.id];
+    save();closeModal();renderAll();if(SRV)setLiveChip();toast(msg,true)
+  };
+  $('mod').querySelectorAll('[data-mute]').forEach(b=>b.onclick=()=>{
+    if(!triCanEdit()||old)return;
+    const key=b.dataset.mute;snap();delete d.maintenance;delete d.muteUntil;
+    if(key==='maintenance')d.maintenance=true;
+    else if(key==='tomorrow'){const t=new Date();t.setHours(24,0,0,0);d.muteUntil=Math.floor(+t/1000)}
+    else if(key!=='resume')d.muteUntil=Math.floor(mpClock()+Number(key)*3600);
+    finish([d],key==='resume'?'已恢復原監控策略':d.maintenance?'已設為維護中':'已暫停告警')
+  });
+  function commit(batch){
+    if(!triCanEdit()||old)return;
+    const policy={mode:mode()};
+    if(policy.mode==='delay'){
+      policy.minutes=$('mpMinutes').valueAsNumber;
+      if(!Number.isInteger(policy.minutes)||policy.minutes<1||policy.minutes>10080){toast('請輸入 1 到 10080 的整數分鐘');return}
+    }
+    if(policy.mode==='schedule'){
+      policy.days=Array.from($('mpSchedule').querySelectorAll('input:checked'),n=>Number(n.value));
+      policy.start=$('mpStart').valueAsNumber/60000;policy.end=$('mpEnd').valueAsNumber/60000;
+      if(!policy.days.length||![policy.start,policy.end].every(Number.isInteger)||policy.start===policy.end){toast('請選星期並設定不同的開始和結束時間');return}
+    }
+    const list=batch?peers:[d];
+    const disabled=list.filter(x=>x.ping===false).length;
+    if(batch&&!confirm(`將 ${list.length} 台「${typeName(d)}」改成「${MP_NAMES[policy.mode]}」？${disabled&&policy.mode!=='disabled'?`其中 ${disabled} 台會重新啟用 Ping。`:''}\n${list.slice(0,6).map(x=>x.name||x.ip).join('、')}${list.length>6?'…':''}\n維護與暫停期限將保留。`))return;
+    snap();
+    for(const x of list){
+      x.monitorPolicy={...policy};
+      if(policy.mode==='disabled')x.ping=false;else delete x.ping
+    }
+    finish(list,`已更新 ${list.length} 台設備的監控策略`)
+  }
+  $('mpSave').onclick=()=>commit(false);
+  if($('mpBatch'))$('mpBatch').onclick=()=>commit(true)
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-mp],[data-manage-mp]');if(!b||!triCanEdit())return;
+  if(b.hasAttribute('data-manage-mp'))mpManage();
+  else mpEdit(S.devices.find(d=>d.id===b.dataset.mp))
+});
+$('triageView').addEventListener('toggle',e=>{if(e.target.matches('.mp-quiet')&&e.target.isConnected)triState().showQuiet=e.target.open},true);
+
 function addDev(type,o){const T=TYPES[type];const sp=o.n==null?SPECS[o.model]:null;
   const d={id:uid('d'),type,name:o.name,brand:o.brand||'',model:o.model||'',ip:o.ip||'',mac:o.mac||'',gw:o.gw||'',loc:o.loc||'',note:o.note||'',rack:o.rack||'',u:o.u||'',uh:o.uh||'',
     variant:type==='sw'?(o.variant||'l2m'):undefined,kind:type==='end'?(o.kind||'PC 桌機'):undefined,x:o.x||0,y:o.y||0,
     ports:newPorts(type,o.n??(sp?sp.n:T.ports),o.sfp??(sp?(sp.sfp||0):T.sfp))};
+  if(!T.pass)d.monitorPolicy={mode:'auto'};
   if(o.user)d.user=o.user;if(sp&&sp.poe)applyPoe(d,sp.poe);if(sp)specApply(d,sp);if(S.pages&&S.pages.length>1)d.page=homePage();S.devices.push(d);return d}
 function layersOf(d){const T=TYPES[d.type];return T.variants?T.variants[d.variant||'l2m'].layers:T.layers}
 function range(ls){const a=Math.min(...ls),b=Math.max(...ls);return a===b?'L'+a:`L${a}–L${b}`}
@@ -3418,6 +3590,7 @@ function isVm(d){return!!vmHostOf(d)}
 function vmsOf(host){if(!host)return[];return S.devices.filter(x=>x.vmHost===host.id)}
 function vmStateOf(v){
   const ld=liveDev(v.id),pg=liveOn()&&pingOf(v);
+  if((pg?.st==='down'||ld?.up===false)&&quietDown(v))return{st:'none',txt:MP_REASON[mpReason(v)],rtt:null};
   if(pg&&pg.st==='down')return{st:'bad',txt:'斷線',rtt:null};
   if(pg&&(pg.st==='up'||pg.st==='slow'))return{st:'ok',txt:pg.rtt!=null?`${Math.round(pg.rtt)}ms`:'在線',rtt:pg.rtt};
   if(ld)return{st:ld.up?'ok':'bad',txt:ld.up?'在線':'無回應',rtt:null};
@@ -3467,7 +3640,7 @@ function assignVmHost(ids,hostId){
     d.x=host.x;d.y=host.y;
     if(d.type==='end'&&(!d.kind||['PC 桌機','其他','伺服器'].includes(d.kind)))d.kind='虛擬伺服器';
     if(d.ip&&(!d.track||d.track==='auto'))d.track='ip';
-    if(d.ip&&d.ping===false)d.ping=true;
+    if(d.ip&&d.ping===false&&d.monitorPolicy?.mode!=='disabled')d.ping=true;
     d.rack='';d.u='';delete d.plan;delete d.behind;delete d.pending;
     d.ports.forEach(p=>pids.add(p.id));
   });
@@ -3662,9 +3835,9 @@ function renderCanvas(){updateLod();I=idx();prepFault();prepAdvisories();ui.matc
     const sub=(L.brand&&[d.brand,d.model].filter(Boolean).join(' '))||typeName(d);
     const usr=L.user!==0?userOf(d,sMap):'';
     const foot=[L.ip&&d.ip,L.mac&&d.mac&&'MAC '+d.mac,L.gw&&d.gw&&'GW '+d.gw,L.loc&&locText(d)].filter(Boolean).join(' · ');
-    const view=viewOf(d);cls.push(view);{const fc=fClass('dev:'+d.id);if(fc)cls.push(fc);if(ui.affected&&ui.affected.has(d.id))cls.push('affected');{const rs=ui.rpDev&&ui.rpDev.get(d.id);if(rs)cls.push('rp-'+rs);if(ui.rpFocusDevs&&ui.rpFocusDevs.has(d.id))cls.push('rp-focus')}const av=ui.advDev&&ui.advDev.get(d.id);if(av)cls.push(av.status==='work'?'adv-work':'adv-'+(av.sev||'high'));else if(ui.advFocus&&ui.advDev&&ui.advDev.size)cls.push('adv-dim');const ld=liveDev(d.id);const pg=liveOn()&&pingOf(d);if((ld&&!ld.up)||(pg&&pg.st==='down'))cls.push('ldevdown')}
+    const view=viewOf(d);cls.push(view);{const fc=fClass('dev:'+d.id);if(fc)cls.push(fc);if(ui.affected&&ui.affected.has(d.id))cls.push('affected');{const rs=ui.rpDev&&ui.rpDev.get(d.id);if(rs)cls.push('rp-'+rs);if(ui.rpFocusDevs&&ui.rpFocusDevs.has(d.id))cls.push('rp-focus')}const av=ui.advDev&&ui.advDev.get(d.id);if(av)cls.push(av.status==='work'?'adv-work':'adv-'+(av.sev||'high'));else if(ui.advFocus&&ui.advDev&&ui.advDev.size)cls.push('adv-dim');const ld=liveDev(d.id);const pg=liveOn()&&pingOf(d);if(!quietDown(d)&&((ld&&!ld.up)||(pg&&pg.st==='down')))cls.push('ldevdown')}
     let tags='';if(view==='icon'){const cs=d.ports.map(p=>I.cab[p.id]).filter(c=>c&&!wireShown(c)&&!tr.cabs.has(c.id));if(cs.length)tags=`<div class="ctags">${cs.slice(0,6).map(c=>`<span class="ctag" style="--k:${pairCol(c)}">${esc(c.label||'線')}</span>`).join('')}${cs.length>6?`<span class="ctag more">+${cs.length-6}</span>`:''}</div>`}
-    const lb=(()=>{const ld=liveDev(d.id),pg=liveOn()&&pingOf(d);if(pg&&pg.st==='down'&&quietDown(d))return`<span class="lbadge off" title="手機離線 ${tDur(Date.now()/1000-pg.since)}（手機離開、休眠很常見，不列入排障）">離線</span>`;if(pg&&pg.st==='down')return`<span class="lbadge" title="Ping 不通 ${tDur(Date.now()/1000-pg.since)}${ld&&!ld.up?'；SNMP：'+esc(ld.err||'沒有回應'):''}">斷線</span>`;return ld&&!ld.up?`<span class="lbadge" title="SNMP：${esc(ld.err||'沒有回應')}（設備可能離線，或 SNMP 沒開）${pg&&pg.st!=='down'&&pg.st!=='wait'?'；Ping 正常':''}">${pg&&(pg.st==='up'||pg.st==='slow')?'SNMP 無回應':'無回應'}</span>`:''})()+auditBadge(d)+advBadge(d)+pingDot(d);
+    const lb=(()=>{const ld=liveDev(d.id),pg=liveOn()&&pingOf(d);if((pg?.st==='down'||ld?.up===false)&&quietDown(d))return`<span class="lbadge off" title="${esc(mpLabel(d))}">${MP_REASON[mpReason(d)]}</span>`;if(pg&&pg.st==='down')return`<span class="lbadge" title="Ping 不通 ${tDur(Date.now()/1000-pg.since)}${ld&&!ld.up?'；SNMP：'+esc(ld.err||'沒有回應'):''}">斷線</span>`;return ld&&!ld.up?`<span class="lbadge" title="SNMP：${esc(ld.err||'沒有回應')}（設備可能離線，或 SNMP 沒開）${pg&&pg.st!=='down'&&pg.st!=='wait'?'；Ping 正常':''}">${pg&&(pg.st==='up'||pg.st==='slow')?'SNMP 無回應':'無回應'}</span>`:''})()+auditBadge(d)+advBadge(d)+pingDot(d);
     const pend=(d.behind||d.pending)&&!d.ports.some(p=>I.cab[p.id])?(()=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);return`<span class="lbadge pend" data-pbadge="1" role="button" title="點一下打開待接線清單。${h?'在 '+esc(h.name)+' 後面，':''}，接在哪個孔要現場確認：右鍵「連線到其他設備…」或從埠拉線">待接線</span>`})():'';
     const lbl=`<div class="dlabel">${d.off?'<span class="lbadge offd" title="設備還在原地但已經沒作用">停用</span>':lb||pend}<b>${esc(d.name)}</b>${vmBadgeHTML(d)}${usr?`<span class="duser" title="使用人：${esc(usr)}">👤 ${esc(usr)}</span>`:''}<small>${esc(sub)}${d.wifi&&d.wifi.ap?' · '+wifiPill(d):''}</small></div>${foot?`<div class="foot">${esc(foot)}</div>`:''}${tags}`;
     const hact=`<span class="hact"><button data-act="edit" data-id="${d.id}" title="編輯" aria-label="編輯 ${esc(d.name)}">${ICON.edit}</button><button class="del" data-act="del" data-id="${d.id}" title="刪除" aria-label="刪除 ${esc(d.name)}">${ICON.del}</button></span>`;
@@ -4232,9 +4405,9 @@ function liveDevHTML0(d){const NET=['fw','router','sw','hub','ap'].includes(d.ty
   const pg=pingOf(d),pingUp=!!(pg&&pg.st!=='down'&&pg.st!=='wait'),ed=canEdit()&&!ui.ro;
   if(!ld&&!ps.length)return`<div class="card"><span class="label">即時狀態</span><p class="hint">${d.monitor===false&&d.ip&&!(d.snmp&&d.snmp.host)?'已停用這台的 SNMP 輪詢（仍保留上方 Ping 心跳）。監控服務每小時仍會自動偵測，或在設備上開好 SNMP 後點下方重新啟用。':d.ip||(d.snmp&&d.snmp.host)||d.sshmon?'等待監控服務輪詢…':'填上 IP（或用 netmap.exe 掃描）後，監控服務就會讀取這台設備。'}</p>${ed&&d.monitor===false&&d.ip?`<div class="actions" style="margin-bottom:8px"><button type="button" class="btn sm" data-ia="onsnmp">重新啟用 SNMP</button></div>`:''}<button class="livebtn lcmrtg" data-devtraffic="${d.id}"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>這台設備的流量圖與狀態</button></div>`;
   const up=ps.filter(p=>p.up).length,dn=ps.filter(p=>p.up===false).length,busy=ps.filter(p=>p.util!=null||p.in!=null).sort((a,b)=>(b.util??-1)-(a.util??-1)||((b.in||0)+(b.out||0))-((a.in||0)+(a.out||0)))[0];
-  const snmpOnlyBad=!!(ld&&!ld.up&&!ld.demo&&ld.via!=='ssh'&&ld.via!=='local'&&pingUp);
+  const snmpOnlyBad=!!(ld&&!ld.up&&!quietDown(d)&&!ld.demo&&ld.via!=='ssh'&&ld.via!=='local'&&pingUp);
   const badLbl=snmpOnlyBad?`SNMP 無回應（Ping 正常${pg.rtt!=null?' · '+Math.round(pg.rtt)+' ms':''}）`:(ld&&ld.err||'沒有回應');
-  return`<div class="card"><span class="label">即時狀態 <small>${ld?(ld.up?`<b class="c-ok">${ld.via==='demo'?'示範資料':ld.via==='ssh'?'SSH':ld.via==='local'?'本機網卡':'SNMP'} 正常</b>`:`<b class="c-bad">${esc(badLbl)}</b>`):''}</small></span>${snmpOnlyBad?`<p class="hint" style="margin:2px 0 8px">這台 <b>Ping 正常在線</b>，只是 SNMP（UDP 161）查不到回應。請檢查交換器 SNMP 是否啟用、Community／版本或管理 ACL；若這台不打算開 SNMP，可改為只留 Ping。</p>`:''}<div class="lnums"><div><small>上線埠</small><b>${up}</b></div><div><small>離線埠</small><b class="${dn?'c-bad':''}">${dn}</b></div><div><small>最忙</small><b>${busy?(busy.util!=null?Math.round(busy.util*100)+'%':'—'):'—'}</b></div><div><small>流量</small><b>${busy?'↓'+fmtBps(busy.in)+' ↑'+fmtBps(busy.out):'—'}</b></div></div>${ld&&!ld.demo?`<div class="dspark" data-dspark="${d.id}">${(ui.spark&&ui.spark[d.id]&&ui.spark[d.id].html)||'<span class="hint">載入今日流量…</span>'}</div>`:''}${ld&&ld.demo?'<p class="hint">這是示範資料，沒有流量歷史。</p>':`<button class="livebtn lcmrtg" data-devtraffic="${d.id}"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>這台設備的流量圖與狀態</button>`}${ed&&ld&&!ld.up&&!ld.demo&&ld.via!=='ssh'&&ld.via!=='local'?`<div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-ia="nosnmp" title="停止 SNMP 輪詢、消除紅字，保留 Ping 心跳監控">只留 Ping（停用 SNMP）</button></div>`:''}${ld&&!ld.up&&vendorFor(d)?`<p class="devguide"><a href="#" data-vguide="${vendorFor(d).id}">${esc(vendorFor(d).name)} 怎麼開 SNMP／允許查詢？</a></p>`:''}</div>`}
+  return`<div class="card"><span class="label">即時狀態 <small>${ld?(ld.up?`<b class="c-ok">${ld.via==='demo'?'示範資料':ld.via==='ssh'?'SSH':ld.via==='local'?'本機網卡':'SNMP'} 正常</b>`:quietDown(d)?`<b>${MP_REASON[mpReason(d)]}</b>`:`<b class="c-bad">${esc(badLbl)}</b>`):''}</small></span>${snmpOnlyBad?`<p class="hint" style="margin:2px 0 8px">這台 <b>Ping 正常在線</b>，只是 SNMP（UDP 161）查不到回應。請檢查交換器 SNMP 是否啟用、Community／版本或管理 ACL；若這台不打算開 SNMP，可改為只留 Ping。</p>`:''}<div class="lnums"><div><small>上線埠</small><b>${up}</b></div><div><small>離線埠</small><b class="${dn?'c-bad':''}">${dn}</b></div><div><small>最忙</small><b>${busy?(busy.util!=null?Math.round(busy.util*100)+'%':'—'):'—'}</b></div><div><small>流量</small><b>${busy?'↓'+fmtBps(busy.in)+' ↑'+fmtBps(busy.out):'—'}</b></div></div>${ld&&!ld.demo?`<div class="dspark" data-dspark="${d.id}">${(ui.spark&&ui.spark[d.id]&&ui.spark[d.id].html)||'<span class="hint">載入今日流量…</span>'}</div>`:''}${ld&&ld.demo?'<p class="hint">這是示範資料，沒有流量歷史。</p>':`<button class="livebtn lcmrtg" data-devtraffic="${d.id}"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>這台設備的流量圖與狀態</button>`}${ed&&ld&&!ld.up&&!ld.demo&&ld.via!=='ssh'&&ld.via!=='local'?`<div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-ia="nosnmp" title="停止 SNMP 輪詢、消除紅字，保留 Ping 心跳監控">只留 Ping（停用 SNMP）</button></div>`:''}${ld&&!ld.up&&vendorFor(d)?`<p class="devguide"><a href="#" data-vguide="${vendorFor(d).id}">${esc(vendorFor(d).name)} 怎麼開 SNMP／允許查詢？</a></p>`:''}</div>`}
 function inspDev(el,d){const T=TYPES[d.type];const ls=layersOf(d);const used=d.ports.filter(p=>I.cab[p.id]).length;
   el.style.setProperty('--tc',tc(d.type));
   const info=T.variants?T.variants[d.variant]:T;
@@ -4924,8 +5097,10 @@ function wLocalInit(close,auto=false){
   }
 }
 function wLocalStatus(close){const el=$('wLocal');if(!el)return;const L=ui.live||{devices:{},ports:{}};
-  const mon=S.devices.filter(d=>L.devices?.[d.id]),ok=mon.filter(d=>L.devices[d.id].up),bad=mon.filter(d=>!L.devices[d.id].up);
-  const last=Math.max(0,...mon.map(d=>L.devices[d.id].last||0));
+  const mon=S.devices.filter(d=>!d.off&&d.ping!==false&&(L.devices?.[d.id]||L.ping?.[d.id]));
+  const bad=mon.filter(mpAlert),ok=mon.filter(d=>!mpDown(d)&&(L.devices?.[d.id]?.up||['up','slow'].includes(L.ping?.[d.id]?.st)));
+  const resting=mon.length-ok.length-bad.length;
+  const last=Math.max(0,...mon.map(d=>Math.max(L.devices?.[d.id]?.last||0,L.ping?.[d.id]?.last||0)));
   const ICON=(t,k)=>`<span class="tiles">${tplIcon(t==='end'&&KICON[k]?k:TYPES[t]?t:'end')}</span>`;
   const exeNew=SRV.version&&vcmp(EXE_VERSION,SRV.version)>0,dlu=(ui.verJ&&ui.verJ.download)||SNMP_SETUP;
   const state=ui.liveErr?'服務連線中斷，正在重試':!ui.live?'正在讀取監控資料':L.running===false?'監控已暫停':'已連線至監控服務';
@@ -4941,9 +5116,9 @@ function wLocalStatus(close){const el=$('wLocal');if(!el)return;const L=ui.live|
         <button class="wrow" data-wl="mrtg"><span class="tiles"><span class="tile" style="--tc:var(--t-ap)"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg></span></span><span class="wt"><b>流量圖總覽</b><small>每個埠的日／週／月／年 MRTG 流量圖</small></span><span class="go">›</span></button>
         <button class="wrow" data-wl="flow"><span class="tiles"><span class="tile" style="--tc:var(--t-sw)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11h5M16 15h5M16 7h5"/></svg></span></span><span class="wt"><b>誰在用流量</b><small>${flowHas()?'依流量排行每台電腦，看它連去哪裡':'需要防火牆送 NetFlow／IPFIX／sFlow 給 netmap.exe'}</small></span><span class="go">›</span></button>
         <button class="wrow" data-wl="fault"><span class="tiles"><span class="tile" style="--tc:var(--t-fw)"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg></span></span><span class="wt"><b>故障查線</b><small>從有問題的設備一段段往網路入口檢查</small></span><span class="go">›</span></button></section>
-      <section class="wcol wprob"><header><span class="wtile" style="--tc:${bad.length?'#ef4444':'#22c55e'}"><svg class="i" viewBox="0 0 24 24">${bad.length?'<path d="M12 8v5M12 16v.5"/><circle cx="12" cy="12" r="9"/>':'<path d="M5 12l5 5 9-10"/>'}</svg></span><div><h3>${ui.liveErr?'上次讀取結果':bad.length?'需要注意':mon.length?'設備狀態':'尚無監控資料'}</h3><p>${ui.liveErr?'連線恢復後更新':bad.length?'點設備看狀態與流量圖':mon.length?'監控中的設備都有回應':'等待設備回報'}</p></div></header>
-        ${bad.length?bad.slice(0,6).map(d=>`<button class="wrow" data-wdev="${d.id}">${ICON(d.type,d.kind)}<span class="wt"><b>${esc(d.name)}</b><small>${esc(L.devices[d.id].err||'沒有回應')}</small></span><span class="go">›</span></button>`).join('')+(bad.length>6?`<p class="wnote">還有 ${bad.length-6} 台…</p>`:'')
-        :mon.length?mon.slice(0,4).map(d=>`<button class="wrow" data-wdev="${d.id}">${ICON(d.type,d.kind)}<span class="wt"><b>${esc(d.name)}</b><small>${esc(d.sshmon?'SSH':'SNMP')} 正常</small></span><span class="go">›</span></button>`).join('')
+      <section class="wcol wprob"><header><span class="wtile" style="--tc:${bad.length?'#ef4444':'#22c55e'}"><svg class="i" viewBox="0 0 24 24">${bad.length?'<path d="M12 8v5M12 16v.5"/><circle cx="12" cy="12" r="9"/>':'<path d="M5 12l5 5 9-10"/>'}</svg></span><div><h3>${ui.liveErr?'上次讀取結果':bad.length?'需要注意':mon.length?'設備狀態':'尚無監控資料'}</h3><p>${ui.liveErr?'連線恢復後更新':bad.length?'點設備看狀態與流量圖':mon.length?(resting?`${resting} 台一般離線或等待確認`:'監控中的設備都有回應'):'等待設備回報'}</p></div></header>
+        ${bad.length?bad.slice(0,6).map(d=>`<button class="wrow" data-wdev="${d.id}">${ICON(d.type,d.kind)}<span class="wt"><b>${esc(d.name)}</b><small>${esc(L.devices?.[d.id]?.err||'沒有回應')}</small></span><span class="go">›</span></button>`).join('')+(bad.length>6?`<p class="wnote">還有 ${bad.length-6} 台…</p>`:'')
+        :mon.length?mon.slice(0,4).map(d=>`<button class="wrow" data-wdev="${d.id}">${ICON(d.type,d.kind)}<span class="wt"><b>${esc(d.name)}</b><small>${mpDown(d)?MP_REASON[mpReason(d)]||'離線':ok.includes(d)?'正常':'等待確認'}</small></span><span class="go">›</span></button>`).join('')
         :`<p class="wnote" style="margin:0 2px">${S.devices.length?`圖上有 ${S.devices.length} 台設備，但還沒有收到任何一台的監控資料。`:'圖上還沒有設備。'}${SRV.local&&SRV.edit&&!ui.ro?'按下面的「新增監控設備」掃描並加進圖裡，掃到的設備就會開始監控。':'請聯絡服務主機管理員確認監控設定。'}沒有 SNMP 的家用路由器、Linux、NAS，請到 netmap.exe 的「監控服務」分頁按「加入 SSH 設備…」。</p>`}
         ${SRV.local&&SRV.edit&&!ui.ro?'<button class="wrow wadd" data-wl="scan" title="開啟掃描設備：設定 SNMP 帳號、掃描更多設備"><span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="wt"><b>新增監控設備</b><small>設定 SNMP 帳號，掃描更多設備加進來</small></span><span class="go">›</span></button>':''}</section>
     </div>`;
@@ -8117,7 +8292,7 @@ function isoTipHTML(nd,pr){
   const f=planInfo(d);
   const fl=isoDevFlow(d);
   const pg=pingOf(d);
-  const stPair=nd.empty?['warn','🟡 空孔可用']:nd.st==='bad'?['bad','⚠ 離線異常']:nd.unw?['warn','⏳ 待接線']:nd.st==='ok'?['ok',pg&&pg.rtt!=null?`● 在線 ${Math.round(pg.rtt)}ms`:'● 在線正常']:['none','○ 未監控'];
+  const stPair=mpDown(d)&&mpReason(d)?['none',MP_REASON[mpReason(d)]]:nd.empty?['warn','🟡 空孔可用']:nd.st==='bad'?['bad','⚠ 離線異常']:nd.unw?['warn','⏳ 待接線']:nd.st==='ok'?['ok',pg&&pg.rtt!=null?`● 在線 ${Math.round(pg.rtt)}ms`:'● 在線正常']:['none','○ 未監控'];
   let rows='';
   if(d.type==='seat'){
     const users=[d.user,...(f.pcs||[]).map(x=>x.user)].filter(Boolean);
@@ -8977,7 +9152,7 @@ function liveDev(id){if(!liveOn())return null;const ld=ui.live.devices[id]||null
 /* traffic level of a cable: from the switch / router port at either end of its run */
 function liveCable(c){if(!liveOn())return null;const a=ui.live.ports[c.a],b=ui.live.ports[c.b];let L=a||b;
   if(!L){const t=trace(c.a).filter(x=>x.k==='port');for(const x of [t[0],t[t.length-1]]){if(x&&ui.live.ports[x.p]){L=ui.live.ports[x.p];break}}}
-  if(!L)return null;const down=(a&&a.up===false)||(b&&b.up===false)||L.up===false;
+  if(!L)return null;const down=((a&&a.up===false)||(b&&b.up===false)||L.up===false)&&!mpQuietPort(c.a);
   const u=L.util;return{L,down,direct:!!(a||b),lvl:down?'down':u==null?'na':u>=.7?'hi':u>=.3?'mid':'lo'}}
 let srvSaveT=0,srvSaving=false,srvDirty=false;
 function srvSave(){if(!SRV||!SRV.edit)return;srvDirty=true;clearTimeout(srvSaveT);srvSaveT=setTimeout(srvFlush,700)}
@@ -9181,7 +9356,7 @@ document.addEventListener('visibilitychange',()=>{if(SRV&&!document.hidden)liveP
 document.addEventListener('click',e=>{const c=e.target.closest('#liveChip.bad');if(!c)return;toast('連不到監控服務：'+(ui.liveWhy||'沒有回應')+'。正在重試…');livePoll()});
 async function livePoll0(){
   let j=null;try{const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),15000);const r=await fetch('/api/status',{cache:'no-store',signal:ac.signal}).finally(()=>clearTimeout(tt));if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json();ui.liveErr=false;ui.liveBug=''}catch(e){ui.liveErr=true;ui.liveWhy=String(e&&e.message||e)}
-  if(j)try{if(j.pid&&SRV.pid&&j.pid!==SRV.pid){toast('專案已經切換了，重新載入…');setTimeout(()=>location.reload(),800);return}demoMerge(j);ui.live=j;
+  if(j)try{if(j.pid&&SRV.pid&&j.pid!==SRV.pid){toast('專案已經切換了，重新載入…');setTimeout(()=>location.reload(),800);return}demoMerge(j);if(j.serverTime)j.clockDelta=j.serverTime-Date.now()/1000;ui.live=j;
     if(j.audit_open!==ui.audSrvN){ui.audSrvN=j.audit_open;auditLoad(true).then(()=>{renderCanvas();if(ui.detail)renderInsp();updateCheckBadge()})}if(j.dns_bad!==ui.dnsBad||j.dns_ts!==ui.dnsTs){ui.dnsBad=j.dns_bad||0;ui.dnsTs=j.dns_ts||0;updateCheckBadge()}evCheck(j);if(j.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){const p=await (await fetch('/api/project',{cache:'no-store'})).json();if(p.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){S=normalize(isoLocalMerge(p.project));ui.srvRev=p.rev;I=idx();renderAll();if(unplaced())placeIfNeeded()}}
     else if(ui.view==='map'&&!busy())renderCanvas();
     if(!ui.namesT||Date.now()-ui.namesT>300000){ui.namesT=Date.now();api('/api/names').then(r=>{ui.names=r.macs||{};autoNameSync()}).catch(()=>{})}
@@ -9192,7 +9367,7 @@ async function livePoll0(){
   setLiveChip();lpT=setTimeout(livePoll,ui.liveErr?5000:Math.max(5000,Math.min(30000,((ui.live&&ui.live.interval)||60)*500)))}
 function setLiveChip(){const el=$('liveChip');if(!el||!SRV)return;el.hidden=false;const L=ui.live;
   if(ui.liveErr||!L){el.className='livechip bad';el.title='原因：'+(ui.liveWhy||'沒有回應')+'（會自動重試）';el.innerHTML='<i></i>連不到監控服務';return}
-  const age=Date.now()/1000-(L.ts||0),stale=!L.ts||age>Math.max(180,(L.interval||60)*3);const dv=Object.values(L.devices||{}),off=dv.filter(d=>!d.up).length,pd=Object.values(L.ports||{}).filter(p=>p.up===false).length;
+  const age=Date.now()/1000-(L.ts||0),stale=!L.ts||age>Math.max(180,(L.interval||60)*3);const dv=S.devices.filter(d=>!d.off&&d.ping!==false&&(L.devices?.[d.id]||L.ping?.[d.id])),off=dv.filter(mpAlert).length,pd=Object.values(L.ports||{}).filter(p=>p.up===false).length;
   el.className='livechip '+(stale?'bad':off?'warn':'ok');
   el.innerHTML=`<i></i>${stale?(L.ts?'監控資料過期':'等待第一次輪詢'):'即時'} <b>${L.ts?new Date(L.ts*1000).toLocaleTimeString('zh-TW',{hour12:false}):''}</b>${off?`<span>${off} 台沒回應</span>`:''}${demoOn()?'<span>含示範資料</span>':''}`;
   el.title=`監控服務 v${SRV.version||''}（${SRV.host||''}）：${dv.length} 台設備、${off} 台沒回應、${pd} 個埠離線；每 ${L.interval||60} 秒更新${SRV.edit?'':'。這台電腦只能檢視。'}${ui.liveBug?'。⚠ 畫面更新時出錯：'+ui.liveBug+'（按 F12 看主控台）':''}`}
@@ -9445,8 +9620,9 @@ function wireWifiCard(el,d){el.querySelectorAll('[data-wfm]').forEach(b=>b.oncli
   const ss=el.querySelector('#wfSsid');if(ss){ss.onfocus=()=>snap();ss.oninput=()=>{d.wifi.ssid=ss.value.trim();save()}}}
 
 /* ======================= 右側分頁：設備資訊／網路流量 ======================= */
-function devState(d){if(d&&d.off)return'none';const ld=liveDev(d.id),pg=pingOf(d);if(pg&&pg.st==='down')return'bad';return ld?(ld.up?'ok':'bad'):(pg&&pg.st!=='wait')||flowRate(d)?'ok':'none'}
-function portState(pid){const L=livePort(pid);return L?(L.up===false?'bad':'ok'):'none'}
+function devState(d){if(!d||d.off||d.ping===false)return'none';const ld=liveDev(d.id),pg=pingOf(d);if((pg?.st==='down'||ld?.up===false)&&quietDown(d))return'none';if(pg&&pg.st==='down')return'bad';return ld?(ld.up?'ok':'bad'):(pg&&pg.st!=='wait')||flowRate(d)?'ok':'none'}
+function mpQuietPort(pid){return !!(I?.ports[pid]&&trace(pid).some(h=>h.k==='port'&&quietDown(I.owner[h.p])))}
+function portState(pid){const L=livePort(pid);return L?(L.up===false?(mpQuietPort(pid)?'none':'bad'):'ok'):'none'}
 function devPortsHTML(d){if(!SRV)return'';const rows=d.ports.map(p=>({p,L:ui.live&&ui.live.ports[p.id]})).filter(x=>x.L);if(rows.length<2)return'';
   return`<div class="card"><span class="label">每個埠 <small>點一列看日／週／月／年圖</small></span>${rows.map(({p,L})=>`<div class="prow" data-mrtg="${p.id}"><span class="dot ${L.up?'up':L.up===false?'down':''}"></span><b>埠 ${esc(p.label)}</b><small>${L.in!=null?`↓${fmtBps(L.in)} ↑${fmtBps(L.out)}${L.util!=null?' · '+Math.round(L.util*100)+'%':''}`:L.up===false?'離線':'—'}</small></div>`).join('')}</div>`}
 function clientsHTML(d){const ld=SRV&&ui.live&&ui.live.devices[d.id];const cl=ld&&ld.clients;if(!cl)return'';
@@ -9572,7 +9748,7 @@ function applyClients(apId){if(!canEdit())return;const ap=S.devices.find(x=>x.id
     if(!d.wifi||d.wifi.ap!==apId||(c.band&&d.wifi.band!==c.band)){d.wifi=Object.assign({},d.wifi||{},{ap:apId,band:c.band&&c.band!=='Wi-Fi'?c.band:((d.wifi&&d.wifi.band)||''),auto:true});changed++}
     I=idx();gone.push(...dropCablesTo(d,apId))});
   save();I=idx();renderAll();toast(`無線設備：新增 ${added} 台、更新 ${changed} 台${gone.length?`，移除網路線 ${gone.join('、')}`:''}`,true)}
-function devFlowTab(d){let h=liveDevHTML(d)+flowDevHTML(d)+devPortsHTML(d)+clientsHTML(d);
+function devFlowTab(d){let h=mpButton(d)+liveDevHTML(d)+flowDevHTML(d)+devPortsHTML(d)+clientsHTML(d);
   if(!h.trim())h=`<div class="card"><span class="label">網路流量</span><p class="hint">${d.ip?'這台沒有流量資料。':'先在「設備資訊」填上 IP，監控服務才對得到這台設備。'}${TYPES[d.type].pass?'配線架、資訊座是被動元件，不會有流量資料；請看接在兩端的 Switch 埠。':''}</p></div>`;
   return h}
 function portFlowTab(pid){if(SRV)return liveCardHTML(pid);return`<div class="card"><span class="label">網路流量</span><p class="hint">這是線上版網頁，沒有監控資料。用 netmap.exe 監控服務的網址開啟這張圖，就能看到這個埠的即時流量、24 小時曲線與這段線上的主要使用者。<a href="${MANUAL_URL}#e-srv" target="_blank" rel="noopener">怎麼設定？</a></p></div>`}
@@ -9703,7 +9879,7 @@ async function openDevTraffic(id,view){const d=S.devices.find(x=>x.id===id);if(!
   const status=()=>{const ld=ui.live&&ui.live.devices[d.id],ps=d.ports.map(p=>ui.live&&ui.live.ports[p.id]).filter(Boolean);
     const up=ps.filter(p=>p.up).length,dn=ps.filter(p=>p.up===false).length,busy=ps.filter(p=>p.util!=null||p.in!=null).sort((a,b)=>(b.util??-1)-(a.util??-1)||((b.in||0)+(b.out||0))-((a.in||0)+(a.out||0)))[0];
     const errs=ps.reduce((a,p)=>a+(p.ie||0)+(p.oe||0),0);
-    $('dtState').innerHTML=!ld?'<span class="dtstate">尚未輪詢</span>':ld.up?'<span class="dtstate ok"><i></i>正常</span>':`<span class="dtstate bad" title="${esc(ld.err||'')}"><i></i>${esc(ld.err||'沒有回應')}</span>`;
+    $('dtState').innerHTML=!ld?'<span class="dtstate">尚未輪詢</span>':ld.up?'<span class="dtstate ok"><i></i>正常</span>':quietDown(d)?`<span class="dtstate">${MP_REASON[mpReason(d)]}</span>`:`<span class="dtstate bad" title="${esc(ld.err||'')}"><i></i>${esc(ld.err||'沒有回應')}</span>`;
     $('dtBar').innerHTML=`<div><small>上線埠</small><b>${up}</b></div><div><small>離線埠</small><b class="${dn?'c-bad':''}">${dn}</b></div><div><small>最忙的埠</small><b>${busy?esc(pshort(Object.keys(ui.live.ports).find(k=>ui.live.ports[k]===busy)))+(busy.util!=null?' '+Math.round(busy.util*100)+'%':''):'—'}</b></div><div><small>錯誤封包（最近一次）</small><b class="${errs?'c-bad':''}">${ps.length?errs:'—'}</b></div><div><small>最後輪詢</small><b>${ld&&ld.last?new Date(ld.last*1000).toLocaleTimeString('zh-TW',{hour12:false}):'—'}</b></div>`};
   status();
   let j=null;
@@ -9793,7 +9969,7 @@ function healthMap(){I=I||idx();const M=new Map();const add=(k,r)=>{if(!M.has(k)
   const gws=new Set(S.devices.filter(d=>['fw','router','sw'].includes(d.type)).map(d=>d.ip).filter(Boolean));
   if(gws.size)S.devices.forEach(d=>{if(d.gw&&/^\d+\.\d+\.\d+\.\d+$/.test(d.gw)&&!S.devices.some(x=>x.ip===d.gw))add('dev:'+d.id,`Gateway ${d.gw} 不是圖上任何設備的 IP`)});
   if(SRV&&ui.live){Object.entries(ui.live.ports||{}).forEach(([pid,L])=>{const p=I.ports[pid];if(!p)return;
-      if(L.up===false&&I.cab[pid])add('port:'+pid,'SNMP：這個埠目前離線（沒有連線）');
+      if(L.up===false&&I.cab[pid]&&!mpQuietPort(pid))add('port:'+pid,'SNMP：這個埠目前離線（沒有連線）');
       if((L.ie||0)+(L.oe||0)>0)add('port:'+pid,`SNMP：最近一次輪詢有錯誤封包（進 ${L.ie}、出 ${L.oe}），可能是線材或接頭不良`);
       if(L.util!=null&&L.util>=.9)add('port:'+pid,`SNMP：使用率 ${Math.round(L.util*100)}%，可能壅塞`)});
     Object.entries(ui.live.devices||{}).forEach(([id,D])=>{const d=S.devices.find(x=>x.id===id);if(!D.up&&liveDev(id)&&!quietDown(d))add('dev:'+id,`SNMP：設備沒有回應（${D.err||'逾時'}）`)})}
@@ -9970,7 +10146,7 @@ function openRepair(id,preset){if(!canEdit())return;const old=id?(S.repairs||[])
 /* ---------- 排障：問題 → 查線 → 維修單 ---------- */
 function delFault(f){if(!f||!canEdit())return false;const r=(S.repairs||[]).find(x=>x.id===f.repair);let both=false;if(r)both=confirm('這筆查線已轉成維修單「'+rpTitle(r)+'」。\n要一併刪除維修單嗎？\n（確定＝一併刪除；取消＝只刪查線，維修單保留）');snap();S.faults=S.faults.filter(x=>x!==f);if(both){S.repairs=S.repairs.filter(x=>x!==r);if(ui.rpFocus===r.id)ui.rpFocus=null}else if(r)r.fault=null;if(ui.fault===f.id)ui.fault=null;save();renderAll();toast(both?'已刪除查線紀錄與維修單':'已刪除查線紀錄',true);return true}
 function faultRecovered(f){if(!f||f.closed||f.wasDown===false||!liveOn())return false;const d=S.devices.find(x=>x.id===f.start);if(!d)return false;const l=liveDev(d.id),pg=pingOf(d);return!!((l&&l.up)||(pg&&pg.st==='up'))}
-function quietDown(d){return!!d&&(d.off||d.ping===false||d.type==='end'&&d.kind==='手機')}
+function quietDown(d){return !!mpReason(d)}
 function pendDevs(){I=idx();return S.devices.filter(d=>(d.behind||d.pending)&&!d.ports.some(p=>I.cab[p.id]))}
 /* 待接線清單：照「在哪台交換器後面」分組，到現場逐台接；接上線就自動從清單消失 */
 function openPendList(){const L=pendDevs();const G=new Map();L.forEach(d=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);const k=h?h.id:'';if(!G.has(k))G.set(k,{h,ds:[]});G.get(k).ds.push(d)});const ed=canEdit()&&!ui.ro;
@@ -10695,7 +10871,7 @@ function triRows(down){
   }
   return down.map(x=>devs.get(x.devs[0])).filter(Boolean).map(d=>{
     const {p,port}=triUpstream(d,adj),pg=pingOf(d);
-    const since=pg&&pg.st==='down'&&pg.since>0?+pg.since:0;
+    const since=pg&&pg.st==='down'&&pg.since>0?+pg.since:liveDev(d.id)?.downSince||0;
     const page=pageName(pageOf(d)),rack=d.rack||'',type=d.type==='end'?'終端設備':'網路設備';
     const owner=[...(who.get(d.id)||[])].join('、'),parent=p&&p.name||'';
     const search=[d.name,d.ip,d.mac,d.loc,page,rack,parent,port,owner].join(' ').toLowerCase();
@@ -10722,6 +10898,8 @@ function triAction(k,id,label,style=''){
 }
 function triList(rows){
   const st=triState(),f=st.filters,ed=triCanEdit(),groups=new Map();
+  st.impacts=new Map();
+  for(const x of Object.values(ui.live?.monitor||{}))if(x.root)st.impacts.set(x.root,1+(st.impacts.get(x.root)||0));
   const hits=rows.filter(r=>['type','page','rack','parent'].every(k=>!f[k]||r[k]===f[k])&&r.search.includes((f.q||'').trim().toLowerCase()));
   if(f.order)hits.sort((a,b)=>Number(!a.since)-Number(!b.since)||(a.since-b.since)*(f.order==='old'?1:-1));
   $('trCount').textContent=`${hits.length} / ${rows.length} 台`;
@@ -10731,11 +10909,13 @@ function triList(rows){
     groups.get(k).push(r)
   }
   function row({d,parent,port,since,owner}){
-    const hist=st.last.get(d.id);
-    const last=hist&&hist.since===since?esc(hist.time):SRV&&since?triAction('last',d.id,'查詢','btn-ghost'):'—';
+    const hist=st.last.get(d.id),success=pingOf(d)?.lastReply;
+    const last=success?esc(new Date(success*1000).toLocaleString('zh-TW')):hist&&hist.since===since?esc(hist.time):SRV&&since?triAction('last',d.id,'查詢','btn-ghost'):'—';
+    const count=st.impacts.get(d.id);
     return `<article class="tri-item tr-device">
       <div class="tr-head"><b>${esc(d.name||d.ip||'未命名設備')}</b><span class="tr-down">無回應</span></div>
       <div class="tr-ip">${esc(d.ip||'未設定 IP')}</div>
+      ${count?`<b class="c-warn">影響 ${count} 台下游設備，請優先檢查這台</b>`:''}
       <dl><dt>上游</dt><dd>${esc(parent||'—')}${port?' · '+esc(port):''}</dd>
         <dt>異常持續</dt><dd>${since?tDur(Math.max(0,Date.now()/1000-since)):'—'}</dd>
         <dt>最後回應</dt><dd>${last}</dd><dt>處理人</dt><dd>${esc(owner||'未指派')}</dd></dl>
@@ -10770,7 +10950,7 @@ function triMore(d){
   const act=(k,t,style)=>triAction(k,d.id,t,style);
   modal(`<div class="tr-more"><h2>${esc(d.name||d.ip)}</h2>
     ${triCanEdit()?act('repair','建立維修單','primary'):''}
-    ${act('info','查看設備資訊')}${act('history','變更紀錄')}
+    ${mpButton(d)}${act('info','查看設備資訊')}${act('history','變更紀錄')}
     ${d.ip?act('copy','複製 IP'):''}
     ${triCanEdit()&&d.ip&&d.ping!==false?`<button class="btn danger" data-tri="noping" data-ids="${esc(d.id)}">停止 Ping 監控</button>`:''}
     <button class="btn btn-ghost" data-close>取消</button></div>`)
@@ -10808,9 +10988,12 @@ function renderTriage(){const T=$('triageView');if(!T)return;
   // 監控刷新不替換正在輸入或選擇的控制項，以保留中文輸入法與鍵盤焦點。
   if(filtering&&$('trList')){
     T.querySelector('.tr-overview').innerHTML=sum;
+    T.querySelector('.mp-quiet')?.remove();
+    T.querySelector('.mp-tools')?.insertAdjacentHTML('afterend',mpQuietList());
     triList(st.rows);return
   }
-  const col1=`<div class="tri-col"><h3>① 問題 <small>${checks?'資料異常':'無回應設備'}</small></h3>
+  const col1=`<div class="tri-col"><div class="mp-tools"><h3>① 問題 <small>${checks?'資料異常':'無回應設備'}</small></h3>${ed?'<button class="btn sm" data-manage-mp>監控策略</button>':''}</div>
+    ${checks?'':mpQuietList()}
     ${checks?'':st.rows.length?triControls(st.rows):`<div class="tri-empty">${liveOn()?'目前沒有無回應的設備。':'尚未取得即時監控資料。'}</div>`}
     ${scope==='down'?'':`
     ${(()=>{const n=pendDevs().length;return n?`<h4>待接線的設備</h4><button class="chkcard" data-tri="pend"><span><b>${n} 台還不知道接在哪個孔</b><small>到現場照清單逐台接上</small></span><em class="warn">${n}</em></button>`:''})()}
@@ -10873,7 +11056,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tri],[data
     const box=devBox(ids);if(box)fitTo(box,Math.max(.6,Math.min(ui.zoom,1)));return
   }
   if(k==='noping'){if(!canEdit())return;const ids=b.dataset.ids.split(',');const ds=S.devices.filter(d=>ids.includes(d.id));
-    if(!ds.length||!confirm(`停止 Ping 監控並從排障清單移除以下 ${ds.length} 台設備？\n${ds.slice(0,5).map(d=>d.name||d.ip).join('、')}${ds.length>5?'…':''}\n（之後可以在各設備的「網路流量」分頁重新打開）`))return;snap();ds.forEach(d=>d.ping=false);save();renderAll();toast(`已設定 ${ds.length} 台不要 Ping`,true);return}
+    if(!ds.length||!confirm(`停止 Ping 監控並從排障清單移除以下 ${ds.length} 台設備？\n${ds.slice(0,5).map(d=>d.name||d.ip).join('、')}${ds.length>5?'…':''}\n（之後可以在各設備的「網路流量」分頁重新打開）`))return;snap();ds.forEach(d=>{d.ping=false;d.monitorPolicy={mode:'disabled'}});save();renderAll();toast(`已設定 ${ds.length} 台不要 Ping`,true);return}
   if(k==='newtrace'){setView('map');ui.fpick=true;ui.fopen=true;ui.sim=null;ui.fault=null;renderAll();toast('查線模式：點選有問題的設備');return}
   if(k==='openf'){openFault(id);return}
   if(k==='fclose'){const f=S.faults.find(x=>x.id===id);if(!f||!canEdit())return;snap();f.closed={at:new Date().toISOString(),note:faultRecovered(f)?'設備已恢復回應（監控偵測）':'已處理'};f.note=f.closed.note;save();renderAll();toast('已結案',true);return}
@@ -10905,7 +11088,7 @@ function pageName(id){const p=pageList().find(p=>p.id===id);return p?p.name:''}
 function pgTag(d){return multiPage()&&curPage()!==ALLP&&pageOf(d)!==curPage()?`<span class="pgtag">${esc(pageName(pageOf(d)))}</span>`:''}
 function setPage(id,sel,keep){ui.page=id;prefs.page=id;savePrefs();if(!keep){ui.sel=sel||null;ui.multi.clear();ui.pending=null}if(sel&&ui.view!=='map')setView('map');renderAll();
   requestAnimationFrame(()=>{const did=sel&&(sel.dev||(sel.port&&I.owner[sel.port]&&I.owner[sel.port].id));const b=did?devBox(new Set([did])):devBox();if(b)fitTo(b,did?1.1:1)})}
-function pageDownDevs(id){if(!liveOn())return[];return S.devices.filter(d=>(id===ALLP||pageOf(d)===id)&&!quietDown(d)&&(()=>{const l=liveDev(d.id);return l&&!l.up})())}
+function pageDownDevs(id){if(!liveOn())return[];return S.devices.filter(d=>(id===ALLP||pageOf(d)===id)&&mpAlert(d))}
 function openPageDownModal(pgId){
   const nm=pgId===ALLP?'全部總覽':(pageName(pgId)||'主圖');
   const ed=canEdit()&&!ui.ro;
@@ -10942,7 +11125,7 @@ function openPageDownModal(pgId){
         else{if(ui.view!=='map')setView('map');ui.sel={dev:d.id};ui.detail=d.id;ui.forceTab='info';ui.multi.clear();ui.grp.clear();renderAll();const bx=devBox(new Set([d.id]));if(bx)requestAnimationFrame(()=>fitTo(bx,1.1))}
       }else if(act==='fault'){closeModal();if(ui.view!=='map')setView('map');startFault(d.id)}
       else if(act==='nosnmp'){snap();d.monitor=false;delete d.snmp;save();renderAll();toast(`已停用「${d.name}」的 SNMP 輪詢，保留 Ping 監控（Ctrl+Z 可復原）`,true);draw()}
-      else if(act==='mute'){snap();d.ping=false;save();renderAll();toast(`已將「${d.name}」設為不監控（Ctrl+Z 可復原）`,true);draw()}
+      else if(act==='mute'){snap();d.ping=false;d.monitorPolicy={mode:'disabled'};save();renderAll();toast(`已將「${d.name}」設為不監控（Ctrl+Z 可復原）`,true);draw()}
     });
     if($('pdPoll'))$('pdPoll').onclick=async()=>{const btn=$('pdPoll');btn.disabled=true;btn.textContent='偵測中…';try{await livePoll();renderPages();draw();toast('已更新最新即時狀態',true)}catch(e){toast('重測失敗：'+e.message);btn.disabled=false;btn.textContent='立即重新偵測'}};
     if($('pdAudit'))$('pdAudit').onclick=async()=>{try{await api('/api/audit/run',{body:{}});toast('已啟動圖面比對，完成後將自動更新埠位驗證',true);closeModal()}catch(e){toast(e.message)}};
@@ -11173,6 +11356,7 @@ function openDevMenu(e,d){if(ui.ro||ui.view!=='map')return;const m=$('devmenu'),
   const inUnz=canUnz&&!!(d.unz&&isUnpaired(d));
   const hasLink=d.ports.some(p=>I.cab[p.id])||!!(d.wifi&&d.wifi.ap);
   m.dataset.id=d.id;m.innerHTML=`<span class="amt">${esc(d.name)}</span>
+   ${mpEligible(d)?`<button role="menuitem" data-dm="policy">監控策略與暫停告警<small>${esc(mpLabel(d))}</small></button>`:''}
    <button role="menuitem" data-dm="down" ${down.size<2?'disabled':''} title="只選這台直接底下的終端和 AP、配線架等，不含別台交換器／Hub 和它們底下的設備">選取這台和底下的終端<small>${down.size} 台</small></button>
    <button role="menuitem" data-dm="downall" ${downAll.size<2?'disabled':''} title="連別台交換器／Hub 和它們底下的設備一起選">選取這台和底下全部（含交換器／Hub）<small>${downAll.size} 台</small></button>
    <button role="menuitem" data-dm="downtidy" ${down.size<2?'disabled':''} title="只整理這台底下的終端，不會動到別台交換器和它們的設備">整理這台底下的終端<small>${down.size} 台</small></button>
@@ -11190,6 +11374,7 @@ function openDevMenu(e,d){if(ui.ro||ui.view!=='map')return;const m=$('devmenu'),
 $('devmenu').addEventListener('click',e=>{const b=e.target.closest('[data-dm]');if(!b||b.disabled)return;const m=$('devmenu');const d=S.devices.find(x=>x.id===m.dataset.id);if(!d)return;const a=b.dataset.dm;if(a==='off'){m.hidden=true;setDevOff(d,!d.off);return}
   if(a==='zout'||a==='zin'||a==='z1'){scaleDevs(d,a);const k=+d.scale||1;m.querySelector('.zv').textContent=Math.round(k*100)+'%';m.querySelector('[data-dm="z1"]').disabled=k===1;return}
   m.hidden=true;
+  if(a==='policy'){mpEdit(d);return}
   if(a==='home'){grpMoveIds([d.id],pageList()[0].id);return}
   if(a==='tounz'){putIntoUnz([d.id]);return}
   if(a==='outunz'){removeFromUnz(d);return}
@@ -11309,7 +11494,7 @@ function drawSwitchGroups(R){
   el.innerHTML=h;
 }
 function renderFloors(){const el=$('floors');if(!el)return;el.hidden=true;el.innerHTML='';return;const show=multiPage()&&ui.view==='map';el.hidden=!show;if(!show){el.innerHTML='';return}
-  const cur=curPage(),L=pageList();const downN=id=>S.devices.filter(d=>(id===ALLP||pageOf(d)===id)&&!quietDown(d)&&(()=>{const l=liveDev(d.id);return l&&!l.up})()).length;
+  const cur=curPage(),L=pageList();const downN=id=>pageDownDevs(id).length;
   const mn=(()=>{try{return localStorage.getItem('rt.floorsMin')==='1'}catch(e){return false}})();el.classList.toggle('min',mn);
   const tile=(id,name,n,col)=>{const dn=liveOn()?downN(id):0;return`<button class="flr${id===cur?' on':''}" data-page="${esc(id)}" style="--pc:${col}" title="${esc(name)}：${n} 台設備${dn?`，${dn} 台沒有回應`:''}${id===cur?'（目前這一層）':'：點一下切過去'}"><span class="ft"><span class="fln">${esc(name)}</span><small>${n} 台${dn?` <i class="fld">${dn} 異常</i>`:''}</small></span></button>`};
   el.innerHTML=tile(ALLP,'全部總覽',S.devices.length,'#8B96A8')+L.map(p=>tile(p.id,p.name,S.devices.filter(d=>pageOf(d)===p.id).length,pcol(p.id))).join('')+`<button class="flmin" data-flmin title="${mn?'展開':'收合成圓點'}" aria-label="收合樓層列">${mn?'›':'‹'}</button>`}
@@ -11417,19 +11602,19 @@ function fiberCardHTML(d){if(d.type!=='patch')return'';const ts=(S.trunks||[]).f
 /* ---------- 心跳（Ping） ---------- */
 function pingOf(d){return(SRV||d.demo)&&ui.live&&ui.live.ping?ui.live.ping[d.id]||null:null}
 const PST={up:['正常','ok'],slow:['延遲高','warn'],down:['斷線','bad'],wait:['確認中','none']};
-function pingDot(d){const p=liveOn()&&pingOf(d);if(!p)return'';const s=PST[p.st]||PST.wait;
+function pingDot(d){const p=liveOn()&&pingOf(d);if(!p||d.ping===false)return'';if(p.st==='down'&&quietDown(d))return`<i class="pdot none" title="${MP_REASON[mpReason(d)]}"></i>`;const s=PST[p.st]||PST.wait;
   if(p.how&&p.st!=='down')return`<i class="pdot ok" title="在線（Ping 不通，但${esc(p.how)}）"></i>`;
   return`<i class="pdot ${s[1]}" title="Ping ${s[0]}${p.rtt!=null?' · '+Math.round(p.rtt)+' ms':''}${p.st==='down'?' · '+tDur(Date.now()/1000-p.since):''}"></i>`}
 function pingCardHTML(d){if(!SRV||!d.ip||TYPES[d.type].pass)return'';const p=pingOf(d);const on=!ui.live||ui.live.ping_on!==false;
-  if(d.ping===false)return`<div class="card"><span class="label">心跳（Ping）</span><p class="hint">這台設定成不 Ping。</p>${ui.ro?'':`<label class="checkrow"><input type="checkbox" data-noping="${d.id}" checked> 這台不要 Ping（會休眠的筆電、手機）</label>`}</div>`;
+  if(d.ping===false)return'<div class="card"><span class="label">心跳（Ping）已停用</span></div>';
   if(!on)return'';
   if(!p)return`<div class="card"><span class="label">心跳（Ping）</span><p class="hint">等待第一次 Ping…</p></div>`;
-  const s=PST[p.st]||PST.wait;
-  return`<div class="card pingcard"><span class="label">心跳（Ping） <small><b class="c-${s[1]}">${p.how&&p.st!=='down'?'在線':s[0]}</b>${p.st!=='wait'?` · ${p.st==='down'?'已斷線':'持續'} ${tDur(Date.now()/1000-p.since)}`:''}</small></span>
+  const s=p.st==='down'&&quietDown(d)?[MP_REASON[mpReason(d)],'none']:PST[p.st]||PST.wait;
+  return`<div class="card pingcard"><span class="label">心跳（Ping） <small><b class="c-${s[1]}">${p.how&&p.st!=='down'?'在線':s[0]}</b>${p.st!=='wait'?` · 持續 ${tDur(Date.now()/1000-p.since)}`:''}</small></span>
     <div class="lnums"><div><small>延遲</small><b>${p.rtt!=null?Math.round(p.rtt*10)/10+' ms':p.how?'被擋':'—'}</b></div><div><small>平均</small><b>${p.avg!=null?p.avg+' ms':'—'}</b></div><div><small>${p.quiet?'離線（1 小時）':'遺失（1 小時）'}</small><b class="${p.loss>0?'c-warn':''}">${p.loss!=null?p.loss+'%':'—'}</b></div></div>
     ${p.how&&p.st!=='down'?`<p class="hint" style="margin:6px 0 0">在線：Ping 沒有回應，但${p.how==='這台電腦自己'?'這是執行 netmap.exe 的電腦本身':esc(p.how)+'（多半是 Windows 防火牆擋了 Ping）'}。下面的曲線用綠色標出「在線但不回 Ping」的時間。</p>`:''}
     <div class="pspark" data-pspark="${d.id}"><span class="hint">載入最近一小時…</span></div><div class="devev" data-devev="${d.id}"></div>
-    ${ui.ro?'':`<label class="checkrow"><input type="checkbox" data-noping="${d.id}"> 這台不要 Ping（會休眠的筆電、手機）</label>`}</div>`}
+    ${p.lastOnline?`<div class="hint">最後在線 ${esc(new Date(p.lastOnline*1000).toLocaleString('zh-TW'))}</div>`:''}</div>`}
 async function loadPingSpark(id){const box=document.querySelector(`[data-pspark="${id}"]`);if(!box)return;
   try{const j=await api('/api/pinghist?id='+encodeURIComponent(id));const H=j.hist||[];if(H.length<2){box.innerHTML='<span class="hint">幾次 Ping 之後就會出現曲線。</span>';return}
     const W=300,Hh=54,t0=H[0][0],t1=H[H.length-1][0]||t0+1,mx=Math.max(5,...H.map(x=>Math.max(0,x[1]||0)))*1.15;const X=t=>((t-t0)/Math.max(1,t1-t0))*W,Y=v=>Hh-3-(v/mx)*(Hh-8);
@@ -13043,7 +13228,7 @@ insp.addEventListener('change',e=>{const t=e.target;
     return}
   if(t.id==='pc-rtl'){const d=curObj('d');if(d&&canEdit()){snap();if(t.value)d.prtl=1;else delete d.prtl;save();renderAll();toast('已更新埠號方向')}return}
   if(t.id==='pc-ord'){const d=curObj('d');if(d&&canEdit()){if(t.value)d.pord=t.value;else delete d.pord;save();renderAll();toast('已更新埠號排列')}return}
-  if(t.dataset.noping){const d=S.devices.find(x=>x.id===t.dataset.noping);if(!d||!canEdit())return;snap();if(t.checked)d.ping=false;else delete d.ping;save();renderInsp();toast(t.checked?`${d.name} 不再 Ping`:`${d.name} 恢復 Ping`)}
+
   if(t.dataset.fdp){const d=S.devices.find(x=>x.id===t.dataset.fdp);if(!d||!canEdit())return;snap();d.fiber=t.checked;d.ports.forEach(p=>p.kind=t.checked?'sfp':'rj45');save();renderAll()}
   if(t.dataset.f==='d.ip'){const d=curObj('d');const v=(t.value||'').trim();const o=v&&S.devices.find(x=>x!==d&&(x.ip||'').trim()===v);if(o)toast(`注意：${v} 已經是 ${o.name} 的 IP`);
     /* 手動填了 IP：改成「固定 IP」，不然它會被「跟著 MAC 找 IP」改回 MAC 對應的那個 IP（MAC 填錯時就會一直跳回去） */

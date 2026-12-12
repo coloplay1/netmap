@@ -156,10 +156,114 @@ def ping_method():
 # ───────────────────────── 心跳 ─────────────────────────
 NO_PING_TYPES = {"patch", "seat"}
 
+# 排障與告警使用同一個判定。沒有 monitorPolicy 的舊專案不套用新類型預設。
+def monitor_policy(d):
+    p = d.get("monitorPolicy")
+    p = p if isinstance(p, dict) else {}
+    mode = p.get("mode")
+    kind = d.get("kind") if d.get("type") == "end" else None
+    if not mode:
+        mode = "record" if kind == "手機" else "always"
+    if mode == "auto":
+        if kind in ("筆電", "手機", "平板 / HMI", "平板"): mode = "record"
+        elif kind == "PC 桌機": mode = "schedule"
+        elif kind in ("印表機", "NAS", "NAS 儲存"): mode = "delay"
+        else: mode = "always"
+    if d.get("off") or d.get("ping") is False: mode = "disabled"
+    return {**p, "mode": mode}
+
+
+def policy_reason(d, now, since=None):
+    p = monitor_policy(d)
+    mode = p["mode"]
+    if mode == "disabled": return "disabled"
+    if d.get("maintenance") is True: return "maintenance"
+    if isinstance(d.get("muteUntil"), (int, float)) and d["muteUntil"] > now: return "paused"
+    if mode == "record": return "record"
+    if mode == "delay" and since is not None:
+        minutes = p.get("minutes", 30 if d.get("kind") == "印表機" else 5)
+        if isinstance(minutes, int) and 1 <= minutes <= 10080 and now - since < minutes * 60: return "delay"
+    if mode == "schedule":
+        # 依服務主機當地時間，跨午夜班次歸屬於開始日。無效設定採持續監控。
+        days, start, end = p.get("days", [0, 1, 2, 3, 4]), p.get("start", 540), p.get("end", 1080)
+        if not isinstance(days, list) or not days or not all(isinstance(x, int) and 0 <= x <= 6 for x in days): return ""
+        if not all(isinstance(x, int) and 0 <= x < 1440 for x in (start, end)) or start == end: return ""
+        t = time.localtime(now)
+        m = t.tm_hour * 60 + t.tm_min
+        shift = (t.tm_wday - int(start > end and m < end)) % 7
+        active = start <= m < end if start < end else (m >= start or m < end)
+        if not active or shift not in days: return "schedule"
+    return ""
+
+
+class Monitor:
+    """保留原始上下線紀錄，只有進入告警狀態才通知，且須配對才能通知恢復。"""
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.previous = {"ping": {}, "snmp": {}}
+        self.decisions = {}
+
+    def update(self, source, devices, ping, snmp, parents, now, fails, emit):
+        with self.lock:
+            reasons, state = {}, {}
+            for did, d in devices.items():
+                pg, ld = ping.get(did, {}), snmp.get(did, {})
+                reasons[did] = rr = {}
+                if pg.get("st") == "down":
+                    rr["ping"] = policy_reason(d, now, pg.get("firstFail") or pg.get("since") or now)
+                if ld.get("up") is False and ld.get("via") != "local":
+                    rr["snmp"] = policy_reason(d, now, ld.get("downSince") or now)
+                    if not rr["snmp"] and d.get("monitorPolicy") and ld.get("misses", fails) < fails:
+                        rr["snmp"] = "confirm"
+                if rr:
+                    state[did] = {"reason": "" if "" in rr.values() else next(iter(rr.values()))}
+            # 僅合併有明確上游、確定無回應的終端。上游 Ping 正常但管理協定失敗時不合併。
+            for did, parent in parents.items():
+                if did not in state or state[did]["reason"] or parent not in state or state[parent]["reason"]: continue
+                if ping.get(parent, {}).get("st") in ("up", "slow") or snmp.get(parent, {}).get("up"): continue
+                state[did] = {"reason": "upstream", "root": parent}
+            self.decisions = state
+            old = self.previous[source]
+            current = {}
+            samples = ping if source == "ping" else snmp
+            for did, sample in samples.items():
+                d = devices.get(did)
+                if not d or sample.get("via") == "local" or sample.get("st") == "wait": continue
+                down = source in reasons[did]
+                reason = reasons[did].get(source) if down else policy_reason(d, now)
+                if state.get(did, {}).get("root"): reason = "upstream"
+                was_down, notified = old.get(did, (False, False))
+                # 既有 SNMP 設備啟動時只建立基準，避免重開服務發送大量歷史事件。
+                baseline = source == "snmp" and did not in old and not d.get("monitorPolicy")
+                kind = None
+                if down:
+                    if not reason and not notified and not baseline:
+                        kind = "down" if source == "ping" else "snmp_down"
+                    elif not was_down and not baseline:
+                        kind = "offline"
+                    notified = notified or not reason
+                else:
+                    if was_down:
+                        kind = ("up" if source == "ping" else "snmp_up") if notified and not reason else "online"
+                    notified = False
+                current[did] = (down, notified)
+                if not kind: continue
+                ev = {"kind": kind, "dev": did, "name": d.get("name") or d.get("ip"),
+                      "ip": sample.get("ip") or d.get("ip"), "ts": now, "source": source}
+                if kind in ("online", "offline"):
+                    ev["detail"] = "Ping" if source == "ping" else "SNMP／SSH"
+                elif kind == "snmp_down": ev["detail"] = sample.get("err") or "沒有回應"
+                elif kind == "up" and sample.get("down_at"): ev["down_secs"] = now - sample["down_at"]
+                emit(ev)
+            self.previous[source] = current
+
+
+
 class Pinger:
     """state[設備id] = {"st": up|slow|down|wait, "rtt", "since", "fails", "last", "hist": [[ts, rtt|None], ...]}"""
     def __init__(s, get_devices, settings, on_event=None, log=print, alive=None, resolve=None):
         s.get_devices, s.settings, s.on_event, s.log = get_devices, settings, on_event or (lambda ev: None), log
+        s.on_cycle = None
         s.resolve = resolve   # resolve(d, ip) -> 這次要 Ping 的 IP：DHCP 換了 IP 時跟著 MAC 或電腦名稱（DNS）走
         s.alive = alive   # alive(d, ip) -> 說明字串或 None：Ping 不通時，用其他證據（這台電腦自己、路由器用戶端清單、埠上的流量）判斷還在線
         s.state = {}; s.lock = threading.Lock()
@@ -183,7 +287,7 @@ class Pinger:
         out = []
         for d in s.get_devices():
             ip = str(d.get("ip") or "").strip().split("/")[0]
-            if d.get("ping") is False or d.get("type") in NO_PING_TYPES: continue
+            if monitor_policy(d)["mode"] == "disabled" or d.get("type") in NO_PING_TYPES: continue
             if not ip and not (d.get("track") == "dns" and (d.get("dnsname") or d.get("name"))): continue
             if ip and not re.match(r"^[\w.\-]+$", ip): continue
             out.append((d, ip))
@@ -205,6 +309,11 @@ class Pinger:
                 st = s.state.get(did) or {"st": "wait", "rtt": None, "since": now, "fails": 0, "hist": deque(maxlen=240), "ip": ip}
                 st["ip"] = ip; st["last"] = now; st["hist"].append((now, round(rtt, 1) if rtt is not None else (-1 if how else None)))   # -1＝不回 Ping，但有其他在線證據
                 prev = st["st"]; st["how"] = how
+                if rtt is not None or how:
+                    st["lastOnline"] = now
+                    if rtt is not None: st["lastReply"] = now
+                    st.pop("firstFail", None)
+                else: st.setdefault("firstFail", now)
                 if rtt is None and st["how"]:
                     st["fails"] = 0; st["rtt"] = None
                     new = prev if prev in ("up", "slow") else "up"
@@ -217,7 +326,8 @@ class Pinger:
                     new = "slow" if recent and min(recent) >= slow else "up"
                 if new != prev:
                     st["since"] = now
-                    quiet = d.get("type") == "end" and d.get("kind") == "手機"   # 手機離開、休眠很常見，不發斷線／恢復通知
+                    quiet = bool(policy_reason(d, now, st.get("firstFail")))
+                    if s.on_cycle and (new == "down" or prev == "down"): quiet = True
                     if not quiet and (prev != "wait" or new == "down"):
                         events.append({"kind": {"down": "down", "up": "up", "slow": "slow"}[new] if not (new == "up" and prev == "slow") else "fast",
                                        "dev": did, "name": d.get("name") or ip, "ip": ip, "prev": prev, "rtt": st["rtt"], "ts": now,
@@ -227,6 +337,7 @@ class Pinger:
                 s.state[did] = st
             for k in [k for k in s.state if k not in alive]: s.state.pop(k, None)
         s.last = now
+        if s.on_cycle: s.on_cycle("ping")
         for ev in events:
             try: s.on_event(ev)
             except Exception as e: s.log(f"告警處理錯誤：{e}")
@@ -241,6 +352,8 @@ class Pinger:
                 o = {"st": v["st"], "rtt": v["rtt"], "since": v["since"], "last": v.get("last"), "ip": v.get("ip"), "how": v.get("how"),
                      "loss": round(100 * lost / len(h)) if h else None, "quiet": round(100 * quiet / len(h)) if h else None,
                      "avg": round(sum(ok) / len(ok), 1) if ok else None}
+                for key in ("firstFail", "lastOnline", "lastReply", "down_at", "fails"):
+                    if key in v: o[key] = v[key]
                 if hist: o["hist"] = h[-120:]
                 out[k] = o
             return out
@@ -261,7 +374,7 @@ class Pinger:
 
 
 # ───────────────────────── 告警訊息 ─────────────────────────
-KIND_TEXT = {"down": ("🔴", "斷線"), "up": ("🟢", "恢復連線"), "slow": ("🟡", "延遲變高"), "fast": ("🟢", "延遲恢復正常"),
+KIND_TEXT = {"offline": ("○", "離線紀錄"), "online": ("●", "上線紀錄"), "down": ("🔴", "斷線"), "up": ("🟢", "恢復連線"), "slow": ("🟡", "延遲變高"), "fast": ("🟢", "延遲恢復正常"),
              "port_down": ("🔴", "埠離線"), "port_up": ("🟢", "埠恢復"), "newdev": ("🆕", "新設備加入網路"), "gone": ("⚪", "很久沒出現"),
              "ipchange": ("🔁", "IP 變更"), "test": ("✅", "測試訊息"), "snmp_down": ("🟠", "SNMP 沒有回應"), "snmp_up": ("🟢", "SNMP 恢復"), "back": ("🟢", "重新出現"), "snmp_found": ("🔎", "開始 SNMP 監控"), "drift": ("📐", "圖面和實際不符"), "dns": ("🧭", "DNS 和實際 IP 不符"), "ipconflict": ("⚠️", "IP 衝突")}
 LEVEL = {"down": "bad", "port_down": "bad", "snmp_down": "warn", "slow": "warn", "newdev": "info", "gone": "warn", "ipchange": "info",

@@ -424,6 +424,87 @@ assert _up_map == {"d51": True, "d52": False}, _up_map
 print("LinkWatch.snapshot 2-try verification OK")
 
 
+# 監控策略：模擬時間與狀態，完全不依賴現場設備或通知管道。
+def test_monitor_policy():
+    from unittest.mock import patch
+    import netmap_alert as na
+    import netmap_server as server
+    import time, tempfile
+    def end(k, id="nb"):
+        return {"id": id, "name": id, "type": "end", "kind": k, "ip": "192.0.2.10",
+                "ports": [{"id": id+"p"}], "monitorPolicy": {"mode": "auto"}}
+    def when(day, hour):
+        return int(time.mktime((2026, 12, day, hour, 0, 0, 0, 0, -1)))
+    nb = end("筆電")
+    old = dict(nb); del old["monitorPolicy"]
+    assert na.policy_reason(old, 100) == ""
+    assert na.policy_reason(nb, 100) == na.policy_reason(end("平板 / HMI"), 100) == "record"
+    assert na.policy_reason(end("NAS"), 399, 100) == "delay" and not na.policy_reason(end("NAS"), 400, 100)
+    assert na.policy_reason(end("印表機"), 1899, 100) == "delay"
+    pc = end("PC 桌機")
+    assert not na.policy_reason(pc, when(7, 9)) and na.policy_reason(pc, when(7, 18)) == "schedule"
+    assert na.policy_reason(pc, when(12, 10)) == "schedule"
+    pc["monitorPolicy"] = dict(mode="schedule", days=[0], start=1320, end=360)
+    assert not na.policy_reason(pc, when(8, 5)) and na.policy_reason(pc, when(8, 6)) == "schedule"
+    st = server.Store(tempfile.mkdtemp())
+    st.settings["ping_fails"] = 2
+    st.set_project({"devices": [nb], "cables": []})
+    sv = server.Service(st, log=lambda msg: None)
+    pushed = []
+    sv.notifier.push = lambda ev: pushed.append(ev["kind"])
+    def tick(t, reply=None):
+        with patch.object(time, "time", return_value=t):
+            sv.pinger._probe = lambda d, ip, tmo: (reply, None, ip)
+            sv.pinger.cycle()
+    tick(90, 2)
+    tick(100)
+    assert sv.pinger.snapshot()["nb"]["st"] == "up"
+    tick(130)
+    assert sv.monitor.decisions["nb"]["reason"] == "record" and not pushed
+    assert sv.pinger.snapshot()["nb"]["lastReply"] == 90
+    tick(150, 3)
+    assert [e["kind"] for e in st.events()][:2] == ["online", "offline"] and not pushed
+    d = st.project["devices"][0]
+    d["monitorPolicy"] = {"mode":"delay", "minutes":5}
+    tick(200); tick(230); tick(499)
+    assert not pushed and sv.monitor.decisions["nb"]["reason"] == "delay"
+    tick(500); tick(530); tick(560, 1)
+    assert pushed == ["down", "up"], pushed
+    d.update(monitorPolicy={"mode":"always"}, muteUntil=700)
+    tick(600); tick(630); tick(699)
+    assert len(pushed) == 2
+    tick(700); tick(730, 1)
+    assert pushed == ["down", "up"] * 2
+    d["maintenance"] = True
+    tick(800); tick(830); tick(860, 3)
+    assert len(pushed) == 4
+    d["maintenance"] = False
+    d["monitorPolicy"] = {"mode":"disabled"}
+    assert not sv.pinger.targets()
+    d["monitorPolicy"] = {"mode":"always"}
+    sw = dict(id="sw", type="sw", name="SW", ports=[{"id":"swp"}])
+    project = {"devices":[d,sw], "cables":[{"a":"swp","b":"nbp"}]}
+    parents = server.monitor_parents(project)
+    assert parents == {"nb":"sw"}
+    mon = na.Monitor()
+    events = []
+    def update(pg, snmp=None, src="ping"):
+        mon.update(src, {"nb":d, "sw":sw}, pg, snmp or {}, parents, 900, 2, events.append)
+    down, up = {"st":"down"}, {"st":"up"}
+    update({"sw":down,"nb":down})
+    assert mon.decisions["nb"]["root"] == "sw"
+    assert [e["dev"] for e in events if e["kind"]=="down"] == ["sw"]
+    update({"sw":up,"nb":down})
+    assert not mon.decisions["nb"]["reason"] and len([e for e in events if e["kind"]=="down"]) == 2
+    update({"sw":up,"nb":up})
+    update({}, {"nb":{"up":False,"misses":1}}, "snmp")
+    assert mon.decisions["nb"]["reason"] == "confirm"
+    update({}, {"nb":{"up":False,"misses":2}}, "snmp")
+    assert events[-1]["kind"] == "snmp_down"
+    d["monitorPolicy"] = {"mode":"record"}
+    update({}, {"nb":{"up":True}}, "snmp")
+    assert events[-1]["kind"] == "online"
+    print("Monitor policy / history / confirmation / delay / schedule / upstream OK")
 
-
+test_monitor_policy()
 
