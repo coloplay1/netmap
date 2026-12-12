@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.55.0 · netmap.exe v1.20.29</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.56.0 · netmap.exe v1.20.30</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.55.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.56.0</a>
   </div>
 </div>
 
@@ -690,8 +690,20 @@ code,td,li,p{overflow-wrap:anywhere}
 </ol>
 <div class="tip">線上版只讀取偵測資訊，包括版本、連接埠和設備總數。完整圖面與即時統計要到服務網址查看。勾選自動進入後，只有偵測到單一、符合先前連接埠的服務才會自動切換。</div>
 
+<h3 id="e-policy">設備監控策略</h3>
+<p>使用本地監控服務 v1.20.30 以上。點「排障 → 監控策略」搜尋名稱、IP 或類型，也能在圖上按設備右鍵，或從設備的「網路流量」分頁進入。網頁版可以編輯並儲存策略，須由監控服務執行。</p>
+<p><b>原來的筆電仍出現異常？</b> 舊設備沿用原設定。搜尋「筆電」後選一台，選「僅記錄狀態」，按「儲存策略」或「套用至同類型」。批次操作會覆蓋同類型的自訂策略，包括重新開啟已停用的 Ping，請核對數量再確認。</p>
+<ul>
+<li><b>持續監控</b>適用交換器、路由器、AP、防火牆、伺服器。Ping 需連續失敗達設定次數才告警。</li>
+<li><b>延遲告警</b>可設 1 到 10080 分鐘。新 NAS 預設 5 分鐘、印表機 30 分鐘。自首次失敗起算，達到連續失敗門檻與等待時間後才告警。</li>
+<li><b>排程監控</b>可選星期、開始與結束時間。新桌機預設週一至週五 09:00–18:00。依服務主機當地時間判斷，跨午夜依開始日計算。若上班時仍離線，下次輪詢會重新判定。</li>
+<li><b>僅記錄狀態</b>適用新筆電、手機與平板。繼續 Ping 並保留上下線事件，可在「一般離線與暫緩告警」查看。</li>
+<li><b>停用監控</b>停止 Ping 及設備離線告警。原本設定的流量採集可以繼續運作。</li>
+</ul>
+<p>暫停 1 小時、8 小時、到明天（操作端次日零時），或設為維護中。維護需手動恢復。暫停期間保留原策略及狀態歷史，批次套用不改動暫停期限。設定儲存後，監控服務於下一輪依新策略判定。</p>
+<p>當唯一可判定的上游網路設備也無回應時，排障中心顯示上游與受影響台數，下游終端收合。上游恢復後仍離線的終端會再依自己的策略判斷。多條路徑或上游仍有在線證據時，不合併故障。</p>
 <h3 id="e-ping">心跳與事件</h3>
-<p>監控服務每 30 秒 Ping 一次圖上所有有 IP 的設備（電腦、印表機、攝影機也算），不需要 SNMP。</p>
+<p>監控服務預設每 30 秒 Ping 一次圖上已開啟心跳且有 IP 的設備（電腦、印表機、攝影機也算），不需要 SNMP。</p>
 <figure><img src="manual/lamps.jpg" alt="Ping 燈號" loading="lazy"><figcaption>設備名稱前的燈號：綠＝正常、黃＝延遲偏高、紅（閃爍）＝斷線。斷線的設備外框變紅並標「斷線」；SNMP 沒回應但 Ping 得到的標「SNMP 無回應」。</figcaption></figure>
 <div class="grid2" style="align-items:start">
 <figure class="narrow" style="margin:6px 0"><img src="manual/ping-panel.jpg" alt="設備的心跳卡片" loading="lazy"><figcaption>設備屬性的「網路流量」分頁：心跳狀態、延遲、平均與遺失率，以及最近一小時的延遲曲線（畫面中的位址已遮蔽）。</figcaption></figure>
@@ -699,7 +711,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <li>點設備 ▸「網路流量」分頁：目前延遲、平均、最近一小時的遺失率、延遲曲線（紅色直條＝那次沒回應），以及這台的最近事件。</li>
 <li>連續失敗 2 次才算斷線，避免一次掉包就誤報。次數、間隔、延遲門檻可以在設定裡改。</li>
 <li>設備擋 ICMP 時，會改試幾個常用的 TCP 埠（對方回「拒絕連線」也代表它在線）。</li>
-<li>類型是<b>手機</b>的設備斷線只標灰色「離線」，不算故障、不發通知。會休眠的筆電可以勾「這台不要 Ping」，避免下班後一直顯示斷線。</li>
+<li>筆電、手機、平板可選「僅記錄狀態」，保留連線紀錄，離線不列為故障。</li>
 </ul></div>
 <p>右上角的<b>鈴鐺</b>是事件紀錄：設備斷線與恢復（附斷了多久）、主幹埠離線、SNMP 沒回應、新設備加入、IP 變更都會記下來，保留 180 天，可以下載 CSV。有新事件時鈴鐺會顯示數字，發生異常時畫面上也會跳提示。</p>
 <figure><img src="manual/events.jpg" alt="事件紀錄" loading="lazy"></figure>
@@ -1256,7 +1268,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.55.0　排障中心、按鈕重疊修正與介面密度</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>修正拖曳預覽樣式造成的文字重疊及按鈕無法點選。</li><li>排障中心可依狀態切換，搜尋、篩選及排序無回應設備，分開顯示群組與單台操作。</li><li>面板新增精簡、標準、舒適三種密度，調整對話框、屬性欄、表格與浮動工具列。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.56.0　設備監控策略、一般離線與維護模式</b><span class="tag new">最新 · 2026-12-12</span><span class="tag">netmap.exe 1.20.30</span></div><ul><li>新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。</li><li>提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。</li><li>一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.55.0　排障中心、按鈕重疊修正與介面密度</b><span class="tag">2026-12-12</span></div><ul><li>修正拖曳預覽樣式造成的文字重疊及按鈕無法點選。</li><li>排障中心可依狀態切換，搜尋、篩選及排序無回應設備，分開顯示群組與單台操作。</li><li>面板新增精簡、標準、舒適三種密度，調整對話框、屬性欄、表格與浮動工具列。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.53.0　動態首頁、監控快捷入口與啟動偏好設定</b><span class="tag">2026-12-12</span></div><ul><li>選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。</li><li>首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。</li><li>簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.52.0　新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度</b><span class="tag">2026-12-10</span></div><ul><li>在「檔案 ▸ 匯入資料 ▸ 弱掃／修補清單（亮顯拓樸）…」、「排障中心 ▸ 檢查」與快速指令面板（Ctrl+K）新增弱點／資安通報修補追蹤功能：支援上傳 CSV／TSV 檔或直接貼上 OpenVAS／Nessus／Microsoft Defender／WSUS／通報信件文字，自動擷取 IP、主機名稱、MAC、CVE 與嚴重度並對應圖上設備。</li><li>一鍵在拓樸圖亮顯受影響設備（上方顯示懸浮修補進度條、淡化無關設備並自動縮放對焦），同時在機櫃視圖（標出機櫃與 U 位）與平面圖（含座位連線電腦）同步顯示「🛡」警示徽章，迅速掌握實體位置、上游交換器埠與使用人。</li><li>支援逐台切換修補狀態（待處理／處理中／已修補／不受影響）、點擊設備屬性卡直接更新狀態、一鍵轉成維修單、把不在圖上的 IP 一鍵加入圖面，以及匯出修補進度 CSV；專案資料同步保存於 project.json 與本機備援鏡像。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.25　修正整理好設備後處理其他設備導致原本排版莫名變亂的問題</b><span class="tag">2026-12-08</span></div><ul><li>修正修改任一台設備埠數／型號預設（setCounts）會觸發全域 relaxLayout() 把整張畫布上所有其他設備往右往下推亂的問題：現在只調整該設備本身，絕不搬動旁邊或其他區域已經排好的設備；「全部收成圖示」也不再推動既有排版。</li><li>修正未配對虛線框自動整理（drawUnz／autoGatherUnz／putIntoUnz）在增減單台設備時會整框重排覆蓋既有位置的問題：現在有設備接上線、刪除或移出框外時，其餘設備一律留在原位不重排；新設備加入既有框時只追加在下方空位（appendToUnz），不再動到已排好的設備。</li><li>修正儲存專案（projData）漏存未配對框邊界（S.unzR）與刪除設備／拔除上游線／刪光纖束／平面圖拔線時未把剛變未配對的下游設備標記為維持原位（unzOut），導致重整或處理其他設備時整批已排好的設備被吸進未配對框打亂的問題。</li><li>修正重整頁面或伺服器同步輪詢（placeIfNeeded／livePoll0）在卡片縮放或緊密排列時誤判重疊超過 50% 而整張圖自動重排（autoLayout）並覆寫伺服器的問題，並修補非同步輪詢與編輯中的競態條件；掃描合併防重疊（unstackDevs）改為固定既有設備，只微調新加入撞到的設備。</li></ul></div>
@@ -1542,7 +1555,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.55.0 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.56.0 · netmap.exe v1.20.30 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

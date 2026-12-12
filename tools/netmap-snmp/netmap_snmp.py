@@ -1101,6 +1101,8 @@ def build(devs, extra_lldp=True, fdb=True, max_macs_per_port=4, resolve=True, re
                 if hub_d is None: add_cable(hp["id"] if hp else pid, e["ports"][0]["id"])
             if hub_d is not None and skipped:
                 hub_d["note"] += f"；另有 {len(skipped)} 個查不到 IP 的 MAC 未放入圖中：" + "、".join(skipped[:30]) + ("…" if len(skipped) > 30 else "")
+    for device in project.get("devices", []):
+        if device.get("type") == "end": device.setdefault("monitorPolicy", {"mode": "auto"})
     return project
 
 # ───────────────────────── driver ─────────────────────────
@@ -1487,6 +1489,8 @@ def discover(targets, log=print, progress=None, stop=lambda: False, link_gateway
         else ("，其他先接到路由器（實際接法請確認；有路由器 SSH 時會自動修正）" if link_gateway and gwdev else "")
     )
     log(f"完成：{len(D)} 台設備" + (f"，{nwifi} 台看起來是 Wi‑Fi（隨機 MAC 或 Wi‑Fi 網卡）" if nwifi else "") + link_msg)
+    for device in project.get("devices", []):
+        if device.get("type") == "end": device.setdefault("monitorPolicy", {"mode": "auto"})
     return project
 
 DEFAULTS = dict(community="public", version="2c", user=None, auth_proto="SHA", auth_key=None, priv_proto="AES", priv_key=None, context="",

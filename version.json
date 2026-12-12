@@ -1,8 +1,8 @@
 {
- "web": "3.55.0",
+ "web": "3.56.0",
  "exe": "1.20.29",
  "date": "2026-12-12",
- "title": "排障中心、按鈕重疊修正與介面密度",
+ "title": "設備監控策略、一般離線與維護模式",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

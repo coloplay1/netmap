@@ -33,7 +33,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.29"
+VERSION = "1.20.30"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -1643,6 +1643,25 @@ def snmp_ports(cli):
     return out
 
 
+def policy_gate(d, peer, now):
+    return any(item and na.policy_reason(item, now) for item in (d, peer))
+
+
+def monitor_parents(project):
+    # 沿既有配線穿過被動元件。多條不同路徑時不推斷，以免隱藏獨立故障。
+    far, _, _ = far_ends(project)
+    result = {}
+    for d in project.get("devices", []):
+        if d.get("type") != "end" or d.get("kind") == "ISP 數據機": continue
+        links = {far[p["id"]]["id"] for p in d.get("ports", []) if p.get("id") in far}
+        ap = (d.get("wifi") or {}).get("ap")
+        if ap: links.add(ap)
+        if not links and d.get("behind"): links.add(d["behind"])
+        if len(links) == 1: result[d["id"]] = next(iter(links))
+    infra = {d["id"] for d in project.get("devices", []) if d.get("type") in INFRA_TYPES}
+    return {k: v for k, v in result.items() if v in infra}
+
+
 class Poller:
     def __init__(s, store, log=print, emit=None):
         s.store, s.log = store, log
@@ -1861,7 +1880,14 @@ class Poller:
                         inv.append((d.get("name") or host, [{"mac": c["mac"], "ip": c["ip"], "name": c.get("name"), "wireless": bool(c.get("wireless")), "via": c.get("band") or c.get("iface")} for c in r["dev"]["clients"]]))
         s.store.add_samples(rows, {pid: p.get("speed") for pid, p in ports.items()})
         old = s.status
-        s.status = {"ts": int(time.time()), "devices": devs, "ports": ports}
+        now = int(time.time())
+        for did, item in devs.items():
+            if item.get("up") is False:
+                last = old.get("devices", {}).get(did, {})
+                item["downSince"] = last.get("downSince", now)
+                item["misses"] = last.get("misses", 0) + 1
+        s.status = {"ts": now, "devices": devs, "ports": ports}
+        if getattr(s, "on_cycle", None): s.on_cycle("snmp")
         try: s.transitions(old, s.status)
         except Exception as e: s.log(f"事件判斷錯誤：{e}")
         try: s.inventory(inv)
@@ -1894,7 +1920,7 @@ class Poller:
         if not old.get("ts"): return
         proj = s.store.project; byid = {d["id"]: d for d in proj.get("devices", [])}
         far, owner, port = far_ends(proj)
-        for did, st in new["devices"].items():
+        for did, st in ([] if getattr(s, "on_cycle", None) else new["devices"].items()):
             o = old["devices"].get(did)
             if not o or o.get("up") == st.get("up") or st.get("via") == "local": continue
             d = byid.get(did) or {}
@@ -1906,6 +1932,7 @@ class Poller:
             p, d, fd = port.get(pid) or {}, owner.get(pid) or {}, far.get(pid)
             if p.get("alert") in (False, "off"): continue
             if not (p.get("alert") in (True, "on") or (fd and fd.get("type") in INFRA_TYPES) or (fd and fd.get("type") == "end" and fd.get("kind") in ("伺服器", "NAS", "NVR 錄影主機", "ISP 數據機"))): continue
+            if policy_gate(d, fd, new["ts"]): continue
             s.emit({"kind": "port_up" if st["up"] else "port_down", "dev": d.get("id"), "port": pid, "name": d.get("name", ""), "port_name": f"埠 {p.get('label', '')}" + (f" → {fd.get('name')}" if fd else ""), "ts": new["ts"]})
 
     def inventory(s, inv):
@@ -2355,7 +2382,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             last_ev = st.events(0, 1)
             return s._send(200, {"rev": st.rev, "pid": st.pid, "ts": stat.get("ts", 0), "interval": st.settings.get("interval", 60), "running": po.running,
                                  "devices": stat.get("devices", {}), "ports": stat.get("ports", {}), "edit": s.can_edit(), "admin": s.is_admin(),
-                                 "ping": sv.pinger.snapshot() if sv else {}, "ping_on": bool(st.settings.get("ping_enabled", True)),
+                                 "monitor": sv.monitor.decisions if sv else {}, "serverTime": int(time.time()),
+                                 "ping": sv.pinger.snapshot() if sv and st.settings.get("ping_enabled", True) else {}, "ping_on": bool(st.settings.get("ping_enabled", True)),
                                  "ev": last_ev[0]["id"] if last_ev else 0, "audit_open": st.audit_open(),
                                  "dns_bad": po.dns_bad_count(), "dns_ts": (po.dns_last or {}).get("ts", 0)})
         if u.path == "/api/dnscheck":
@@ -2760,6 +2788,8 @@ class Service:
         s.auth = Auth()
         s.notifier = na.Notifier(lambda: s.store.settings.get("alerts"), s.resolve_channel, log)
         s.pinger = na.Pinger(lambda: [d for d in s.store.project.get("devices", []) if not d.get("demo")], lambda: s.store.settings, s.emit, log, alive=s.alive_hint, resolve=s.resolve_target)
+        s.monitor = na.Monitor()
+        s.pinger.on_cycle = s.poller.on_cycle = s.monitor_cycle
         s.linkwatch = LinkWatch()
         s._macip = (0, {}); s._dnsc = {}
 
@@ -2768,6 +2798,7 @@ class Service:
         ok = s.store.project_switch(pid)
         if ok:
             s.linkwatch.stop()
+            s.monitor = na.Monitor()
             s.poller.reset(); s.pinger.reset(); s._macip = (0, {}); s._dnsc = {}
             try: s.poller.poke()
             except Exception: pass
@@ -2826,11 +2857,25 @@ class Service:
             if p and p.get("up") and max(p.get("in") or 0, p.get("out") or 0) > 2000: return "埠上有流量"
         return None
 
+    def monitor_cycle(s, source):
+        project = s.store.project
+        devices = {d["id"]: d for d in project.get("devices", []) if not d.get("demo")}
+        cfg = s.store.settings
+        pg = s.pinger.snapshot() if cfg.get("ping_enabled", True) else {}
+        snmp = s.poller.status.get("devices", {})
+        s.monitor.update(source, devices, pg, snmp, monitor_parents(project), int(time.time()),
+                         max(1, int(cfg.get("ping_fails") or 2)), s.emit)
+
     def emit(s, ev):
+        if ev["kind"] in ("gone", "back") and ev.get("mac"):
+            mac = norm_mac(ev["mac"])
+            d = next((x for x in s.store.project.get("devices", []) if mac and norm_mac(x.get("mac")) == mac), None)
+            if d and (na.policy_reason(d, time.time()) or s.monitor.decisions.get(d["id"], {}).get("root")):
+                ev = dict(ev, kind="offline" if ev["kind"] == "gone" else "online", dev=d["id"], detail="設備清單")
         try: s.store.add_event(ev)
         except Exception as e: s.log(f"事件寫入失敗：{e}")
         if ev["kind"] in ("down", "port_down", "newdev", "gone", "snmp_down"): s.log("事件：" + na.event_line(ev).split(" ", 1)[-1])
-        s.notifier.push(ev)
+        if ev["kind"] not in ("offline", "online"): s.notifier.push(ev)
 
     def resolve_channel(s, ch):
         c = dict(ch)
