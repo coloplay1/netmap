@@ -4609,8 +4609,8 @@ function nudgeClearOfInsp(s){
     }
   }
 }
-function renderInsp(){const box=$('insp'),el=$('inspBody');const s=ui.sel;I=I||idx();el.style.removeProperty('--tc');let title='';
-  const wasOpen=box.classList.contains('open'),wasFull=!wasOpen&&s&&mapWasInFrame()?mapCamera():null;
+function renderInsp(previousCamera){const box=$('insp'),el=$('inspBody');const s=ui.sel;I=I||idx();el.style.removeProperty('--tc');let title='';
+  const wasOpen=box.classList.contains('open'),wasFull=!wasOpen&&s&&mapWasInFrame()?(previousCamera||mapCamera()):null;
   const close=()=>{
     // 在收起側欄、畫布尺寸改變前，先確認使用者是否移動過視角。
     const before=takeDrawerCamera();
@@ -4988,8 +4988,11 @@ function qPad(){const q=$('q'),qc=$('qcount'),sb=q&&q.closest('.searchbox');if(!
   if($('qbox'))$('qbox').classList.toggle('on',!!ui.boxMode);
   if(on){qc.classList.remove('qslim','qslim2');if(q.offsetWidth<110)qc.classList.add('qslim');if(q.offsetWidth<78)qc.classList.add('qslim2')}}
 addEventListener('resize',()=>{try{qPad()}catch(e){}});
-function renderAll(){if(ui.view==='map')renderCanvas();else{I=idx();computeRunVlans();ui.match=computeMatches();$('qcount').hidden=!ui.match;if(ui.match)$('qn').textContent=ui.match.count?`${ui.match.count} 筆`:'沒有結果';qPad()}
-  renderInsp();renderFault();if(ui.view==='overview')renderOverview();if(ui.view==='table')renderTable();if(ui.view==='rack')renderRack();if(ui.view==='triage')renderTriage();if(ui.view==='plan')renderPlan();updateTriBadge();renderGameHUD();
+function renderAll(){
+  // 選取設備會改變文字顯示及可捲動邊界，重繪前先記住原本的視角。
+  const previousCamera=ui.view==='map'&&ui.sel&&!$('insp').classList.contains('open')&&ui.offX!=null&&ui._bPage===curPage()&&mapWasInFrame()?mapCamera():null;
+  if(ui.view==='map')renderCanvas();else{I=idx();computeRunVlans();ui.match=computeMatches();$('qcount').hidden=!ui.match;if(ui.match)$('qn').textContent=ui.match.count?`${ui.match.count} 筆`:'沒有結果';qPad()}
+  renderInsp(previousCamera);renderFault();if(ui.view==='overview')renderOverview();if(ui.view==='table')renderTable();if(ui.view==='rack')renderRack();if(ui.view==='triage')renderTriage();if(ui.view==='plan')renderPlan();updateTriBadge();renderGameHUD();
   if(ui.focus){const n=$(fid(ui.focus));ui.focus=null;if(n&&!n.disabled&&matchMedia('(pointer:fine)').matches){n.focus();n.select&&n.select()}}}
 
 /* ---------- export ---------- */
