@@ -19,6 +19,8 @@ module.exports=async function testWelcome(browser){
   await page.addInitScript(()=>{
     window.fetch=async url=>{
       const u=new URL(url,location.href);
+      if(u.pathname==='/netmap/version.json'&&sessionStorage.releaseVersion)
+        return Response.json({exe:sessionStorage.releaseVersion});
       if(u.hostname!=='127.0.0.1'||u.pathname!=='/api/ping')return new Response('',{status:404});
       const ports=JSON.parse(sessionStorage.testPorts||'[]');
       if(!ports.includes(+u.port))return new Response('',{status:404});
@@ -34,6 +36,13 @@ module.exports=async function testWelcome(browser){
     await page.click('.wpick[data-wm="local"]');
     await shown('#wGuide .big');
     assert.match(await page.innerText('#wDet'),/未偵測/);
+    const releaseLabel=page.locator('#wGuide [data-exe-version]');
+    assert.equal(await releaseLabel.innerText(), '1.20.30');
+    await page.evaluate(async()=>{sessionStorage.releaseVersion='1.20.31';await loadVer()});
+    assert.equal(await releaseLabel.innerText(), '1.20.31');
+    await page.evaluate(async()=>{sessionStorage.releaseVersion='1.20.29';await loadVer();delete sessionStorage.releaseVersion});
+    assert.equal(await releaseLabel.innerText(), '1.20.31');
+    console.log('  ✓ 首頁下載版本首次載入、即時更新及防止回退');
     await ports([8080]);
     await page.click('#wDetRe');
     await shown('#wDetGo');
