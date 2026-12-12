@@ -76,3 +76,34 @@ module.exports=async browser=>{
     }finally{await context.close()}
   }
 }
+// 在服務測試頁的最後模擬沒有新事件的狀態更新與歷史資料，不將測試資料寫回服務。
+module.exports.service=async p=>{
+  await p.evaluate(()=>{
+    clearTimeout(lpT);
+    save=()=>{};
+    const orig=api,now=Math.floor(Date.now()/1000);
+    api=async (url,...args)=>{
+      if(url.startsWith('/api/pinghist'))return {hist:[[now-200,8],[now-150,-1],[now-100,null]]};
+      if(url.startsWith('/api/cooutage?'))return {groups:[{devices:[{id:'ci1'},{id:'ci2'}],count:4,paired:3}]};
+      return orig(url,...args)
+    };
+    const dev=id=>({id,name:id,type:'end',kind:'電腦',ip:'192.0.2.'+id.slice(-1),ports:[],pending:true});
+    S.devices.push(dev('ci1'),dev('ci2'));S.coIgnore=[];
+    prefs.layers.live=1;ui.live={devices:{},ports:{},ping:{ci1:{since:now-100,st:'down'}},ev:0};
+    ui.sel=null;ui.ro=false;setView('triage');
+    window.expectedPing=new Date((now-200)*1000).toLocaleString('zh-TW',{hour12:false})
+  });
+  await p.click('[data-tri="last"][data-id="ci1"]',{timeout:5000});
+  assert.ok(await p.evaluate(()=>$('trList').textContent.includes(window.expectedPing)));
+  await p.fill('[data-tr-filter="q"]','ci1');
+  assert.ok(await p.evaluate(async()=>{
+    const input=document.activeElement;
+    ui.live.ping.ci1.st='up';await evCheck(ui.live);
+    return input===document.activeElement&&input.value==='ci1'&&!$('trList').querySelector('.tr-device')
+  }));
+  await p.evaluate(()=>openCoOutage());
+  await p.click('[data-coign]',{timeout:5000});
+  await p.click('[data-coresetign]',{timeout:5000});
+  assert.ok(await p.isVisible('[data-coign]'));
+  console.log('  ✓ 排障零事件刷新、搜尋焦點、成功 Ping、群組忽略與重設')
+}

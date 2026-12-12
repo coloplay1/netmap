@@ -660,6 +660,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     ok(await p.evaluate(r0=>ui.srvRev>r0,r0),'修改會存回服務');
     ok(await p.evaluate(async()=>{const j=await api('/api/projects');return Array.isArray(j.list)}),'專案清單 API');
     ok(await p.evaluate(async()=>{const j=await api('/api/cooutage');return Array.isArray(j.groups)}),'同斷同復推斷 API');
+    await require("./triage").service(p);
     ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   }catch(e){ok(false,'連不到服務：'+e.message)}
   await b.close();console.log(fails?`\n${fails} 項失敗`:'\n全部通過');process.exit(fails?1:0)})();

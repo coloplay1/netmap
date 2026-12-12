@@ -9188,6 +9188,7 @@ async function livePoll0(){
     autoLinkSync();refreshLiveCard();ui.dtRefresh&&ui.dtRefresh();ui.wlRefresh&&ui.wlRefresh();flowRefresh().then(()=>{if(ui.flow&&ui.flow.t!==ui.flowDrawn){ui.flowDrawn=ui.flow.t;if(ui.sel&&!$('modalRoot').innerHTML&&!($('insp').contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))renderInsp()}})}
   catch(e){ui.liveBug=String(e&&e.message||e);console.error('livePoll',e)}   /* 連得到服務、只是畫面更新出錯：不要誤報成「連不到」 */
   if(ui.liveErr&&ui.wlRefresh)ui.wlRefresh();
+  if(ui.liveErr&&ui.view==='triage')renderTriage();
   setLiveChip();lpT=setTimeout(livePoll,ui.liveErr?5000:Math.max(5000,Math.min(30000,((ui.live&&ui.live.interval)||60)*500)))}
 function setLiveChip(){const el=$('liveChip');if(!el||!SRV)return;el.hidden=false;const L=ui.live;
   if(ui.liveErr||!L){el.className='livechip bad';el.title='原因：'+(ui.liveWhy||'沒有回應')+'（會自動重試）';el.innerHTML='<i></i>連不到監控服務';return}
@@ -10258,7 +10259,7 @@ function attachToExistingNet(netId,devIds){
   return true;
 }
 function openCoOutage(){
-  const ed=canEdit()&&!ui.ro;
+  const ed=triCanEdit();
   if(!SRV){
     modal(`<h2>📊 同斷同復推斷 HUB</h2>
       <p class="hint">監控服務（<code>netmap.exe</code>）會持續記錄每台設備的 Ping 斷線與恢復時間（保存 180 天）。當某幾台有線設備在歷史紀錄中<b>多次在同一個時間窗內一起斷線、並在 2 小時內一起恢復</b>（自動排除 Wi-Fi、隔夜關機與全公司斷網），系統就會以高／中信心度推斷它們串在同一台未管理 HUB／交換器下。</p>
@@ -10779,7 +10780,7 @@ async function triLast(b,id){
   b.disabled=true;b.textContent='查詢中…';
   try{
     const j=await api('/api/pinghist?id='+encodeURIComponent(id));
-    const hit=(j.hist||[]).slice().reverse().find(([t,v])=>t<=r.since&&Number.isFinite(v)&&v>=0);
+    const hit=(j.hist||[]).slice().reverse().find(([t,v])=>t>0&&t<=r.since&&Number.isFinite(v)&&v>=0);
     const time=hit?new Date(hit[0]*1000).toLocaleString('zh-TW',{hour12:false}):'近期無成功紀錄';
     st.last.set(id,{since:r.since,time});
     if(st===ui.tri&&$('trList'))triList(st.rows)
@@ -10792,18 +10793,23 @@ function triCount(){let n=triDown().length;try{n+=checkCounts().total}catch(e){}
 function updateTriBadge(){const b=$('triBadge');if(!b)return;const n=triCount();b.textContent=n?(n>99?'99+':n):'';b.title=n?`${n} 個問題待處理`:''}
 function renderTriage(){const T=$('triageView');if(!T)return;
   const st=triState(),scope=st.scope;
-  if(T.contains(document.activeElement)&&document.activeElement.matches('[data-tr-filter]')&&st.rows)return;
+  const filtering=T.contains(document.activeElement)&&document.activeElement.matches('[data-tr-filter]');
   I=idx();prepRepair();
   const down=triDown(),c=checkCounts(),A=ui.audit&&ui.audit.last||{},faults=S.faults.slice().sort((a,b)=>(!!a.closed)-(!!b.closed)||String(b.created).localeCompare(String(a.created))),openF=faults.filter(f=>!f.closed).length;
   const today=new Date().toDateString(),fixedToday=r=>r.status==='fixed'&&r.fixedAt&&new Date(r.fixedAt).toDateString()===today;
-  const rf=ui.rpf||(ui.rpf={scope:'',st:'active'}),status=scope==='repair'?'active':scope==='today'?'today':rf.st;
+  const status=scope==='repair'?'active':scope==='today'?'today':st.repairStatus||'active';
   const reps=(S.repairs||[]).filter(r=>status==='today'?fixedToday(r):status==='all'||(status==='active'?r.status!=='fixed':r.status===status)).sort((a,b)=>(a.status==='fixed')-(b.status==='fixed')||String(b.created).localeCompare(String(a.created)));
   const card=(k,t,sub,n,lv,dis)=>`<button class="chkcard${dis?' dis':''}" data-chk="${k}" ${dis?'disabled':''}><span><b>${t}</b><small>${sub}</small></span><em class="${n?lv:'ok'}">${dis?'—':n?n+(lv==='bad'?' ✕':' ⚠'):'✓'}</em></button>`;
   const ev=SRV&&ui.live?Math.max(0,(ui.live.ev||0)-(prefs.evSeen||0)):0;
   const ed=triCanEdit(),checks=scope==='checks';
   const metrics=[['down','無回應',down.length,'bad'],['checks','資料異常',c.total,c.bad?'bad':'warn'],['trace','查線中',openF,'warn'],['repair','維修中',rpOpenCount(),'warn'],['today','今日修復',(S.repairs||[]).filter(fixedToday).length,'ok']];
   const sum=`<div class="tr-metrics">${metrics.map(([k,label,n,color])=>`<button data-tri="scope" data-id="${k}" aria-pressed="${scope===k}" style="--tone:var(--${n?color:'muted'})"><span>${label}</span><b>${n}</b></button>`).join('')}${triAction('scope','','全部流程','btn-ghost')}</div>${ui.liveErr?'<div class="hint c-warn">監控連線中斷，以下為上次更新的資料。</div>':''}`;
-  st.rows=checks||scope&&scope!=='down'?[]:triRows(down);
+  st.rows=scope&&scope!=='down'?[]:triRows(down);
+  // 監控刷新不替換正在輸入或選擇的控制項，以保留中文輸入法與鍵盤焦點。
+  if(filtering&&$('trList')){
+    T.querySelector('.tr-overview').innerHTML=sum;
+    triList(st.rows);return
+  }
   const col1=`<div class="tri-col"><h3>① 問題 <small>${checks?'資料異常':'無回應設備'}</small></h3>
     ${checks?'':st.rows.length?triControls(st.rows):`<div class="tri-empty">${liveOn()?'目前沒有無回應的設備。':'尚未取得即時監控資料。'}</div>`}
     ${scope==='down'?'':`
@@ -10826,12 +10832,12 @@ function renderTriage(){const T=$('triageView');if(!T)return;
     ${reps.length?reps.map(r=>`<div class="tri-item${ui.rpFocus===r.id?' sel':''}"><div><span class="rpbadge s-${r.scope}">${RP_SCOPE[r.scope]}</span> <span class="rpbadge st-${r.status}">${RP_ST[r.status]}</span> <b>${esc(r.title||rpTitle(r))}</b></div><div class="hint">${fdate(r.created)}${r.fixedAt?` → ${fdate(r.fixedAt)}`:''} · ${esc(rpTargetText(r))}</div>${r.symptom?`<div class="hint">症狀：${esc(r.symptom)}</div>`:''}${r.cause?`<div class="hint">原因：${esc(r.cause)}</div>`:''}${r.action?`<div class="hint">修復：${esc(r.action)}</div>`:''}${(r.log||[]).slice(-1).map(x=>`<div class="hint">📝 ${fdate(x.t)} ${esc(x.txt)}${r.log.length>1?`（共 ${r.log.length} 則）`:''}</div>`).join('')}<div class="acts"><button class="btn sm" data-tri="viewr" data-id="${r.id}">在圖上看</button>${ed?`<button class="btn sm" data-tri="editr" data-id="${r.id}">編輯</button>`:''}</div></div>`).join(''):`<div class="tri-empty">${status==='today'?'今天還沒有修復紀錄。':status==='active'?'沒有未修復的維修單。':'沒有維修單。'}</div>`}
     ${(S.repairs||[]).length?'<button class="btn sm" data-tri="rcsv">匯出維修記錄 CSV</button>':''}</div>`;
   const single=scope==='trace'?col2:scope==='repair'||scope==='today'?col3:col1;
-  T.innerHTML=sum+`<div class="tri-cols${scope?' tr-single':''}">${scope?single:col1+col2+col3}</div>`;
+  T.innerHTML=`<div class="tr-overview">${sum}</div><div class="tri-cols${scope?' tr-single':''}">${scope?single:col1+col2+col3}</div>`;
   if($('trList'))triList(st.rows)
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tri],[data-trif]');if(!b||ui.view!=='triage')return;
   const st=triState();
-  if(b.dataset.trif){st.scope='';ui.rpf=ui.rpf||{scope:'',st:'active'};ui.rpf.st=b.dataset.trif;renderTriage();return}
+  if(b.dataset.trif){st.scope='';st.repairStatus=b.dataset.trif;renderTriage();return}
   const k=b.dataset.tri,id=b.dataset.id;
   if(k==='scope'){st.scope=st.scope===id?'':id;renderTriage();$('triageView').scrollTop=0;return}
   if(k==='reset'){st.filters={};st.groups.clear();renderTriage();return}
@@ -10866,7 +10872,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tri],[data
     ui.grp=ids;if(ids.size===1)ui.sel={dev:[...ids][0]};renderAll();
     const box=devBox(ids);if(box)fitTo(box,Math.max(.6,Math.min(ui.zoom,1)));return
   }
-  if(k==='noping'){if(!canEdit())return;const ids=b.dataset.ids.split(',');const ds=S.devices.filter(d=>ids.includes(d.id));if(!confirm(`這 ${ds.length} 台以後都不 Ping、不列入排障？\n（之後可以在各設備的「網路流量」分頁重新打開）`))return;snap();ds.forEach(d=>d.ping=false);save();renderAll();toast(`已設定 ${ds.length} 台不要 Ping`,true);return}
+  if(k==='noping'){if(!canEdit())return;const ids=b.dataset.ids.split(',');const ds=S.devices.filter(d=>ids.includes(d.id));
+    if(!ds.length||!confirm(`停止 Ping 監控並從排障清單移除以下 ${ds.length} 台設備？\n${ds.slice(0,5).map(d=>d.name||d.ip).join('、')}${ds.length>5?'…':''}\n（之後可以在各設備的「網路流量」分頁重新打開）`))return;snap();ds.forEach(d=>d.ping=false);save();renderAll();toast(`已設定 ${ds.length} 台不要 Ping`,true);return}
   if(k==='newtrace'){setView('map');ui.fpick=true;ui.fopen=true;ui.sim=null;ui.fault=null;renderAll();toast('查線模式：點選有問題的設備');return}
   if(k==='openf'){openFault(id);return}
   if(k==='fclose'){const f=S.faults.find(x=>x.id===id);if(!f||!canEdit())return;snap();f.closed={at:new Date().toISOString(),note:faultRecovered(f)?'設備已恢復回應（監控偵測）':'已處理'};f.note=f.closed.note;save();renderAll();toast('已結案',true);return}
@@ -11438,9 +11445,9 @@ async function loadPingSpark(id){const box=document.querySelector(`[data-pspark=
 /* ---------- 事件 ---------- */
 const EVIC={bad:'#D9443A',warn:'#D9921C',ok:'#2E9E4F',info:'#3B7DD8'};
 function evRow(e){return`<div class="evrow ${e.level}" ${e.dev?`data-evdev="${esc(e.dev)}"`:''}><i style="background:${EVIC[e.level]||'#999'}"></i><span>${esc(String(e.text).replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s*/u,''))}</span><small title="${tFmt(e.ts)}">${tAgo(e.ts)}</small></div>`}
-async function evCheck(j){if(!SRV||!j||!j.ev)return;if(prefs.evSeen==null){prefs.evSeen=j.ev;savePrefs()}if(ui.evLast==null)ui.evLast=prefs.evSeen;
+async function evCheck(j){if(!SRV||!j)return;updateTriBadge();if(ui.view==='triage')renderTriage();if(!j.ev)return;if(prefs.evSeen==null){prefs.evSeen=j.ev;savePrefs()}if(ui.evLast==null)ui.evLast=prefs.evSeen;
   if(j.ev>ui.evLast){try{const r=await api('/api/events?since='+ui.evLast+'&limit=50');ui.evLast=j.ev;const bad=r.events.filter(e=>e.level==='bad');if(bad.length&&!$('modalRoot').innerHTML)toast(bad.length===1?bad[0].text:`${bad.length} 則異常：${bad[0].text}…`)}catch(e){}}
-  const b=$('bEvents');if(b){b.hidden=false;const n=j.ev-(prefs.evSeen||0);b.classList.toggle('has',n>0);$('evBadge').textContent=n>0?(n>99?'99+':n):''}updateTriBadge();if(ui.view==='triage')renderTriage()}
+  const b=$('bEvents');if(b){b.hidden=false;const n=j.ev-(prefs.evSeen||0);b.classList.toggle('has',n>0);$('evBadge').textContent=n>0?(n>99?'99+':n):''}}
 async function openEvents(){let f=ui.evf||'all';let list=[];
   const draw=()=>{const L=list.filter(e=>f==='all'||(f==='bad'&&(e.level==='bad'||e.level==='warn'))||(f==='ok'&&e.level==='ok')||(f==='new'&&['newdev','ipchange','gone','back'].includes(e.kind)));
     $('evList').innerHTML=L.length?L.map(evRow).join(''):'<p class="hint">沒有事件。斷線、恢復、主幹埠離線、新設備加入都會記在這裡（保留 180 天）。</p>';
