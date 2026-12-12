@@ -189,5 +189,68 @@ module.exports=async browser=>{
     assert.deepEqual(cards,{compact:true,wall:true,standard:true,detail:true,expanded:true,clear:true,summary:true,inside:true,same:true,topology:true});
     assert.deepEqual(errors,[]);
     console.log('  ✓ 三種座位卡、隔板避讓、放大展開、詳情位置、多孔接線、座標保留與拓樸定位')
+    const iso=await p.evaluate(()=>{
+      const pl=curPlan(),id=pl.id;
+      const seat=S.devices.find(d=>d.type==='seat'&&planInfo(d).pcs.length>=2);
+      const [one,two]=planInfo(seat).pcs;
+      const rack=S.devices.find(d=>d.name==='R-SW');
+      const other=addDev('end',{name:'Other floor'});
+      const off=addDev('end',{name:'Disabled'});off.off=true;
+      for(const d of S.devices)delete d.plan;
+      S.plans.push({id:'outside',name:'2F',shapes:[]},{id:'walls',name:'3F',shapes:[{id:'wall',k:'wall',x:0,y:0,x2:220,y2:0}]});
+      seat.ports.push(...pairPorts(seatJacks(seat).length));
+      seatJacks(seat).at(-1).wire='VAC-999';
+      seat.plan={id,x:350,y:300};off.plan={id,x:50,y:100};other.plan={id:'outside',x:60,y:70};
+      pl.shapes=[{id:'rack',k:'rack',rack:rack.rack,x:80,y:100}];
+      I=idx();ui.live={demoOnly:true,devices:{},ports:{},ping:{}};
+      for(const d of [one,two,rack,other,off]){d.demo=true;d.ping=true;ui.live.ping[d.id]={st:d===one?'up':'down'}}
+      ui.live.ports[other.ports[0].id]={in:9999,out:99};
+      ui.live.ports[rack.ports[0].id]={in:50,out:20};
+      const coords=()=>JSON.stringify(S.devices.map(d=>[d.plan,d.iso]));
+      const saved=coords();
+      ISO.sceneId='plan:'+id;setIsoMode(true);
+      const s=ISO.scene,stats=s.stats,n=s.nodeMap.get(seat.id);
+      const scoped=stats.total===3&&stats.badN===2&&stats.okN===1&&stats.totalBps===70&&stats.emptyN===1;
+      const partial=n.st==='bad'&&!n.empty&&n.hasEmpty&&s.devToNode.get(two.id)===n;
+      const press=k=>$('isoPills').querySelector('[data-ip="'+k+'"]').click();
+      const seen=new Set();
+      for(let j=0;j<2;j++){
+        press('bad');
+        if($('isoInsp').dataset.dev===ISO.selId&&!$('isoInsp').hidden)seen.add(ISO.selId)
+      }
+      const cycle=seen.has(two.id)&&seen.has(rack.id);
+      press('empty');
+      const rows=ISO.selId===seat.id&&$('isoInsp').querySelectorAll('[data-seat-member]').length===2;
+      $('isoInsp').querySelector('[data-seat-member="'+two.id+'"]')?.click();
+      const member=ISO.selId===two.id&&$('isoInsp').innerText.includes(two.name);
+      ui.live.ping[two.id]={st:'up'};isoRefreshLive();
+      const recovered=n.st==='ok'&&s.stats.badN===1&&s.offline[0]===rack;
+      press('all');
+      const change=k=>{$('isoScene').value='plan:'+k;$('isoScene').dispatchEvent(new Event('change'))};
+      change('walls');
+      const blank=ISO.scene.stats.total===0&&!ISO.scene.nodes.length&&!$('isoMeters').textContent.includes('100%');
+      change(id);
+      const stable=coords()===saved;
+      const ctx=$('isoCanvas').getContext('2d');
+      const savedHits=ISO.hits;
+      ISO.hits=[];ISO.zoneLabels=[];ISO.labels=[];
+      for(let i=0;i<60;i++)ISO.labels.push({x:500+i%6*12,y:310+(i%5)*8,id:'node'+i,text:'Demo '+i,rank:i===59?6:1,bg:'#000',ink:'#fff',border:'#ccc'});
+      isoPaintLabels(ctx,920,650);
+      const boxes=ISO.labelBoxes;
+      const clear=boxes.length>1&&boxes.length<60&&boxes[0].id==='node59'&&boxes.every((a,i)=>boxes.slice(i+1).every(b=>a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t));
+      ISO.hits=savedHits;
+      return {scoped,partial,cycle,rows,member,recovered,blank,stable,clear}
+    });
+    assert.deepEqual(iso,{scoped:true,partial:true,cycle:true,rows:true,member:true,recovered:true,blank:true,stable:true,clear:true});
+    await p.setViewportSize({width:375,height:812});
+    await p.click('#isoPills [data-ip="bad"]');
+    assert.ok(await p.evaluate(()=>{
+      const node=ISO.scene.devToNode.get(ISO.selId),bar=$('isoPills'),r=$('isoInsp').getBoundingClientRect();
+      const pt=isoToScreen(node.gx,node.gy,1),stage=$('isoStage').getBoundingClientRect();
+      return node.isRackCab&&pt.y+stage.top<r.top&&bar.offsetWidth>0&&bar.scrollWidth<=bar.clientWidth+1&&r.right<=innerWidth+1
+    }));
+    await p.click('#isoExit');
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 2.5D 場景統計、多孔座位、逐台定位、恢復更新、標籤優先順序、手機與空樓層')
   }finally{await ctx.close()}
 };
