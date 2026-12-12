@@ -24,12 +24,14 @@ module.exports=async browser=>{
     });
     assert.deepEqual(data,[true,3,true,'first,\nsecond',20,['持續列出','本期未列出','本期未列出'],true,'25%',1,2,'unknown',['info','low','med','high','crit','crit','unknown'],true]);
     await layout();await click('inventory');await click('import');
-    await p.fill('#secRaw','IP,軟體,版本,部門,管理人員\n192.0.2.10,IIS,10,資訊,小林\n192.0.2.11,Other,3,測試,王');
+    await p.fill('#secRaw','IP,軟體,版本,部門,管理人員\n192.0.2.10,IIS,10,資訊,小林\n192.0.2.10,App,10,資訊,小林\n192.0.2.11,Other,3,測試,王');
     assert.match(await p.textContent('#secAssetPrev'),/可更新 1 台 · 略過 1 筆/);
+    await click('save');await p.fill('#secFind','A-01');await click('edit');
+    assert.equal(await p.inputValue('#sec_version'),'10\n10');
     await click('save');await click('back');await click('manual');await layout();
     await p.fill('#advTitle','網站公告');await p.fill('#advCode','NOTICE-1');await p.fill('#advDue','2020-01-01');
     await p.fill('#secQuery','IIS');await p.check('#secTargets input');await click('save');await layout();
-    assert.deepEqual(await p.evaluate(()=>{const x=S.advisories[0].items[0];return [x.status,x.owner,x.team,advLate(x)]}),['review','小林','資訊',true]);
+    assert.deepEqual(await p.evaluate(()=>{const x=S.advisories[0].items[0];return [x.status,x.owner,x.team,advLate(x),advDevMap().get(x.devId).status]}),['review','小林','資訊',true,'review']);
     await click('repair');await p.selectOption('#rpSt','fixed');await p.click('#rpSave');
     assert.ok(await p.evaluate(()=>{const x=S.advisories[0].items[0];openAdvisory();return x.repair===S.repairs[0].id&&advState(x)==='verify'&&advOpenCount()===1}));
     await click('edit');await p.selectOption('#secState','done');await click('save');
@@ -42,7 +44,7 @@ module.exports=async browser=>{
     assert.ok(await p.evaluate(()=>{
       closeModal();loadProject(JSON.parse(projectJSON()),'還原');
       const x=S.advisories[0].items[0],redacted=deidCopy(S,{user:true});
-      const valid=advDevice(x).secInventory.software==='IIS'&&x.verifier==='小王'&&x.history.length===2&&advOpenCount()===0&&!redacted.advisories.length&&!redacted.devices.some(d=>d.secInventory);
+      const valid=advDevice(x).secInventory.software==='IIS\nApp'&&x.verifier==='小王'&&x.history.length===2&&advOpenCount()===0&&!redacted.advisories.length&&!redacted.devices.some(d=>d.secInventory);
       ui.ro=true;openAdvisory();return valid&&!document.querySelector('#mod [data-sec="manual"],#mod [data-sec="repair"]')
     }));
     assert.deepEqual(errors,[]);console.log('  ✓ 資安通報、清冊、CSV 分級與衝突、跨期比對、維修複驗、報表、專案還原、去識別與手機排版')

@@ -2166,6 +2166,9 @@ body[data-density="comfortable"]{--ui-font:14px;--ui-gap:10px;--ui-row:40px;--ui
  body:has(#secPrint)>:not(#modalRoot),.sec-center:has(#secPrint)>:not(#secPrint){display:none!important}
  #secPrint *{background:white!important;color:black!important}#secPrint tr{break-inside:avoid}#secPrint td,#secPrint th{border-bottom:1px solid #aaa}
 }
+
+.dev:is(.adv-review,.adv-verify) :is(.plate,.ico),.rdev:is(.adv-review,.adv-verify),.plcard:is(.adv-review,.adv-verify){outline:2px dashed var(--accent);outline-offset:3px}
+.lbadge.advb:is(.review,.verify),:is(.adv-review,.adv-verify) :is(.advpill,.pladv){background:var(--accent);color:var(--on-accent)}
 </style>
 </head>
 <body>
@@ -3881,7 +3884,7 @@ function renderCanvas(){updateLod();I=idx();prepFault();prepAdvisories();ui.matc
     const sub=(L.brand&&[d.brand,d.model].filter(Boolean).join(' '))||typeName(d);
     const usr=L.user!==0?userOf(d,sMap):'';
     const foot=[L.ip&&d.ip,L.mac&&d.mac&&'MAC '+d.mac,L.gw&&d.gw&&'GW '+d.gw,L.loc&&locText(d)].filter(Boolean).join(' · ');
-    const view=viewOf(d);cls.push(view);{const fc=fClass('dev:'+d.id);if(fc)cls.push(fc);if(ui.affected&&ui.affected.has(d.id))cls.push('affected');{const rs=ui.rpDev&&ui.rpDev.get(d.id);if(rs)cls.push('rp-'+rs);if(ui.rpFocusDevs&&ui.rpFocusDevs.has(d.id))cls.push('rp-focus')}const av=ui.advDev&&ui.advDev.get(d.id);if(av)cls.push(av.status==='work'?'adv-work':'adv-'+(av.sev||'high'));else if(ui.advFocus&&ui.advDev&&ui.advDev.size)cls.push('adv-dim');const ld=liveDev(d.id);const pg=liveOn()&&pingOf(d);if(!quietDown(d)&&((ld&&!ld.up)||(pg&&pg.st==='down')))cls.push('ldevdown')}
+    const view=viewOf(d);cls.push(view);{const fc=fClass('dev:'+d.id);if(fc)cls.push(fc);if(ui.affected&&ui.affected.has(d.id))cls.push('affected');{const rs=ui.rpDev&&ui.rpDev.get(d.id);if(rs)cls.push('rp-'+rs);if(ui.rpFocusDevs&&ui.rpFocusDevs.has(d.id))cls.push('rp-focus')}const av=ui.advDev&&ui.advDev.get(d.id);if(av)cls.push('adv-'+(av.status==='open'?av.sev:av.status));else if(ui.advFocus&&ui.advDev&&ui.advDev.size)cls.push('adv-dim');const ld=liveDev(d.id);const pg=liveOn()&&pingOf(d);if(!quietDown(d)&&((ld&&!ld.up)||(pg&&pg.st==='down')))cls.push('ldevdown')}
     let tags='';if(view==='icon'){const cs=d.ports.map(p=>I.cab[p.id]).filter(c=>c&&!wireShown(c)&&!tr.cabs.has(c.id));if(cs.length)tags=`<div class="ctags">${cs.slice(0,6).map(c=>`<span class="ctag" style="--k:${pairCol(c)}">${esc(c.label||'線')}</span>`).join('')}${cs.length>6?`<span class="ctag more">+${cs.length-6}</span>`:''}</div>`}
     const lb=(()=>{const ld=liveDev(d.id),pg=liveOn()&&pingOf(d);if((pg?.st==='down'||ld?.up===false)&&quietDown(d))return`<span class="lbadge off" title="${esc(mpLabel(d))}">${MP_REASON[mpReason(d)]}</span>`;if(pg&&pg.st==='down')return`<span class="lbadge" title="Ping 不通 ${tDur(Date.now()/1000-pg.since)}${ld&&!ld.up?'；SNMP：'+esc(ld.err||'沒有回應'):''}">斷線</span>`;return ld&&!ld.up?`<span class="lbadge" title="SNMP：${esc(ld.err||'沒有回應')}（設備可能離線，或 SNMP 沒開）${pg&&pg.st!=='down'&&pg.st!=='wait'?'；Ping 正常':''}">${pg&&(pg.st==='up'||pg.st==='slow')?'SNMP 無回應':'無回應'}</span>`:''})()+auditBadge(d)+advBadge(d)+pingDot(d);
     const pend=(d.behind||d.pending)&&!d.ports.some(p=>I.cab[p.id])?(()=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);return`<span class="lbadge pend" data-pbadge="1" role="button" title="點一下打開待接線清單。${h?'在 '+esc(h.name)+' 後面，':''}，接在哪個孔要現場確認：右鍵「連線到其他設備…」或從埠拉線">待接線</span>`})():'';
@@ -4346,8 +4349,8 @@ function rackHTML(r,tr){const ds=S.devices.filter(d=>d.rack===r.name&&d.u).sort(
   return`<section class="rack"><header><b>${esc(r.name)}</b><span class="pill">${r.size}U · 已用 ${used}U${pstat}</span>${ui.ro?'':`<button class="btn sm" data-rkdel="${esc(r.name)}" style="margin-left:auto">移除</button>`}</header>${body}</section>`}
 function rdevHTML(d,r,tr){const uh=uhOf(d);const top=(r.size-(+d.u+uh-1))*UHPX;const ports=TYPES[d.type].pass?d.ports.filter(p=>p.side===0):d.ports;
   const av=ui.advDev&&ui.advDev.get(d.id);
-  const cls=['rdev'];if(uh===1)cls.push('u1');if(ui.sel&&ui.sel.dev===d.id)cls.push('sel');if(tr.devs.has(d.id))cls.push('trace');if(av)cls.push(av.status==='work'?'adv-work':'adv-hit');
-  return`<div class="${cls.join(' ')}" data-rdev="${d.id}" style="top:${top+1}px;height:${uh*UHPX-2}px;--tc:${tc(d.type)}" title="${esc(d.name+(av?' · 🛡 '+av.titles.join(' / '):''))}"><span class="tile">${iconOf(d)}</span><span class="rname"><b>${esc(d.name)}</b><small>${esc([d.brand,d.model].filter(Boolean).join(' ')||typeName(d))}</small></span>${av?`<span class="advpill" title="${esc(av.titles.join(' / '))}">🛡 ${av.status==='work'?'處理中':av.count>1?av.count+'項':'待修'}</span>`:''}
+  const cls=['rdev'];if(uh===1)cls.push('u1');if(ui.sel&&ui.sel.dev===d.id)cls.push('sel');if(tr.devs.has(d.id))cls.push('trace');if(av)cls.push(av.status==='open'?'adv-hit':'adv-'+av.status);
+  return`<div class="${cls.join(' ')}" data-rdev="${d.id}" style="top:${top+1}px;height:${uh*UHPX-2}px;--tc:${tc(d.type)}" title="${esc(d.name+(av?' · 🛡 '+av.titles.join(' / '):''))}"><span class="tile">${iconOf(d)}</span><span class="rname"><b>${esc(d.name)}</b><small>${esc([d.brand,d.model].filter(Boolean).join(' ')||typeName(d))}</small></span>${av?`<span class="advpill" title="${esc(av.titles.join(' / '))}">🛡 ${av.count>1?av.count+'項':ADV_ST[av.status]}</span>`:''}
   <span class="rports ${ports.length<=12?'one':''}">${(ports.length<=12?(d.prtl?ports.slice().reverse():ports):flip2(ports,d)).filter(Boolean).map(p=>{const c=I.cab[p.id];return`<i class="rp ${p.kind}${c?' used':''}${tr.ports.has(p.id)?' intrace'+(tr.upP&&tr.upP.has(p.id)?' tup':' tdn'):''}${ui.sel&&ui.sel.port===p.id?' sel':''}" data-port="${p.id}" style="${c?'--c:'+cableStyle(c).color:''}" title="${esc(pname(p.id)+(c?' · '+c.label:' · 未接線'))}"></i>`}).join('')}</span><span class="ru">U${d.u}${uh>1?'–'+(+d.u+uh-1):''}</span></div>`}
 function renderRack(){I=idx();prepAdvisories();computeRunVlans();const tr=traceSet();const el=$('rackView');
   const tray=S.devices.filter(d=>rackable(d)&&!(d.rack&&d.u)&&onPage(d));
@@ -12020,8 +12023,8 @@ function planCardHTML(d,q){const f=planInfo(d);const st=f.pcs.map(devState);cons
   /* 智慧平面的單行膠囊：座位顯示使用人（沒有就顯示第一台設備），設備顯示 IP */
   const psub=d.type==='seat'?(effU||(f.pcs[0]&&f.pcs[0].name)||(hasEmpty?'空孔':'')):(planIp(d)||'');
   const av=(ui.advDev&&ui.advDev.get(d.id))||(d.type==='seat'&&ui.advDev&&f.pcs.map(x=>ui.advDev.get(x.id)).find(Boolean))||null;
-  const avCls=av?(av.status==='work'?' adv-work':' adv-hit'):'';
-  return`<div class="plcard${d.off?' off':''}${bad&&!d.off?' bad':''}${pst}${cm}${avCls}${hasEmpty?' plemp':''}${hasEmpD?' plemp-d':''}${hasEmpP?' plemp-p':''}${q&&txt.includes(q)?' hit':''}${ui.plSel===d.id?' sel':''}" data-pdev="${d.id}" data-plq="${esc(txt)}" style="left:${d.plan.x}px;top:${d.plan.y}px;--sc:${d.plan.s||1}">${d.off?'<span class="pltagoff">停用</span>':''}${av?`<span class="pladv" title="${esc(av.titles.join(' / '))}">🛡 ${av.status==='work'?'處理中':'待修'}</span>`:''}
+  const avCls=av?(av.status==='open'?' adv-hit':' adv-'+av.status):'';
+  return`<div class="plcard${d.off?' off':''}${bad&&!d.off?' bad':''}${pst}${cm}${avCls}${hasEmpty?' plemp':''}${hasEmpD?' plemp-d':''}${hasEmpP?' plemp-p':''}${q&&txt.includes(q)?' hit':''}${ui.plSel===d.id?' sel':''}" data-pdev="${d.id}" data-plq="${esc(txt)}" style="left:${d.plan.x}px;top:${d.plan.y}px;--sc:${d.plan.s||1}">${d.off?'<span class="pltagoff">停用</span>':''}${av?`<span class="pladv" title="${esc(av.titles.join(' / '))}">🛡 ${ADV_ST[av.status]}</span>`:''}
    <div class="pn">${sm?`<i class="pic" aria-hidden="true">${planIconOf(d)}</i><s class="pdot ${d.off?'none':bad?'bad':okSt?'ok':'none'}"></s>`:''}<span class="pnt">${esc(d.type==='seat'?d.name.replace(/^座位\s*/,''):d.name)}</span>${sm&&psub?`<span class="psub">${esc(psub)}</span>`:''}</div><div class="pdet">${effU?`<div class="pu">👤 ${esc(effU)}</div>`:''}${f.jacks.length&&d.type!=='seat'?`<div class="pj">${f.jacks.slice(0,4).map(j=>`<i>${esc(j)}</i>`).join('')}${f.jacks.length>4?`<i>+${f.jacks.length-4}</i>`:''}</div>`:''}
    ${d.type==='seat'?(f.rows.filter(r=>r.dev||r.label).length?f.rows.filter(r=>r.dev||r.label):f.rows.slice(0,1)).map(r=>`<div class="pjr"><i class="jk ${r.kind}">${r.kind==='phone'?'☎ ':''}${esc(r.label||'—')}</i>${r.dev?`<span class="pp"><s class="${devState(r.dev)}"></s>${esc(r.dev.name)}</span>`:'<small class="pres">預留</small>'}</div>${r.dev&&(planIp(r.dev)||r.up)?`<div class="pip">${esc([planIp(r.dev),r.up&&r.kind==='phone'?r.up.d.name+' · '+r.up.p.label:''].filter(Boolean).join(' · '))}</div>`:''}`).join(''):`<div class="pp"><s class="${st[0]}"></s>${esc(planIp(d))}</div>`}
    ${f.sw?`<div class="ps">${esc(f.sw.d.name)} · ${esc(f.sw.p.label)}</div>`:''}</div></div>`}
@@ -13670,7 +13673,9 @@ function advDevMap(){
       const sev=advSev(x.sev),rk=ADV_SEV[sev][1];
       const row=m.get(x.devId)||{sev,rk,status:'work',count:0,titles:[],items:[]};
       if(rk>row.rk){row.rk=rk;row.sev=sev}
-      if(advState(x)!=='work')row.status='open';
+      const status=advState(x);
+      if(!row.count)row.status=status;
+      else if(row.status!==status)row.status='open';
       row.count++;if(!row.titles.includes(a.title))row.titles.push(a.title);
       row.items.push({adv:a,it:x});m.set(x.devId,row)
     }
@@ -13697,14 +13702,14 @@ function prepAdvisories(){
     bar.hidden=false;
     bar.innerHTML=`<span>🛡 <b>${esc(adv.title)}</b></span><span class="advstat">待辦 ${stats.active} · 待複驗 ${stats.verify} · 已複驗 ${stats.done}${onMap?`（圖上亮顯 ${onMap} 台）`:''}</span>
       <button type="button" class="btn sm" data-advbar="open">管理清單</button>
-      ${onMap&&triCanEdit()?'<button type="button" class="btn sm" data-advbar="sel">框選未修補</button>':''}
+      ${onMap&&triCanEdit()?'<button type="button" class="btn sm" data-advbar="sel">框選待辦</button>':''}
       <button type="button" class="btn sm" data-advbar="close">關閉亮顯</button>`;
   }else bar.hidden=true;
 }
 function advBadge(d){
   const av=ui.advDev&&ui.advDev.get(d.id);if(!av)return'';
-  const lbl=av.status==='work'?'處理中':(ADV_SEV[av.sev]||ADV_SEV.high)[0];
-  const cls=av.status==='work'?'work':(av.sev||'high');
+  const lbl=av.status==='open'?ADV_SEV[av.sev][0]:ADV_ST[av.status];
+  const cls=av.status==='open'?av.sev:av.status;
   return`<span class="lbadge advb ${cls}" data-advbadge="${d.id}" role="button" title="🛡 弱掃／修補待處理（${av.count} 項）：${esc(av.titles.join('、'))}。點一下檢視或更新修補狀態">🛡 ${lbl}${av.count>1?' ×'+av.count:''}</span>`;
 }
 function advUplinkOf(d){
@@ -13745,7 +13750,7 @@ function devAdvHTML(d){
 }
 // CSV / TSV 支援雙引號、欄內逗號、換行及 BOM。無標頭的文字不猜測數字分數。
 function advRecords(text){
-  const s=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trim();
+  const s=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^\n+|\n+$/g,'');
   if(!s)return [];
   const first=s.split('\n',1)[0],sep=first.includes('\t')?'\t':first.includes(';')&&!first.includes(',')?';':',';
   const out=[];let row=[],v='',quoted=false;
@@ -13766,9 +13771,14 @@ const advHeaders={asset:/^(assetid|deviceid|設備id)$/,ip:/^(ip|ipaddress|ipv4|
   os:/^(os|operatingsystem|作業系統)$/,software:/^(software|service|services|product|軟體|服務|軟體與服務)$/,version:/^(version|版本)$/,purpose:/^(purpose|用途)$/,owner:/^(owner|管理人員|負責人)$/,team:/^(department|team|部門|負責單位)$/,checked:/^(date|盤點日期|最後盤點日期)$/,due:/^(due|duedate|修補期限|期限)$/};
 function advFields(row){
   const headers=row.map(s=>s.toLowerCase().replace(/[\s_./／-]/g,''));
-  const cols=Object.entries(advHeaders).map(([k,re])=>[k,headers.findIndex(h=>re.test(h))]).filter(([,i])=>i>=0);
+  const cols=Object.entries(advHeaders).map(([k,re])=>[k,k==='host'&&headers.includes('hostname')?headers.indexOf('hostname'):headers.findIndex(h=>re.test(h))]).filter(([,i])=>i>=0);
   if(!cols.some(([k])=>['asset','host','ip','mac'].includes(k)))return null;
-  return line=>Object.fromEntries(cols.map(([k,i])=>[k,line[i]||'']))
+  const host=headers.indexOf('host');
+  return line=>{
+    const r=Object.fromEntries(cols.map(([k,i])=>[k,line[i]||'']));
+    if(host>=0&&!r.ip&&line[host]&&line[host].match(advIP)?.[0]===line[host])r.ip=line[host];
+    return r
+  }
 }
 const advIP=/\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g;
 const advCVE=/\bCVE-\d{4}-\d{4,}\b/gi;
@@ -13851,8 +13861,8 @@ function focusAdvisory(id){
     else if(pgs.size>1&&curPage()!==ALLP)setPage(ALLP);
   }
   renderAll();
-  if(ids.size){requestAnimationFrame(()=>fitTo(devBox(ids),Math.max(.55,Math.min(ui.zoom||1,1))));toast(`已在拓樸亮顯「${adv.title}」的 ${ids.size} 台未修補設備`)}
-  else toast(`「${adv.title}」目前沒有圖上待修補的設備`);
+  if(ids.size){requestAnimationFrame(()=>fitTo(devBox(ids),Math.max(.55,Math.min(ui.zoom||1,1))));toast(`已在拓樸亮顯「${adv.title}」的 ${ids.size} 台待辦設備`)}
+  else toast(`「${adv.title}」目前沒有圖上待辦的設備`);
 }
 function secBtn(action,text,style='',id=''){
   return `<button type="button" class="btn sm ${style}" data-sec="${esc(action)}" ${id?`id="${id}"`:''}>${esc(text)}</button>`
@@ -13891,10 +13901,14 @@ function secAssetCard(d){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sec-asset]');if(b){const d=S.devices.find(v=>v.id===b.dataset.secAsset);if(d)secAssetEdit(d)}
 });
+function secInventoryField(k,t,p,ed){
+  if(k==='software'||k==='version')return `<label class="sec-field">${t}<textarea rows="3" id="sec_${k}" ${ed?'':'readonly'}>${esc(p[k]||'')}</textarea></label>`;
+  return secField('sec_'+k,t,p[k],k==='checked'?'date':'text',ed?'':'readonly')
+}
 function secAssetEdit(d,back){
   const p=d.secInventory||{},ed=triCanEdit();
-  secPanel(secAssetName(d),`<p class="hint">登記現有軟體與服務。可依序填寫多個產品及版本，僅用於資產盤點。</p>
-    <div class="sec-form">${Object.entries(secMeta).map(([k,t])=>secField('sec_'+k,t,p[k],k==='checked'?'date':'text',ed?'':'readonly')).join('')}</div>
+  secPanel(secAssetName(d),`<p class="hint">登記現有軟體與服務。多個產品和版本請逐行對應，未知版本可填「—」，僅用於資產盤點。</p>
+    <div class="sec-form">${Object.entries(secMeta).map(([k,t])=>secInventoryField(k,t,p,ed)).join('')}</div>
     <div class="actions">${ed?secBtn('save','儲存清冊','primary'):''}${secBtn('history','查看此設備通報')}</div>`,back,{
     save:()=>{if(!triCanEdit())return;snap();d.secInventory=Object.fromEntries(Object.keys(secMeta).map(k=>[k,secVal('sec_'+k)]));secSave(back||closeModal)},
     history:()=>openAdvisory(null,d.id)
@@ -13935,24 +13949,29 @@ function secImportAssets(back){
   $('secRaw').oninput=()=>{
     updates=[];$('secErr').textContent='';$('secAssetPrev').textContent='';
     try{
-      const [head,...lines]=advRecords(secVal('secRaw')),read=head&&advFields(head);
+      const [head,...lines]=advRecords($('secRaw').value),read=head&&advFields(head);
       if(!read)return secError('第一列需要設備 ID、Hostname、IP 或 MAC 欄名。');
       const find=advIndex(),batches=new Map(),issues=[];
       lines.forEach((line,i)=>{
         const r=advIdentity(read(line)),d=find(r).device;
         if(!d){issues.push(`第 ${i+2} 列無法唯一配對`);return}
-        if(!batches.has(d.id))batches.set(d.id,{d,patch:{},errors:[]});
+        if(!batches.has(d.id))batches.set(d.id,{d,patch:{},products:new Map(),errors:[]});
         const batch=batches.get(d.id);
+        if(r.software||r.version)batch.products.set(JSON.stringify([r.software,r.version]),r);
         for(const k of Object.keys(secMeta)){
+          if(k==='software'||k==='version')continue;
           const value=r[k];if(!value)continue;
           if(k==='checked'&&!secDateValid(value)){batch.errors.push('盤點日期應為 YYYY-MM-DD');continue}
           const old=batch.patch[k];
           if(!old||old===value)batch.patch[k]=value;
-          else if(['software','version'].includes(k))batch.patch[k]=[...new Set([...old.split('\n'),value])].join('\n');
           else batch.errors.push(secMeta[k]+'不一致')
         }
       });
       for(const row of batches.values()){
+        const products=[...row.products.values()];
+        for(const k of ['software','version']){
+          if(products.some(r=>r[k]))row.patch[k]=products.map(r=>r[k]||'—').join('\n')
+        }
         if(row.errors.length||!Object.keys(row.patch).length)issues.push(row.d.name+' · '+(row.errors.join('、')||'缺少清冊欄位'));
         else updates.push(row)
       }
@@ -13971,7 +13990,7 @@ function advNew(manual,back){
   };
   function rows(){
     const def=secVal('advSev');
-    if(!manual)return parseAdvInput(secVal('advText'),def);
+    if(!manual)return parseAdvInput($('advText').value,def);
     const codes=secVal('advCode').split(/[,，;\s]+/).filter(Boolean);
     return choices.filter(d=>selected.has(d.id)).flatMap(d=>[...new Set(codes.length?codes:[''])].map(cve=>({
       id:uid('ai'),raw:d.name,devId:d.id,asset:d.id,ip:d.ip,host:d.name,mac:d.mac,sev:def,cve,status:'review',history:[]
@@ -13990,7 +14009,7 @@ function advNew(manual,back){
     ${secField('advProduct','產品或服務')}${manual?secField('advCode','CVE 或通報編號（多筆以逗號分開）'):secField('advPeriod','報告日期',advToday(),'date')}
     ${secField('advTeam','負責單位')}${secField('advOwner','負責人')}${secField('advDue','修補期限','','date')}${secField('advRef','公告網址','','url')}
     </div><label class="sec-field">修補說明<textarea id="advNote" rows="2"></textarea></label>
-    ${manual?`<p class="hint">從已登記的清冊選擇要通知的設備，預設為「待確認」。選取設備不代表已確認受影響。</p>
+    ${manual?`<p class="hint">從已登記的清冊勾選要追蹤的設備，預設為「待確認」。選取設備不代表已確認受影響。</p>
       <input type="search" id="secQuery" aria-label="篩選通報設備" placeholder="搜尋設備、服務或部門"><div id="secTargets" class="sec-scroll"></div>`:
       `<p class="hint">貼上 IP、主機名，或使用含 Hostname、IP、MAC、CVE、Severity、CVSS、Port 等欄位的 CSV／TSV。未指定嚴重度時，以表單選擇為預設。</p>
       <div class="actions"><input type="file" id="advFile" accept=".csv,.txt,.tsv,.log">${secBtn('demo','填入範例','','advDemo')}</div>
@@ -14261,7 +14280,7 @@ document.addEventListener('click',e=>{
     const act=bar.dataset.advbar;
     if(act==='open')openAdvisory(ui.advFocus);
     else if(act==='close'){ui.advFocus=null;renderAll();toast('已關閉拓樸亮顯')}
-    else if(act==='sel'){const adv=(S.advisories||[]).find(a=>a.id===ui.advFocus);if(!adv)return;const ids=[...new Set((adv.items||[]).filter(x=>advActive(x)&&x.devId&&S.devices.some(d=>d.id===x.devId&&onPage(d))).map(x=>x.devId))];if(ids.length)selectGroup(ids,null,`已選取 ${ids.length} 台未修補設備`);else toast('目前頁面沒有未修補設備')}
+    else if(act==='sel'){const adv=(S.advisories||[]).find(a=>a.id===ui.advFocus);if(!adv)return;const ids=[...new Set((adv.items||[]).filter(x=>advActive(x)&&x.devId&&S.devices.some(d=>d.id===x.devId&&onPage(d))).map(x=>x.devId))];if(ids.length)selectGroup(ids,null,`已選取 ${ids.length} 台待辦設備`);else toast('目前頁面沒有未修補設備')}
   }
 });
 document.addEventListener('change',e=>{
