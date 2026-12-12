@@ -24,7 +24,7 @@ module.exports=async browser=>{
     await p.goto('file://'+path.resolve(__dirname,'..','index.html'));
     await p.click('[data-tpl="office"]');await p.waitForFunction(()=>S.devices.length>10);
     await p.evaluate(()=>{closeModal();ui.ro=false;demoTick();ui.sel=null;setView('map');fitTo(devBoxR(),1,'instant')});
-    for(const [zoom,mode] of [[.55,'overview'],[.75,'compact'],[1,'normal'],[1.2,'normal'],[1.4,'full']]){
+    for(const [zoom,mode] of [[.55,'overview'],[.60,'compact'],[.75,'compact'],[.90,'normal'],[1,'normal'],[1.2,'normal'],[1.30,'full'],[1.4,'full']]){
       const data=await p.evaluate(z=>{
         setZoom(z);
         const blocks=[...document.querySelectorAll('#devs .plate,#devs .ico,#devs .dlabel,#swgrp .swgl,#pgreg .pgl')]
@@ -60,10 +60,13 @@ module.exports=async browser=>{
       ui.sel=null;renderAll();const reset=mapCamera(),restored=Math.abs(ui.zoom-before)<.005&&Math.abs(reset.x-origin.x)<2&&Math.abs(reset.y-origin.y)<2;
       open();stage.scrollLeft-=50;const pan=mapCamera();ui.sel=null;renderAll();
       const preserved=Math.abs(mapCamera().x-pan.x)<2&&ui.zoom===pan.zoom;
+      fitTo(devBoxR(),1,'instant');open();setZoom(1.15);ui.sel=null;renderAll();
+      const userZoom=ui.zoom;
       setZoom(1.35);open();const local=ui.zoom;ui.sel=null;renderAll();
-      return {wasFull,fits,adjusted,restored,preserved,local,diagnostic:restored?null:[origin.zoom,reset.zoom,origin.x,reset.x,origin.y,reset.y]}
+      return {wasFull,fits,adjusted,restored,preserved,userZoom,local,diagnostic:restored?null:[origin.zoom,reset.zoom,origin.x,reset.x,origin.y,reset.y]}
     });
-    console.log('  ✓ 拓樸五種倍率標籤避讓、線號點選與搜尋、側欄讓位和還原');
+    assert.deepEqual(camera,{wasFull:true,fits:true,adjusted:true,restored:true,preserved:true,userZoom:1.15,local:1.35,diagnostic:null});
+    console.log('  ✓ 拓樸八種倍率標籤避讓、線號點選與搜尋、側欄讓位和還原');
     await p.evaluate(()=>setView('plan'));
     await p.click('[data-pl="new"]');
     await p.click('[data-plty="seat"]');
@@ -93,7 +96,6 @@ module.exports=async browser=>{
     await p.click('[data-plpane="pending"]');
     assert.equal(await p.locator('.plside [data-pl="grid"]').count(),0);
     assert.deepEqual(errors,[]);
-    assert.deepEqual(camera,{wasFull:true,fits:true,adjusted:true,restored:true,preserved:true,local:1.35,diagnostic:null});
     console.log('  ✓ 平面圖篩選與分批排列、保留原位、線號、復原及手機對焦')
   }finally{await ctx.close()}
 };
