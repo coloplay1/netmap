@@ -284,7 +284,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   ok(layoutCheck.checks.hasCleanBtn&&layoutCheck.checks.preCheckedAll&&layoutCheck.checks.cleanedAll,'未配對框列出空殼電腦，預設勾選並一鍵清理');
   ok(layoutCheck.checks.mergeGathered,'合併後自動收進未配對框');
   if(!Object.values(layoutCheck.checks).every(Boolean))console.log('layoutCheck',JSON.stringify(layoutCheck));
-  const layoutCheck=await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
     /* 1. 已有 1 台在未配對框內，再框選 14 台散布在遠處的設備批量「放入未配對框」→ 15 台全部成功收進且互不重疊 */
     const u0=addDev('end',{name:'U-INIT',ip:'192.168.9.1',x:120,y:620});
     normalize(S);I=idx();putIntoUnz([u0.id]);
@@ -442,7 +442,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const relOk=relBefore===relAfter;
     S=JSON.parse(keep);I=idx();renderAll();
     return shrunk&&wpCleaned&&unzIntact&&relOk}),'一鍵「收緊留白」壓縮過大空隙、拉回遠處離群設備與未配對框並清除跑偏走線錨點，同時保留原相對順序');
-  const layoutCheck=await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
     /* 1. 調整某台設備埠數（setCounts）絕不推動畫布上其他已整理好的設備 */
     const sw1=addDev('sw',{name:'ST-SW1',n:8,x:160,y:160}),sw2=addDev('sw',{name:'ST-SW2',n:8,x:420,y:160});
     const pcKeep=addDev('end',{name:'ST-KEEP',kind:'PC 桌機',x:700,y:210});
