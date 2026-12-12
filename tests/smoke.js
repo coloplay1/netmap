@@ -11,6 +11,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   try{await require('./monitor')(b)}catch(e){ok(false,e.stack)}
   try{await require('./advisory')(b)}catch(e){ok(false,e.stack)}
   try{await require('./overview')(b)}catch(e){ok(false,e.stack)}
+  try{await require('./maps')(b)}catch(e){ok(false,e.stack)}
   console.log('電腦（線上版）');
   let p=await page(b,{viewport:{width:1440,height:900}});await p.goto(FILE);await p.waitForTimeout(1500);
   await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);

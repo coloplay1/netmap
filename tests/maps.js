@@ -1,0 +1,101 @@
+const assert=require('node:assert/strict');
+const path=require('path');
+module.exports=async browser=>{
+  const ctx=await browser.newContext({viewport:{width:1363,height:936}});
+  const p=await ctx.newPage(),errors=[];
+  p.setDefaultTimeout(7000);
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('dialog',d=>d.accept(d.type()==='prompt'?'3F 辦公室':undefined));
+  const checkCards=async count=>{
+    const data=await p.evaluate(()=>{
+      const w=$('plWrap').getBoundingClientRect(),cards=[...document.querySelectorAll('#plCv .plcard')];
+      const bad=[],seen=[];
+      for(const el of cards){
+        const b=el.getBoundingClientRect(),name=el.querySelector('.pn').textContent;
+        if(!b.width||!b.height||b.left<w.left-1||b.right>w.right+1||b.top<w.top-1||b.bottom>w.bottom+1)bad.push([name,'outside',b.toJSON(),w.toJSON()]);
+        if(seen.some(a=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom))bad.push([name,'overlap']);
+        seen.push(b)
+      }
+      return {bad,n:cards.length}
+    });
+    assert.deepEqual(data,{bad:[],n:count});
+  };
+  try{
+    await p.goto('file://'+path.resolve(__dirname,'..','index.html'));
+    await p.click('[data-tpl="office"]');await p.waitForFunction(()=>S.devices.length>10);
+    await p.evaluate(()=>{closeModal();ui.ro=false;demoTick();ui.sel=null;setView('map');fitTo(devBoxR(),1,'instant')});
+    for(const [zoom,mode] of [[.55,'overview'],[.60,'compact'],[.75,'compact'],[.90,'normal'],[1,'normal'],[1.2,'normal'],[1.30,'full'],[1.4,'full']]){
+      const data=await p.evaluate(z=>{
+        setZoom(z);
+        const blocks=[...document.querySelectorAll('#devs .plate,#devs .ico,#devs .dlabel,#swgrp .swgl,#pgreg .pgl')]
+          .map(el=>[el.className,el.getBoundingClientRect()]).filter(([,b])=>b.width&&b.height);
+        const tags=[],bad=[];
+        for(const n of document.querySelectorAll('#deco .wire-tag rect')){
+          const b=n.getBoundingClientRect(),label=n.parentElement.querySelector('text').textContent;
+          for(const [key,a] of blocks)if(a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)bad.push([z,label,key]);
+          blocks.push([label,b]);tags.push(label)
+        }
+        return {mode:$('canvas').dataset.detail,tags,bad}
+      },zoom);
+      assert.equal(data.mode,mode);
+      assert.deepEqual(data.bad,[]);
+      if(zoom>=.75)for(const label of ['WAN-01','UP-01','POE-24'])assert.ok(data.tags.some(t=>t.includes(label)),JSON.stringify({zoom,label,data}));
+    }
+    const match=await p.evaluate(()=>{
+      ui.q='p-01';renderCanvas();
+      const c=S.cables.find(c=>c.label==='P-01');
+      const n=document.querySelector('#deco .wire-tag[data-cable="'+c.id+'"] rect');
+      const results=[ui.match.count,ui.match.exact,document.querySelectorAll('.cab.exact-wire').length];
+      n?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      return [...results,ui.sel?.cable===c.id]
+    });
+    assert.deepEqual(match,[1,true,1,true]);
+    const camera=await p.evaluate(()=>{
+      ui.q='';ui.sel=null;renderAll();fitTo(devBoxR(),1,'instant');
+      const before=ui.zoom,origin=mapCamera(),d=S.devices.find(d=>d.name==='王小明');
+      const open=()=>{ui.sel={dev:d.id};ui.detail=d.id;renderAll()};
+      const wasFull=mapWasInFrame();open();
+      const fits=stageX(devBoxR().r)-stage.scrollLeft<=stage.clientWidth-inspClearance().r+1;
+      const adjusted=ui.zoom<=before&&!!ui.drawerCamera;
+      ui.sel=null;renderAll();const reset=mapCamera(),restored=Math.abs(ui.zoom-before)<.005&&Math.abs(reset.x-origin.x)<2&&Math.abs(reset.y-origin.y)<2;
+      open();stage.scrollLeft-=50;const pan=mapCamera();ui.sel=null;renderAll();
+      const preserved=Math.abs(mapCamera().x-pan.x)<2&&ui.zoom===pan.zoom;
+      fitTo(devBoxR(),1,'instant');open();setZoom(1.15);ui.sel=null;renderAll();
+      const userZoom=ui.zoom;
+      setZoom(1.35);open();const local=ui.zoom;ui.sel=null;renderAll();
+      return {wasFull,fits,adjusted,restored,preserved,userZoom,local,diagnostic:restored?null:[origin.zoom,reset.zoom,origin.x,reset.x,origin.y,reset.y]}
+    });
+    assert.deepEqual(camera,{wasFull:true,fits:true,adjusted:true,restored:true,preserved:true,userZoom:1.15,local:1.35,diagnostic:null});
+    console.log('  ✓ 拓樸八種倍率標籤避讓、線號點選與搜尋、側欄讓位和還原');
+    await p.evaluate(()=>setView('plan'));
+    await p.click('[data-pl="new"]');
+    await p.click('[data-plty="seat"]');
+    await p.click('[data-pl="grid"]');
+    await checkCards(3);
+    const seats=()=>p.evaluate(()=>S.devices.filter(d=>d.type==='seat').map(d=>d.plan));
+    const initial=await seats();
+    await p.click('[data-plpane="pending"]');await p.click('[data-plty=""]');
+    await p.click('[data-pl="grid"]');
+    assert.deepEqual(await seats(),initial);
+    await p.click('.plzval');
+    await checkCards(6);
+    const search=await p.evaluate(()=>{
+      const n=[...document.querySelectorAll('#plCv .plcard')].find(e=>e.querySelectorAll('.pjr').length>1);
+      const label=JSON.parse(n.dataset.jacks)[0];
+      planApplySearch(label.toLowerCase());
+      return [n.classList.contains('hit'),$('qn').textContent,document.querySelectorAll('#plCv .plcard.hit').length]
+    });
+    assert.deepEqual(search,[true,'線號 1 筆',1]);
+    await p.evaluate(()=>{undo();undo()});
+    assert.equal(await p.locator('#plCv .plcard').count(),0);
+    await p.setViewportSize({width:375,height:812});
+    await p.click('[data-plpane="pending"]');
+    await p.click('[data-plty=""]');
+    await p.click('[data-pl="grid"]');
+    await checkCards(6);
+    await p.click('[data-plpane="pending"]');
+    assert.equal(await p.locator('.plside [data-pl="grid"]').count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 平面圖篩選與分批排列、保留原位、線號、復原及手機對焦')
+  }finally{await ctx.close()}
+};
