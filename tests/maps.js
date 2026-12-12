@@ -149,5 +149,45 @@ module.exports=async browser=>{
     assert.equal(await p.locator('#planView .pmhead').count(),0);
     assert.deepEqual(errors,[]);
     console.log('  ✓ 監控模式逐台計數、機櫃和多孔座位定位、恢復更新、密集標籤、手機滿版與標準模式切換')
+    const cards=await p.evaluate(()=>{
+      const pl=curPlan(),id=pl.id;
+      const seat=S.devices.find(d=>d.type==='seat'&&planInfo(d).pcs.length>=2);
+      const [one,two]=planInfo(seat).pcs;
+      const ap=S.devices.find(d=>d.type==='ap'&&d.plan);
+      for(const d of S.devices)delete d.plan;
+      seat.plan={id,x:30,y:30,s:1.6};
+      ap.plan={id,x:390,y:30};
+      pl.shapes=[{id:'partition',k:'wall',wk:'part',x:431,y:0,x2:431,y2:130}];
+      two.user='Demo User';two.ip='192.0.2.8';ui.live.ping[two.id]={st:'down'};
+      const snapshot=()=>JSON.stringify([pl.shapes,S.devices.map(d=>d.plan)]);
+      const original=snapshot();
+      ui.plZoom=1;ui.plSel=ui.sel=ui.detail=null;I=idx();renderAll();$('plWrap').scrollTo(0,0);
+      const tile=d=>document.querySelector(`#plCv [data-pdev="${d.id}"]`);
+      const mode=k=>document.querySelector(`[data-pl="density"][data-mode="${k}"]`).click();
+      const visible=selector=>!!tile(seat).querySelector(selector)?.getClientRects().length;
+      mode('compact');
+      const compact=tile(seat).dataset.density==='compact'&&visible('.pvdevice')&&!visible('.pvip')&&
+        tile(seat).querySelector('.pvdevice').textContent===two.name&&visible('.pvsignal.bad');
+      const wall=tile(ap).dataset.density==='code'&&tile(ap).getBoundingClientRect().right<document.querySelector('#plCv .wall').getBoundingClientRect().left+7;
+      mode('standard');
+      const standard=visible('.pvuser')&&visible('.pvip')&&!visible('.pvpath');
+      mode('detail');
+      const detail=visible('.pvpath')&&tile(seat).querySelector('.pvip').textContent===two.ip;
+      planZoomAt(3);
+      const expanded=tile(ap).dataset.density==='detail';
+      planZoomAt(1);
+      tile(seat).click();
+      const pop=$('plPop'),b=pop.getBoundingClientRect(),a=tile(seat).getBoundingClientRect(),w=$('plWrap').getBoundingClientRect();
+      const clear=b.left>=a.right||b.right<=a.left||b.bottom<=a.top||b.top>=a.bottom;
+      const row=planInfo(seat).rows.find(r=>r.dev===two);
+      const summary=[one.name,two.name,two.user,two.ip,row.label,row.up.d.name,row.up.p.label].every(x=>pop.innerText.includes(x));
+      const inside=a.left>=w.left&&a.top>=w.top&&b.left>=w.left&&b.right<=w.right+1;
+      const same=snapshot()===original;
+      pop.querySelector('[data-pl="totopo"]').click();
+      return {compact,wall,standard,detail,expanded,clear,summary,inside,same,topology:ui.view==='map'&&ui.sel?.dev===two.id}
+    });
+    assert.deepEqual(cards,{compact:true,wall:true,standard:true,detail:true,expanded:true,clear:true,summary:true,inside:true,same:true,topology:true});
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 三種座位卡、隔板避讓、放大展開、詳情位置、多孔接線、座標保留與拓樸定位')
   }finally{await ctx.close()}
 };
