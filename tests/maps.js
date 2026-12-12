@@ -97,5 +97,57 @@ module.exports=async browser=>{
     assert.equal(await p.locator('.plside [data-pl="grid"]').count(),0);
     assert.deepEqual(errors,[]);
     console.log('  ✓ 平面圖篩選與分批排列、保留原位、線號、復原及手機對焦')
+    await p.click('[data-pl="edit"]');
+    await p.click('[data-pl="theme"]');
+    const summary=await p.evaluate(()=>{
+      const pl=curPlan(),id=pl.id;
+      const seat=S.devices.find(d=>d.type==='seat'&&planInfo(d).pcs.length>=2);
+      const [one,two]=planInfo(seat).pcs;
+      for(const d of S.devices)delete d.plan;
+      seat.plan={id,x:510,y:540};
+      const ap=addDev('ap',{name:'設備名稱較長的會議室 AP'});
+      ap.plan={id,x:575,y:540};
+      const sw=addDev('sw',{name:'R-SW',n:8,rack:'R-360',u:2});
+      const off=addDev('end',{name:'停用'});off.off=true;off.plan={id,x:580,y:650};
+      S.racks.push({name:'R-360',size:12});
+      pl.shapes=[{id:'floor',k:'rect',t:'研發部',x:360,y:360,w:740,h:430},
+                 {id:'rack360',k:'rack',rack:'R-360',x:820,y:510}];
+      ui.live={demoOnly:true,devices:{},ports:{},ping:{}};
+      for(const d of [one,two,ap,sw]){d.demo=true;d.ping=true}
+      ui.live.ping[one.id]={st:'up'};ui.live.ping[two.id]={st:'down'};
+      ui.live.ping[sw.id]={st:'down'};
+      I=idx();ui.plZoom=1;ui.plSel=ui.sel=null;renderAll();
+      const totals=plMonitor.totals,room=plMonitor.rooms.get('floor');
+      const row=seatRows(seat).find(r=>r.dev===two);
+      const narrow=!!document.querySelector('#plCv .plcard.pmtiny');
+      const original=JSON.stringify(S.devices.map(d=>d.plan));
+      const next=()=>document.querySelector('.pmhead [data-pl="offline"]').click();
+      next();
+      const rack=!!document.querySelector('.rackm.pmcurrent .pmrow')&&$('planView').querySelector('.pmfocus').textContent.includes(sw.name);
+      next();
+      const detail=document.querySelector('.pmfocus').textContent;
+      const linked=!!row.label&&detail.includes(row.label)&&detail.includes(two.name)&&!!row.up&&detail.includes(row.up.d.name)&&detail.includes('埠 '+row.up.p.label);
+      const current=monitorTarget()?.dataset.pdev===seat.id;
+      ui.live.ping[two.id]={st:'up'};monitorRefresh();
+      const recovered=plMonitor.totals.ok===2&&plMonitor.totals.bad===1&&document.querySelector('.pmfocus').textContent.includes('在線');
+      document.querySelector('[data-pl="unfocus"]').click();
+      planZoomAt(.5);
+      const tiny=[...document.querySelectorAll('.plcard:not(.bad)')].every(n=>n.classList.contains('pmtiny'));
+      const same=JSON.stringify(S.devices.map(d=>d.plan))===original;
+      return {totals,room,narrow,rack,linked,current,recovered,tiny,same}
+    });
+    const counts={ok:1,bad:2,none:1};
+    assert.deepEqual(summary,{totals:counts,room:counts,narrow:true,rack:true,linked:true,current:true,recovered:true,tiny:true,same:true});
+    await p.click('[data-pl="screen"]');
+    await p.waitForSelector('#planView.pmwide');
+    assert.equal(await p.locator('.pltb').isVisible(),false);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&$('plWrap').clientHeight>100));
+    await p.click('[data-pl="screen"]');
+    await p.waitForSelector('#planView:not(.pmwide) .pltb');
+    await p.setViewportSize({width:1363,height:936});
+    await p.click('[data-pl="theme"]');
+    assert.equal(await p.locator('#planView .pmhead').count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 監控模式逐台計數、機櫃和多孔座位定位、恢復更新、密集標籤、手機滿版與標準模式切換')
   }finally{await ctx.close()}
 };
