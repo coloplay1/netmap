@@ -246,15 +246,17 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const kept3=c2.label==='TRUNK-03';
     prefs.layers.label=lb0;prefs.bundle=bd0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;renderAll();
     return hasPh&&kept1&&visLbl&&portEditHas&&kept2&&kept3}),'拓樸交換器間線路可從浮動屬性列、已接線埠位與平行線視窗直接新增／修改線號並保留顯示');
-  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+  const layoutCheck=await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
     if(!S.plans.length)S.plans=[{id:'pl_sh',name:'1F',w:1200,h:800,shapes:[]}];
     const pl=curPlan();
     const tokOk=planFixTok('-1')==='1'&&!planLooksLikePcName('-1')&&!planLooksLikePcName('01')&&!planLooksLikePcName('3514')&&planLooksLikePcName('PJ20')&&planLooksLikePcName('PC-01');
     /* 平面圖匯入含 01、02 與真實主機名 PJ99：不該幫 01/02 建空殼 PC，且新未配對設備自動收進未配對框 */
     const beforeEnds=S.devices.filter(d=>d.type==='end').length;
+    const nearby=!!planNear(pl,{W:1000,H:800},{x:220,y:100,w:80,h:60});
     planLayoutApply(pl,{W:1000,H:800,walls:[],boxes:[{x:100,y:100,w:80,h:60,tokens:['01']},{x:220,y:100,w:80,h:60,tokens:['C91','PJ99']}]},{walls:false,parts:false,matched:true,mkNew:true,users:false,keep:true});
     const pj99=S.devices.find(d=>d.type==='end'&&d.name==='PJ99');
     const noJunkPc=!S.devices.some(d=>d.type==='end'&&d.name==='01')&&S.devices.filter(d=>d.type==='end').length===beforeEnds+1&&!!pj99&&!!pj99.unz;
+    const imported={nearby,found:!!pj99,gathered:!!pj99?.unz,ends:S.devices.filter(d=>d.type==='end').length-beforeEnds};
     /* 模擬既有遺留的 -1、01、01、02 空殼電腦：#unzChip/#unzBox 顯示「清理空殼」，openDupClean 不把 01 與 01 互併且預設全勾一鍵刪除 */
     setView('map');
     const j1=addDev('end',{name:'-1',kind:'PC 桌機',x:80,y:500});j1.fromPlan=true;
@@ -275,8 +277,14 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     placeIfNeeded();
     const mergeGathered=!!sc1.unz;
     prefs.unzAuto=ua0;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
-    return tokOk&&noJunkPc&&hasCleanBtn&&preCheckedAll&&cleanedAll&&mergeGathered}),'平面圖辨識不誤建純數字空殼電腦（-1/01/02）、掃描／匯入自動收進未配對框與一鍵清理空殼');
-  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+    const checks={tokOk,noJunkPc,hasCleanBtn,preCheckedAll,cleanedAll,mergeGathered};
+    return {checks,imported}
+  });
+  ok(layoutCheck.checks.tokOk&&layoutCheck.checks.noJunkPc,'平面圖辨識不誤建純數字空殼電腦，匯入的新設備進入未配對框');
+  ok(layoutCheck.checks.hasCleanBtn&&layoutCheck.checks.preCheckedAll&&layoutCheck.checks.cleanedAll,'未配對框列出空殼電腦，預設勾選並一鍵清理');
+  ok(layoutCheck.checks.mergeGathered,'合併後自動收進未配對框');
+  if(!Object.values(layoutCheck.checks).every(Boolean))console.log('layoutCheck',JSON.stringify(layoutCheck));
+  const layoutCheck=await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
     /* 1. 已有 1 台在未配對框內，再框選 14 台散布在遠處的設備批量「放入未配對框」→ 15 台全部成功收進且互不重疊 */
     const u0=addDev('end',{name:'U-INIT',ip:'192.168.9.1',x:120,y:620});
     normalize(S);I=idx();putIntoUnz([u0.id]);
@@ -434,7 +442,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const relOk=relBefore===relAfter;
     S=JSON.parse(keep);I=idx();renderAll();
     return shrunk&&wpCleaned&&unzIntact&&relOk}),'一鍵「收緊留白」壓縮過大空隙、拉回遠處離群設備與未配對框並清除跑偏走線錨點，同時保留原相對順序');
-  ok(await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
+  const layoutCheck=await p.evaluate(()=>{const keep=JSON.stringify(S),ua0=prefs.unzAuto;prefs.unzAuto=true;
     /* 1. 調整某台設備埠數（setCounts）絕不推動畫布上其他已整理好的設備 */
     const sw1=addDev('sw',{name:'ST-SW1',n:8,x:160,y:160}),sw2=addDev('sw',{name:'ST-SW2',n:8,x:420,y:160});
     const pcKeep=addDev('end',{name:'ST-KEEP',kind:'PC 桌機',x:700,y:210});
