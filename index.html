@@ -4229,13 +4229,14 @@ function sizeStage(keepView,camera){
   const clr=inspClearance();
   const samePage=ui._bPage===curPage();ui._bPage=curPage();
   const view=camera||(keepView&&samePage&&ui.offX!=null&&st?mapCamera():null);
-  // 視角落在新邊界外時補足該側留白，避免瀏覽器將捲動位置截斷。
+  // 只為側欄自動縮放的視角補足留白。移動或移除設備時仍要收緊畫布。
+  const retain=view&&(camera||ui.drawerCamera?.after.project===S&&ui.drawerCamera.after.page===view.page);
   const baseX=Math.max(STAGE_PAD,Math.ceil((sw-cw*z)/2)+40);
   const baseY=Math.max(STAGE_PAD,Math.ceil((sh-ch*z)/2)+40);
-  const padX=view?Math.max(baseX,Math.ceil(ox*z-view.x)):baseX;
-  const padY=view?Math.max(baseY,Math.ceil(oy*z-view.y)):baseY;
-  const padR=Math.max(baseX+clr.r,view?Math.ceil(sw+view.x-(ox+cw)*z):0);
-  const padB=Math.max(baseY+clr.b,view?Math.ceil(sh+view.y-(oy+ch)*z):0);
+  const padX=retain?Math.max(baseX,Math.ceil(ox*z-view.x)):baseX;
+  const padY=retain?Math.max(baseY,Math.ceil(oy*z-view.y)):baseY;
+  const padR=Math.max(baseX+clr.r,retain?Math.ceil(sw+view.x-(ox+cw)*z):0);
+  const padB=Math.max(baseY+clr.b,retain?Math.ceil(sh+view.y-(oy+ch)*z):0);
   const offX=padX-ox*z,offY=padY-oy*z;
   ui.ox=ox;ui.oy=oy;ui.padX=padX;ui.padY=padY;ui.offX=offX;ui.offY=offY;
   cv.style.transform=`scale(${z})`;
@@ -4433,7 +4434,8 @@ function takeDrawerCamera(){
   const state=ui.drawerCamera;ui.drawerCamera=null;
   if(!state||ui.view!=='map')return;
   const a=state.after,b=mapCamera();
-  if(a.project===S&&a.page===b.page&&a.zoom===b.zoom&&Math.abs(a.x-b.x)<=3&&Math.abs(a.y-b.y)<=3)return state.before
+  if(a.project!==S||a.page!==b.page)return;
+  return a.zoom===b.zoom&&Math.abs(a.x-b.x)<=3&&Math.abs(a.y-b.y)<=3?state.before:b
 }
 function restoreDrawerCamera(before){
   if(before&&before.zoom!==ui.zoom)setZoom(before.zoom);
