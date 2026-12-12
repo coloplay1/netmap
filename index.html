@@ -386,6 +386,89 @@ tbody tr:hover td{background:var(--accent-soft);cursor:pointer}
 
 /* welcome */
 .modal.welcome{align-items:flex-start;overflow:auto}
+/* Start screen */
+.welcome .wcard{min-width:0;width:min(1050px,100%);gap:16px;--wdesc:color-mix(in srgb,var(--muted) 78%,var(--ink))}
+.welcome .whead{align-items:center;gap:12px}
+.welcome .whead h2{margin:0}
+.welcome .whead .logo{flex:none}
+.welcome .vstrip{margin:0 4px 0 auto;gap:10px 16px}
+.welcome .wpicks,.welcome .wnotice{margin:0}
+.welcome .wpick small,.welcome .wrow small,.welcome .wsteps small,.welcome .wfeat figcaption,.welcome .wdet small,.welcome .wsup,.welcome .wcol header p,.welcome .wdl .sub{color:var(--wdesc);font-size:13px;line-height:1.55}
+.welcome .wrow .wt small{white-space:normal}
+.welcome .tcard.cont{margin:0 0 12px;width:100%;border:1px solid var(--line)}
+.welcome .wdet{flex-wrap:wrap;gap:10px 14px;margin:0}
+.welcome .wdet .tx{flex:1 1 270px;overflow-wrap:anywhere}
+.welcome .wdet .tx>b{font-size:16px}
+.welcome .wdet .tx small b{display:inline;font-size:inherit}
+.welcome .wmain:hover{filter:brightness(1.08);background:var(--accent)}
+.welcome .wdet .tx small{display:block;margin-top:3px}
+.welcome .wdet .tx a{color:var(--accent);font-weight:700}
+.welcome .wdet .tx a.c-warn{color:var(--warn)}
+.welcome .wdet .tx a+a{margin-inline-start:14px}
+.wbuttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.welcome .wmain,.welcome .wdl a.big{background:var(--accent);color:var(--on-accent,#102132);border:0;border-radius:11px;min-height:44px;height:auto;padding:10px 18px;justify-content:center;font-size:15px;font-weight:800;text-decoration:none}
+.welcome [hidden]{display:none!important}
+.welcome details{border-top:1px solid var(--line);padding-top:12px}
+.welcome summary{cursor:pointer;font-weight:700;font-size:14px;line-height:1.6;color:var(--wdesc)}
+.welcome summary:hover{color:var(--ink)}
+.welcome :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.welcome .wguide,.welcome .wquick:not(:empty),.welcome .wguide[open] summary{margin-top:14px}
+.welcome .wguide[open] summary{margin:0 0 12px}
+.welcome .wguide[data-first]{border:none;padding:0}
+.welcome .wguide[data-first]>summary{display:none}
+.wquick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.wquick a{padding:14px;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);text-decoration:none;font-weight:700;border-radius:12px;font-size:14px}
+.wquick a:hover{border-color:var(--accent);background:var(--accent-soft)}
+.wquick a svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wquick a:after{content:"›";margin-left:auto;color:var(--muted)}
+.welcome .wfeat a{display:block;cursor:zoom-in}
+.welcome .wfeat a:focus-visible{outline-offset:-3px}
+.welcome .wfeat a:hover img{filter:brightness(1.15)}
+.welcome .wopts{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.wopts label{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:32px}
+.wopts input{width:17px;height:17px;accent-color:var(--accent);margin:0}
+.wopts select{width:auto;max-width:100%;font:inherit}
+.wopts p{width:100%;font-size:13px;color:var(--wdesc);margin:0}
+.welcome .wstat{margin-top:12px}
+.welcome .wstat small{font-size:13px}
+.welcome .wservcols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.welcome .wcol header h3{font-size:17px}
+@media(max-width:900px){
+ .welcome .wcard{padding:16px;gap:12px}
+ .welcome .whead{flex-wrap:wrap;gap:10px}
+ .welcome #wClose{margin-left:auto}
+ .welcome .vstrip{order:3;width:100%;margin:0;gap:10px 16px}
+ .welcome .wservcols{grid-template-columns:1fr}
+ .welcome .wfeat{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .welcome .wloc .wcol:last-child{order:-1}
+ .welcome .wdet .tx{flex:1 1 calc(100% - 28px)}
+ .welcome .wbuttons{width:100%}
+ .wbuttons .wmain{flex:1}
+}
+@media(max-width:600px){
+ .modal.welcome{padding:8px}
+ .welcome .wcard{padding:14px;gap:12px;border-radius:16px}
+ .welcome .whead h2{font-size:19px}
+ .welcome .whead h2 span{display:none}
+ .welcome .whead .logo{width:34px;height:34px}
+ .welcome .wpicks{gap:9px}
+ .welcome .wpick{padding:10px;gap:10px}
+ .welcome .wpick .wtile{width:34px;height:34px}
+ .welcome .wpick small{font-size:12.5px}
+ .welcome .wfeat{grid-template-columns:1fr}
+ .welcome .wquick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .welcome .wquick a{padding:11px 8px;gap:6px;font-size:13px}
+ .welcome .wquick a:after{display:none}
+ .welcome .wdet{padding:12px}
+ .welcome .wdet .tx a{display:inline-block;margin-right:10px}
+ .welcome .wdet .tx a+a{margin:0}
+ .welcome .wnotice{padding:8px 10px}
+ .welcome .wnotice .wni{display:none}
+ .wopts label{flex-wrap:wrap}
+ .welcome .wstat div{padding:8px}
+ .welcome .wrow{gap:7px}
+}
+
 .wcard{background:var(--panel);border-radius:22px;padding:24px;width:min(1000px,100%);display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);margin:auto;animation:pop .3s ease-out}
 .whead{display:flex;gap:14px;align-items:flex-start}
 .whead .logo{width:42px;height:42px;border-radius:13px}
@@ -2408,8 +2491,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.52.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
+const APP_VERSION='3.53.0',MIN_EXE='1.18.0';let EXE_VERSION='1.20.29';
 const CHANGELOG=[
+ {v:'3.53.0',d:'2026-12-12',t:'動態首頁、監控快捷入口與啟動偏好設定',i:['選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。','首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。','簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。']},
  {v:'3.52.0',d:'2026-12-10',t:'新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度',i:['在「檔案 ▸ 匯入資料 ▸ 弱掃／修補清單（亮顯拓樸）…」、「排障中心 ▸ 檢查」與快速指令面板（Ctrl+K）新增弱點／資安通報修補追蹤功能：支援上傳 CSV／TSV 檔或直接貼上 OpenVAS／Nessus／Microsoft Defender／WSUS／通報信件文字，自動擷取 IP、主機名稱、MAC、CVE 與嚴重度並對應圖上設備。','一鍵在拓樸圖亮顯受影響設備（上方顯示懸浮修補進度條、淡化無關設備並自動縮放對焦），同時在機櫃視圖（標出機櫃與 U 位）與平面圖（含座位連線電腦）同步顯示「🛡」警示徽章，迅速掌握實體位置、上游交換器埠與使用人。','支援逐台切換修補狀態（待處理／處理中／已修補／不受影響）、點擊設備屬性卡直接更新狀態、一鍵轉成維修單、把不在圖上的 IP 一鍵加入圖面，以及匯出修補進度 CSV；專案資料同步保存於 project.json 與本機備援鏡像。']},
  {v:'3.51.25',d:'2026-12-08',t:'修正整理好設備後處理其他設備導致原本排版莫名變亂的問題',i:['修正修改任一台設備埠數／型號預設（setCounts）會觸發全域 relaxLayout() 把整張畫布上所有其他設備往右往下推亂的問題：現在只調整該設備本身，絕不搬動旁邊或其他區域已經排好的設備；「全部收成圖示」也不再推動既有排版。','修正未配對虛線框自動整理（drawUnz／autoGatherUnz／putIntoUnz）在增減單台設備時會整框重排覆蓋既有位置的問題：現在有設備接上線、刪除或移出框外時，其餘設備一律留在原位不重排；新設備加入既有框時只追加在下方空位（appendToUnz），不再動到已排好的設備。','修正儲存專案（projData）漏存未配對框邊界（S.unzR）與刪除設備／拔除上游線／刪光纖束／平面圖拔線時未把剛變未配對的下游設備標記為維持原位（unzOut），導致重整或處理其他設備時整批已排好的設備被吸進未配對框打亂的問題。','修正重整頁面或伺服器同步輪詢（placeIfNeeded／livePoll0）在卡片縮放或緊密排列時誤判重疊超過 50% 而整張圖自動重排（autoLayout）並覆寫伺服器的問題，並修補非同步輪詢與編輯中的競態條件；掃描合併防重疊（unstackDevs）改為固定既有設備，只微調新加入撞到的設備。']},
  {v:'3.51.24',d:'2026-12-08',t:'修正手機版雙指縮放連上方工具列一起放大的問題，並新增「恢復視角」一鍵還原鈕',i:['鎖定手機瀏覽器外框縮放（viewport + touch-action + 雙指手勢保護）：在拓樸、平面圖或 2.5D 進行雙指縮放時，只會縮放畫布本身，上方工具列（header.top）、分頁列（#pagebar）與底部控制列皆固定維持 1:1 原尺寸不被放大或裁切。','手機版拓樸左下角新增固定懸浮「↺ 恢復視角」快捷鈕（同步顯示目前縮放比例，縮放偏離時自動亮框提示），一鍵恢復全景置中與預設縮放；平面圖右下角同步標示「↺ 還原」鍵，放大瀏覽後隨時一按回到原本視角。']},
@@ -3082,22 +3166,22 @@ function runCompactLayout(){
 
 /* ---------- welcome / template picker ---------- */
 function tplIcon(k){return`<span class="tile" style="--tc:${TICON[k]?tc(k):tc('end')}">${TICON[k]||KICON[k]||KICON['其他']}</span>`}
-function openWelcome(canContinue){
-  const mode=SRV?(prefs.wModeSrv||'local'):(prefs.wMode||'web');
-  const prev=!S.devices.length&&lastSaved?lastSaved:null;const used=prev?prev.devices.length:0;const P=p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;
+function welcomeContinue(prev){return prev&&prev.devices.length?`<button class="tcard cont" data-tpl="continue"><span class="tile" style="--tc:var(--accent)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span><b>繼續上次的配置</b><span class="d">${prev.devices.length} 台設備 · ${prev.cables.length} 條線，資料存在這台電腦的瀏覽器</span></span></button>`:''}
+function openWelcome(canContinue,auto=false){
+  ui.wlRefresh=null;
+  const mode=auto?'local':prefs.wRemember===false?(SRV?'local':'web'):SRV?(prefs.wModeSrv||'local'):(prefs.wMode||'web');
+  const prev=!S.devices.length&&lastSaved?lastSaved:null;const P=p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;
   const ex=TEMPLATES.map(t=>{const st=tplStats(t);return`<button class="wrow" data-tpl="${t.id}" title="${esc(t.desc)}"><span class="tiles">${t.icons.map(tplIcon).join('')}</span><span class="wt"><b>${esc(t.name)}</b><small>${esc(t.tag)} · ${st.d} 台設備 · ${st.c} 條線</small></span><span class="go">›</span></button>`}).join('');
   $('modalRoot').innerHTML=`<div class="modal welcome" id="mod"><div class="wcard" role="dialog" aria-label="開始">
     <div class="whead"><span class="logo mark"><svg viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg></span>
-    <div><h2>RackTrace <span class="hint" style="font-size:.6em;font-weight:600">機房線路對應圖</span></h2><p class="hint">先選用法：在網頁上手動畫圖，或用本地端的 netmap.exe 自動掃描與監控。之後點左上角的標誌就能回到這裡。</p>${versionStrip()}</div>
-    <button class="btn" id="wClose" style="margin-left:auto">略過</button></div>
-
-    <div class="wpicks" role="tablist" aria-label="用法">
-      <button class="wpick" role="tab" data-wm="web" aria-pressed="${mode==='web'}"><span class="wtile" style="--tc:var(--accent)">${P('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')}</span><span><b>網頁版</b><small>手動畫圖、查線、故障查線，免安裝，資料存在這台電腦的瀏覽器</small></span><span class="chk"></span></button>
-      <button class="wpick" role="tab" data-wm="local" aria-pressed="${mode==='local'}"><span class="wtile" style="--tc:var(--t-fw)">${P('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')}</span><span><b>本地端 netmap.exe</b><small>${SRV?'這張圖由 netmap.exe 監控服務提供：即時狀態與流量圖':'Windows 程式：SNMP／SSH 自動畫圖、即時監控、MRTG 流量圖'}</small></span><span class="chk"></span></button>
+    <h2>RackTrace <span class="hint" style="font-size:.6em;font-weight:600">機房線路對應圖</span></h2>
+    ${versionStrip()}<button class="btn" id="wClose">${S.devices.length?'返回畫布':'直接進入畫布'}</button></div>
+    <div class="wpicks" role="group" aria-label="用法">
+      <button class="wpick" data-wm="web" aria-pressed="${mode==='web'}"><span class="wtile" style="--tc:var(--accent)">${P('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')}</span><span><b>${SRV?'繪圖工具':'網頁繪圖版'}</b><small>${SRV?'新增、匯入與範例 · 使用服務上的專案':'免安裝，手動畫圖與查線 · 資料留在瀏覽器'}</small></span><span class="chk"></span></button>
+      <button class="wpick" data-wm="local" aria-pressed="${mode==='local'}"><span class="wtile" style="--tc:var(--t-fw)">${P('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')}</span><span><b>本地監控版</b><small>${SRV?'查看服務狀態、網路流量與異常設備':'Windows 自動建圖、即時監控與內網共用'}</small></span><span class="chk"></span></button>
     </div>
-    ${wNoteHTML()}
     <div class="wpane" data-wp="web"${mode==='web'?'':' hidden'}>
-    ${used?`<button class="tcard cont" data-tpl="continue"><span class="tile" style="--tc:var(--accent)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span><b>繼續上次的配置</b><span class="d">${used} 台設備 · ${prev.cables.length} 條線，資料存在這台電腦的瀏覽器</span></span></button>`:''}
+    ${welcomeContinue(prev)}
     <div class="w3">
       <section class="wcol"><header><span class="wtile" style="--tc:var(--accent)">${P('<path d="M12 5v14M5 12h14"/>')}</span><div><h3>新增</h3><p>從零建立新的網路環境</p></div></header>
         <button class="wrow" data-tpl="blank"><span class="tiles"><span class="tile dash"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span></span><span class="wt"><b>空白畫面</b><small>從左側拖設備到畫布開始</small></span><span class="go">›</span></button>
@@ -3105,24 +3189,29 @@ function openWelcome(canContinue){
         <p class="wnote">也可以在畫布按右鍵或 A 鍵，在游標位置加入設備。</p></section>
       <section class="wcol"><header><span class="wtile" style="--tc:var(--t-ap)">${P('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 14v5h14v-5"/>')}</span><div><h3>匯入</h3><p>用手上已有的資料建立</p></div></header>
         <button class="wrow" data-wimp="json"><span class="tiles"><span class="tile" style="--tc:var(--t-router)">${P('<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/>').replace('class="i" ','')}</span></span><span class="wt"><b>開啟專案檔</b><small>之前從這個工具下載的 .json</small></span><span class="go">›</span></button>
+        <button class="wrow" data-wimp="wire"><span class="tiles">${tplIcon('patch')}</span><span class="wt"><b>配線表／弱電清冊</b><small>匯入 CSV 或貼上 Excel 資料</small></span><span class="go">›</span></button>
         <button class="wrow" data-wimp="lldp"><span class="tiles"><span class="tile" style="--tc:var(--t-sw)">${TICON.sw}</span></span><span class="wt"><b>LLDP / CDP 鄰居表</b><small>貼上 show lldp neighbors 自動產生連線</small></span><span class="go">›</span></button>
         <button class="wrow" data-wimp="text"><span class="tiles"><span class="tile" style="--tc:var(--t-end)">${P('<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>').replace('class="i" ','')}</span></span><span class="wt"><b>貼上 JSON 文字</b><small>同事傳來的配置內容</small></span><span class="go">›</span></button></section>
       <section class="wcol"><header><span class="wtile" style="--tc:var(--t-patch)">${P('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>')}</span><div><h3>範例</h3><p>看各產業的網路怎麼接</p></div></header>${ex}</section>
     </div>
-    <p class="wfoot">🔒 網頁版的資料只存在這台電腦的瀏覽器，不會上傳。要備份或換電腦，請用「檔案 ▸ 匯出 JSON」。</p></div>
+    </div>
     <div class="wpane" data-wp="local"${mode==='local'?'':' hidden'} id="wLocal">${SRV?'':localIntroHTML()}</div>
+    ${wNoteHTML()}
+    ${welcomeOptions()}
   </div></div>`;
-  const close=()=>$('modalRoot').innerHTML='';
+  const close=()=>{ui.wlRefresh=null;$('modalRoot').innerHTML=''};
+  bindWelcomeOptions();
   $('mod').querySelectorAll('[data-wnote]').forEach(b=>b.onclick=()=>{prefs.wnote=Object.assign({},prefs.wnote,{[b.dataset.wnote]:1});savePrefs();const n=b.closest('.wnotice');if(n)n.remove()});
-  $('wClose').onclick=close;$('mod').onclick=e=>{if(e.target.id==='mod')close()};
-  $('mod').querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{const id=b.dataset.tpl;close();if(id==='continue'){if(!S.devices.length&&lastSaved){S=lastSaved;lastSaved=null;ui.sel=null;renderAll();requestAnimationFrame(()=>fitTo(devBoxR(),1));toast('已載入上次的配置')}}else applyTpl(id)});
+  $('wClose').onclick=()=>{close();welcomeResume()};$('mod').onclick=e=>{if(e.target.id==='mod')close()};
+  $('mod').querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{const id=b.dataset.tpl;close();if(id==='continue')welcomeResume();else applyTpl(id)});
   $('wLog')&&($('wLog').onclick=()=>{close();openChangelog()});
   const setMode=m=>{$('mod').querySelectorAll('[data-wm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wm===m)));$('mod').querySelectorAll('[data-wp]').forEach(p=>p.hidden=p.dataset.wp!==m);
-    if(SRV)prefs.wModeSrv=m;else prefs.wMode=m;savePrefs();if(m==='local')wLocalInit(close)};
-  $('mod').querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>setMode(b.dataset.wm));
-  if(mode==='local')wLocalInit(close);
-  $('mod').querySelectorAll('[data-wimp]').forEach(b=>b.onclick=()=>{const k=b.dataset.wimp;close();if(k==='json')$('fileIn').click();if(k==='lldp')openLLDP();if(k==='text')openJsonText();if(k==='snmp')openSNMP();if(k==='scan')$('fileIn').click()});
-  const first=$('mod').querySelector('[data-tpl],[data-wimp]');first&&first.focus();
+    if(prefs.wRemember!==false){prefs[SRV?'wModeSrv':'wMode']=m;savePrefs()}
+    if(m==='local')wLocalInit(close);else{wDetSeq++;ui.wlRefresh=null}};
+  $('mod').querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')!=='true')setMode(b.dataset.wm)});
+  if(mode==='local')wLocalInit(close,auto);
+  $('mod').querySelectorAll('[data-wimp]').forEach(b=>b.onclick=()=>{const k=b.dataset.wimp;close();if(k==='json')$('fileIn').click();if(k==='wire'){welcomeResume();openWireImport()}if(k==='lldp')openLLDP();if(k==='text')openJsonText();if(k==='scan')$('fileIn').click()});
+  const first=$('mod').querySelector('.wpick[aria-pressed="true"]');first.focus({preventScroll:true});
 }
 /* keep a margin so the floating device bar and top bar never cover a fresh layout */
 function padLayout(){if(!S.devices.length)return;const mx=Math.min(...S.devices.map(d=>d.x)),my=Math.min(...S.devices.map(d=>d.y));const tb=document.querySelector('header.top'),tbB=tb?tb.getBoundingClientRect().bottom:70;const dx=Math.max(0,170-mx),dy=Math.max(0,Math.max(130,tbB/.6)-my);if(!dx&&!dy)return;S.devices.forEach(d=>{d.x+=dx;d.y+=dy});S.cables.forEach(c=>(c.wps||[]).forEach(w=>{w.x+=dx;w.y+=dy}));if(S.unzR)Object.values(S.unzR).forEach(r=>{if(r){r.x1+=dx;r.x2+=dx;r.y1+=dy;r.y2+=dy}})}
@@ -3140,9 +3229,9 @@ function backupNudge(){
   el.innerHTML=`<span>資料只存在這個瀏覽器，已經 <b>${Math.floor((now-last)/D)} 天</b>沒有備份了。</span><button type="button" class="btn sm primary" data-bk="dl">下載備份</button><button type="button" class="btn sm" data-bk="later">7 天後再提醒</button>`;
   el.onclick=e=>{const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='dl'){download(`netmap-${stamp()}.json`,'application/json',projectJSON());markBackup();toast('已下載備份')}else{lsPut(BKSNZ,Date.now());el.remove()}};
   document.body.appendChild(el)}
-function wNoteHTML(){const k=SRV?'srv':/github\.io$/.test(location.hostname)?'online':'';if(!k||(prefs.wnote&&prefs.wnote[k]))return'';
-  const txt=k==='srv'?`你正在使用<b>本機服務</b>：圖存在這台電腦，同事可以用這台的網址一起看。<a href="${PUBLIC_URL}" target="_blank" rel="noopener">線上版（${PUBLIC_URL.replace('https://','')}）</a>是另一份獨立的資料，兩邊不會自動同步；要搬資料請用「檔案 ▸ 匯出 JSON」。網頁有新版時，上方會出現橘色的更新按鈕。`
-    :`這是<b>線上版</b>：資料只存在你這台電腦的瀏覽器，不會上傳。要自動掃描設備、即時監控，請<a href="${SNMP_SETUP}" target="_blank" rel="noopener">安裝本機服務</a>；兩邊的資料各自獨立，搬資料請用「檔案 ▸ 匯出 JSON」。`;
+function wNoteHTML(){const k=SRV?'srv':'online';if(prefs.wnote&&prefs.wnote[k])return'';
+  const txt=SRV?`目前使用監控主機的專案，與<a href="${PUBLIC_URL}" target="_blank" rel="noopener">網頁繪圖版</a>各自儲存。請用 JSON 專案檔移轉資料。`
+    :'網頁繪圖版與本地監控版不會自動同步。請用「檔案 ▸ 下載專案檔（JSON）」備份或移轉資料。';
   return`<div class="wnotice" role="note"><span class="wni" aria-hidden="true">ℹ</span><span>${txt}</span><button class="btn sm" data-wnote="${k}">我知道了</button></div>`}
 function applyTpl(id,force){if(!canEdit())return;const t=[...TEMPLATES,...STARTS].find(x=>x.id===id);if(!t)return;
   if(!force&&S.devices.length&&!ui.preview){const n=S.devices.length,c=S.cables.length;
@@ -3168,7 +3257,14 @@ function load(){S={devices:[],cables:[],racks:[],faults:[]};if(window.NETMAP_SER
     const r=localStorage.getItem(KEY);if(r){const o=normalize(JSON.parse(r));if(o.devices.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r).then(ok=>{if(ok)try{localStorage.removeItem(KEY+'-backup')}catch(e){}});return true}}}catch(e){}return false}
 let BKC=null;
 /* 存在 IndexedDB 的專案晚一點才讀到：補做開頁時要做的事 */
-function idbLoaded(){if(ui.shared||S.devices.length||!lastSaved)return;if(ui.pcontWant){S=lastSaved;lastSaved=null;ui.pcont=true;I=idx();if(document.querySelector('.modal.welcome'))closeModal();renderAll();requestAnimationFrame(()=>{if(!placeIfNeeded())fitTo(devBoxR(),1)});return}if(document.querySelector('.modal.welcome'))openWelcome(true)}
+function idbLoaded(){if(ui.shared||S.devices.length||!lastSaved)return;if(ui.pcontWant){S=lastSaved;lastSaved=null;ui.pcont=true;I=idx();if(document.querySelector('.modal.welcome'))closeModal();renderAll();requestAnimationFrame(()=>{if(!placeIfNeeded())fitTo(devBoxR(),1)});return}if(document.querySelector('.modal.welcome')){
+  // Hydrate the continue button without restarting detection or discarding user choices.
+  const panel=document.querySelector('.welcome [data-wp="web"]');
+  if(panel&&!panel.querySelector('[data-tpl="continue"]')){
+    panel.insertAdjacentHTML('afterbegin',welcomeContinue(lastSaved));
+    panel.querySelector('[data-tpl="continue"]').onclick=()=>{closeModal();welcomeResume()};
+  }
+}}
 
 function save(){updateCheckBadge();if(ui.preview)return;if(SRV){isoLocalSave();srvSave();return}if(ui.shared)return;if(lastSaved&&!S.devices.length)return;if(ui.idbWait&&!S.devices.length)return;lastSaved=null;bigSet(KEY,JSON.stringify(S),S.devices.length);clearTimeout(ui.revT);ui.revT=setTimeout(()=>localRevTick(false),3000)}
 
@@ -4589,70 +4685,185 @@ function openChangelog(){prefs.seenVersion=APP_VERSION;savePrefs();
   <div class="clog">${CHANGELOG.map((c,i)=>`<section class="${i?'':'latest'}"><div class="ch"><b>v${c.v}</b>${c.exe?`<span class="exev">netmap.exe ${c.exe}</span>`:''}<span class="cd">${c.d}</span>${i?'':'<span class="cnew">最新</span>'}</div><h4>${esc(c.t)}</h4><ul>${c.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>
   <div class="actions"><a class="btn primary" href="${SNMP_EXE}" target="_blank" rel="noopener">下載最新 netmap.exe</a><a class="btn" href="${MANUAL_URL}" target="_blank" rel="noopener">開啟使用手冊</a><button class="btn" data-close style="margin-left:auto">關閉</button></div>`,true)}
 /* ---------- start page: 本地端 netmap.exe ---------- */
-const WIMG=f=>`<img src="${PUBLIC_URL}manual/${f}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const WIMG=(f,label)=>`<a href="${PUBLIC_URL}manual/${f}" aria-label="放大查看${label}（開新分頁）" target="_blank" rel="noopener"><img src="${PUBLIC_URL}manual/${f}" alt="${label}" loading="lazy" onerror="this.parentNode.hidden=true"></a>`;
 function localIntroHTML(){const DL='<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
-  return`<div class="wdet" id="wDet"><span class="st"></span><span class="tx"><b>這台電腦已經在執行 netmap.exe？</b><small>按「偵測」檢查這台電腦（127.0.0.1）有沒有開著監控服務，找到就能直接切換過去。</small></span><button class="btn sm" id="wDetGo" hidden>切換到監控畫面</button><button class="btn sm" id="wDetRe">偵測</button></div>
+  return`<div class="wdet" id="wDet"><span class="st"></span><span class="tx" role="status"></span>
+    <div class="wbuttons"><button class="btn wmain" id="wDetGo" hidden>進入監控畫面 →</button><button class="btn sm" id="wDetRe">重新偵測</button></div></div>
+  <div id="wQuick" class="wquick"></div>
+  <details class="wguide" id="wGuide" hidden><summary>功能介紹、安裝教學與其他下載</summary>
   <div class="wloc">
-    <section class="wcol"><header><span class="wtile" style="--tc:var(--t-fw)"><svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg></span><div><h3>netmap.exe 能做什麼</h3><p>放在內網的 Windows 電腦上執行，只讀取、不改設備設定</p></div></header>
+    <section class="wcol"><header><span class="wtile" style="--tc:var(--t-fw)"><svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg></span><div><h3>本地監控功能</h3><p>放在內網的 Windows 電腦上執行，只讀取、不改設備設定</p></div></header>
       <div class="wfeat">
-        <figure>${WIMG('app-g1.jpg')}<figcaption><b>自動畫圖</b>SNMP 掃描防火牆、Switch、AP，沿 LLDP／CDP 畫出連線</figcaption></figure>
-        <figure>${WIMG('live.jpg')}<figcaption><b>即時監控</b>每個埠的流量、使用率與上下線，同事用瀏覽器看同一張圖</figcaption></figure>
-        <figure>${WIMG('mrtg-detail.jpg')}<figcaption><b>MRTG 流量圖</b>日／週／月／年圖，保存約 2 年，可匯出 CSV</figcaption></figure>
+        <figure>${WIMG('app-g1.jpg','自動畫圖')}<figcaption><b>自動畫圖</b>SNMP 掃描防火牆、Switch、AP，沿 LLDP／CDP 畫出連線</figcaption></figure>
+        <figure>${WIMG('live.jpg','即時監控')}<figcaption><b>即時監控</b>每個埠的流量、使用率與上下線，同事用瀏覽器看同一張圖</figcaption></figure>
+        <figure>${WIMG('mrtg-detail.jpg','流量圖')}<figcaption><b>MRTG 流量圖</b>日／週／月／年圖，保存約 2 年，可匯出 CSV</figcaption></figure>
       </div>
       <p class="wsup"><b>支援的設備：</b>有 SNMP（v1／v2c／v3）的防火牆、網管 Switch、AP、路由器；沒有 SNMP 的家用路由器（ASUS 等）、Linux、NAS、OpenWrt 用 SSH 讀流量。也能用「網段探索」列出網段裡在線的設備。</p></section>
-    <section class="wcol"><header><span class="wtile" style="--tc:var(--accent)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><div><h3>三步開始</h3><p>免安裝，下載後直接執行</p></div></header>
-      <ol class="wsteps"><li>下載並安裝<small>執行 RackTrace-Setup.exe（或直接執行免安裝的 netmap.exe）；出現 SmartScreen 時按「其他資訊 ▸ 仍要執行」</small></li><li>掃描<small>輸入核心 Switch 的 IP 與 SNMP community；沒有 SNMP 就按「加入 SSH 設備…」</small></li><li>啟動監控服務<small>瀏覽器會打開監控畫面，把網址給同事就能一起看</small></li></ol>
-      <div class="wdl"><a class="big" href="${SNMP_SETUP}" target="_blank" rel="noopener">${DL}下載安裝程式 RackTrace-Setup.exe（建議）</a>
-        <div class="sub"><a href="${SNMP_EXE}" target="_blank" rel="noopener">免安裝版 netmap.exe v${EXE_VERSION}</a><span style="opacity:.7">安裝程式會開機自動啟動，不用登入</span></div>
-        <div class="sub"><a href="${MANUAL_URL}#exe" target="_blank" rel="noopener">使用手冊</a><button data-wimp="snmp">詳細步驟</button><button data-vguide="">各廠牌設定教學</button><button data-wimp="scan">匯入掃描結果 .json</button><a href="${SNMP_ZIP}" target="_blank" rel="noopener">Python 版</a></div></div></section>
-  </div>`}
+    <section class="wcol"><header><span class="wtile" style="--tc:var(--accent)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><div><h3>開始使用本地監控</h3><p>Windows 安裝版可在開機後自動啟動</p></div></header>
+      <ol class="wsteps"><li>選擇版本<small>長期監控請安裝 RackTrace-Setup.exe。臨時使用可下載免安裝版 netmap.exe。</small></li>
+      <li>開啟 RackTrace<small>安裝版從開始功能表開啟。免安裝版請使用程式內的「監控服務」。</small></li>
+      <li>進入監控畫面<small>使用程式顯示的網址，或回到這裡按「重新偵測」。</small></li></ol>
+      <div class="wdl"><a class="big" href="${SNMP_SETUP}" target="_blank" rel="noopener">${DL}下載 Windows 安裝版</a>
+        <div class="sub"><a href="${SNMP_EXE}" target="_blank" rel="noopener">免安裝版 netmap.exe v${EXE_VERSION}</a></div>
+        <div class="sub"><a href="${MANUAL_URL}#e-setup" target="_blank" rel="noopener">詳細步驟</a><button data-vguide="">各廠牌設定教學</button><button data-wimp="scan">匯入掃描結果 .json</button><a href="${SNMP_ZIP}" target="_blank" rel="noopener">Python 版</a></div></div></section>
+  </div></details>`}
+/* Start preferences apply to this origin only. Explicit links take precedence. */
+function welcomeOptions(){
+  const choices=SRV?[['','依專案狀態開啟'],['home','顯示首頁'],['canvas','直接進入監控畫面']]:
+    [['','顯示首頁'],['resume','繼續上次的專案'],['canvas','直接進入畫布'],['monitor','偵測並進入本地監控']];
+  return `<details id="wPrefs"><summary>啟動偏好設定</summary>
+    <div class="wopts"><label>開啟時<select id="wStart">${choices.map(([v,label])=>`<option value="${v}"${prefs.wStart===v?' selected':''}>${label}</option>`).join('')}</select></label>
+    <label><input type="checkbox" id="wRemember" ${prefs.wRemember===false?'':'checked'}>記住上次分頁</label>
+    <label><input type="checkbox" id="wRead" ${prefs.wRead?'checked':''}>預設唯讀</label>
+    <p>只套用於這個瀏覽器的目前網址。點左上角標誌可回到首頁修改。${SRV?'':'自動進入監控只適用於先前確認過的單一服務。'}</p></div></details>`;
+}
+function bindWelcomeOptions(){
+  $('wStart').onchange=e=>{prefs.wStart=e.target.value;savePrefs()};
+  $('wRead').onchange=e=>{prefs.wRead=e.target.checked;savePrefs()};
+  $('wRemember').onchange=e=>{
+    prefs.wRemember=e.target.checked;
+    const key=SRV?'wModeSrv':'wMode';
+    if(prefs.wRemember)prefs[key]=document.querySelector('.wpick[aria-pressed="true"]').dataset.wm;
+    else delete prefs[key];
+    savePrefs();
+  };
+}
+function welcomeResume(){
+  if(!S.devices.length&&lastSaved){
+    S=lastSaved;lastSaved=null;ui.sel=null;I=idx();renderAll();
+    requestAnimationFrame(()=>fitTo(devBoxR(),1));toast('已載入上次的配置');
+  }else if(ui.idbWait)ui.pcontWant=true;
+  if(ui.view!=='map')setView('map');
+}
+function monitorURL(port,hash=''){
+  const url=new URL('http://127.0.0.1:'+port+'/');
+  if(prefs.wRead)url.hash='ro=1';
+  if(hash)url.hash+=(url.hash?'&':'')+hash;
+  return url.href;
+}
+function welcomeShortcuts(hit){
+  // Older service pages only understand the existing MRTG, event and history links.
+  const modern=hit.web&&vcmp(hit.web,'3.53.0')>=0;
+  const shortcuts=[
+    ['mrtg=all','流量圖總覽','M3 4v16h18M7 15l4-6 4 3 5-7'],
+    ['events=1','事件紀錄','M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4M12 2v2'],
+    ['history=1','歷史版本','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2']
+  ];
+  if(modern)shortcuts.unshift(
+    ['view=table','線路查詢','M3 5h18v14H3zM3 10h18M3 14h18M9 5v14'],
+    ['view=rack','機櫃檢視','M4 3h16v18H4zM4 9h16M4 15h16M7 6h2M7 12h2M7 18h2'],
+    ['view=triage','故障排查','M3 12h5l3-8 4 16 3-8h3']);
+  return shortcuts.map(([key,label,path])=>`<a href="${monitorURL(hit.port,key)}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${label}</a>`).join('');
+}
+function showWelcomeService(hit){
+  const tx=$('wDet').querySelector('.tx');
+  const mode=hit.mode==='service'?'背景服務':'視窗版';
+  const summary=[mode,'netmap.exe v'+hit.version,'127.0.0.1:'+hit.port];
+  if(Number.isInteger(hit.devices))summary.push(hit.devices+' 台設備');
+  const links=[];
+  if(vcmp(EXE_VERSION,hit.version)>0)links.push(`<a class="c-warn" href="${SNMP_SETUP}" target="_blank" rel="noopener">下載新版 v${esc(EXE_VERSION)}</a>`);
+  if(hit.web&&vcmp(APP_VERSION,hit.web)>0)links.push(`<a href="http://127.0.0.1:${hit.port}/#webupdate">開啟並更新監控網頁至 v${APP_VERSION}</a>`);
+  tx.innerHTML=`<b>監控服務執行中</b><small>${esc(summary.join(' · '))}</small>${links.length?'<small>'+links.join('')+'</small>':''}`;
+  $('wQuick').innerHTML=welcomeShortcuts(hit);
+}
 let wDetSeq=0;
-async function wDetect(){const box=$('wDet');if(!box)return;const seq=++wDetSeq;
-  const tx=box.querySelector('.tx'),go=$('wDetGo'),re=$('wDetRe');box.className='wdet busy';go.hidden=re.hidden=true;
-  tx.innerHTML='<b>正在偵測這台電腦的 netmap.exe…</b><small>瀏覽器如果詢問是否允許存取「這部裝置上的其他應用程式」，請按「允許」。</small>';
-  const ports=[...new Set([prefs.exePort,8080,18080,18090,18765].filter(Boolean))];let hit=null;const hits=[];
-  if(/^https?:$/.test(location.protocol)&&!/^(127\.|localhost$)/.test(location.hostname))
-    await Promise.all(ports.map(async p=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),1800);
-      try{const r=await fetch(`http://127.0.0.1:${p}/api/ping`,{signal:ac.signal,cache:'no-store'});const j=await r.json();if(j&&j.ok){const h={port:j.port||p,version:j.version,mode:j.mode,devices:j.devices,web:j.web};if(!hits.some(x=>x.port===h.port))hits.push(h)}}catch(e){}finally{clearTimeout(t)}}));
-  hits.sort((a,b)=>(a.mode==='service'?0:1)-(b.mode==='service'?0:1)||a.port-b.port);hit=hits[0]||null;
-  if(seq!==wDetSeq||!$('wDet'))return;
-  re.hidden=false;re.textContent='重新偵測';
-  if(hit){prefs.exePort=hit.port;savePrefs();box.className='wdet ok';const url=`http://127.0.0.1:${hit.port}/`;
-    const old=hit.version&&EXE_VERSION&&hit.version.localeCompare(EXE_VERSION,undefined,{numeric:true})<0;
-    const wOld=hit.web&&vcmp(APP_VERSION,hit.web)>0;
-    tx.innerHTML=`<b>偵測到 netmap.exe v${esc(hit.version||'')}，監控服務執行中</b><small>${old?`有新版 v${EXE_VERSION} 可以下載 · `:''}監控畫面：${esc(url)}</small>${wOld?`<small class="c-warn" style="font-weight:700">監控畫面的網頁還是 v${esc(hit.web)}（最新 v${APP_VERSION}）：按右邊的按鈕會開啟它並自動更新。</small>`:''}`;
-    go.hidden=false;if(wOld)go.textContent='開啟並更新網頁';go.onclick=()=>{location.href=url+(wOld?'#webupdate':'')};
-    if(hits.length>1){const nm=h=>h.mode==='service'?'開機自動啟動的背景服務':h.mode==='app'?'netmap.exe 視窗開的服務':'RackTrace 服務';
-      box.className='wdet warn';go.hidden=true;
-      tx.innerHTML=`<b>這台電腦同時有 ${hits.length} 個 RackTrace 服務在跑，各自是不同的圖，不會同步</b><small>建議只留一個（通常留開機自動啟動的背景服務）。先選要開哪一個：</small>
-        <span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${hits.map(h=>`<button class="btn sm${h===hit?' pri':''}" data-wdgo="${h.port}">${esc(nm(h))} · 埠 ${h.port}${h.devices!=null?` · ${h.devices} 台設備`:''}</button>`).join('')}</span>`;
-      tx.querySelectorAll('[data-wdgo]').forEach(b=>b.onclick=()=>{prefs.exePort=+b.dataset.wdgo;savePrefs();location.href=`http://127.0.0.1:${b.dataset.wdgo}/`})}}
-  else{box.className='wdet';tx.innerHTML='<b>沒有偵測到 netmap.exe</b><small>還沒安裝就從下面下載。已經在用：確認監控服務已啟動，並在「監控服務」勾選「讓線上版網頁偵測到這個程式」；如果剛才瀏覽器的詢問按了封鎖，可以點網址列左邊的圖示重新允許。也可以直接用 netmap.exe 提供的網址開啟。</small>'}}
-function wLocalInit(close){if(SRV){wLocalStatus(close);ui.wlRefresh=()=>{if($('wLocal')&&!$('wLocal').hidden)wLocalStatus(close)}}else{const b=$('wDetRe');if(b)b.onclick=wDetect;if(prefs.exePort&&$('wDet')&&!$('wDet').classList.contains('ok'))wDetect()}
-  $('wLocal').querySelectorAll('[data-wimp]').forEach(b=>b.onclick=()=>{close();if(b.dataset.wimp==='snmp')openSNMP();else $('fileIn').click()})}
+const validLocalPort=p=>Number.isInteger(+p)&&+p>=1&&+p<=65535;
+async function localWelcomeServices(){
+  const ports=[...new Set([prefs.exePort,8080,18080,18090,18765].filter(validLocalPort).map(Number))];
+  const hits=[];
+  if(!/^https?:$/.test(location.protocol)||/^(127\.|localhost$)/.test(location.hostname))return hits;
+  await Promise.all(ports.map(async p=>{
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),1800);
+    try{
+      const r=await fetch(`http://127.0.0.1:${p}/api/ping`,{signal:ac.signal,cache:'no-store',redirect:'error',credentials:'omit'});
+      if(!r.ok)return;
+      const j=await r.json();
+      if(!j||j.ok!==true||!/^\d+\.\d+(?:\.\d+)?$/.test(j.version)||j.port!=null&&+j.port!==p)return;
+      if(j.detect!==true&&!['service','app'].includes(j.mode)&&!j.web)return;
+      hits.push({port:p,version:String(j.version),mode:j.mode,devices:j.devices,web:j.web,verified:j.detect===true});
+    }catch(e){/* A stopped service and denied browser access are indistinguishable here. */}
+    finally{clearTimeout(t)}
+  }));
+  return hits.sort((a,b)=>Number(b.mode==='service')-Number(a.mode==='service')||a.port-b.port);
+}
+async function wDetect(auto=false){
+  const box=$('wDet');if(!box)return;
+  const seq=++wDetSeq,known=Number(prefs.exePort),tx=box.querySelector('.tx');
+  const go=$('wDetGo'),re=$('wDetRe'),guide=$('wGuide'),pane=$('wLocal');
+  ui.wlRefresh=null;box.className='wdet busy';go.hidden=true;re.disabled=true;
+  $('wQuick').innerHTML='';guide.hidden=true;
+  tx.innerHTML='<b>正在偵測本機服務…</b><small>只檢查這台電腦上的 RackTrace 服務。</small>';
+  let interrupted=false;
+  const cancel=()=>{interrupted=true};
+  const events=['pointerdown','keydown','wheel','touchstart'];
+  if(auto)events.forEach(k=>window.addEventListener(k,cancel,true));
+  const hits=await localWelcomeServices();
+  if(auto)events.forEach(k=>window.removeEventListener(k,cancel,true));
+  if(seq!==wDetSeq||box!==$('wDet')||pane.hidden)return;
+  re.disabled=false;re.textContent='重新偵測';guide.hidden=false;
+  guide.open=!hits.length&&!known;
+  guide.toggleAttribute('data-first',guide.open);
+  if(!hits.length){
+    box.className='wdet warn';
+    tx.innerHTML=`<b>未偵測到本機服務</b><small>${known?'先前曾連線。':''}已安裝的話，請先開啟 RackTrace，確認服務已啟動且允許網頁偵測，再試一次。也可直接使用程式顯示的網址。</small>`;
+    return;
+  }
+  if(hits.length>1){
+    box.className='wdet warn';
+    tx.innerHTML=`<b>偵測到 ${hits.length} 個服務，請選擇要開啟的專案</b><small>各服務的圖面彼此獨立，已暫停自動進入。</small>
+      <div class="wbuttons" style="margin-top:10px">${hits.map(h=>`<button class="btn" data-wdgo="${h.port}">${h.mode==='service'?'背景服務':'視窗版'} · 埠 ${h.port}${Number.isInteger(h.devices)?' · '+h.devices+' 台設備':''}</button>`).join('')}</div>`;
+    tx.querySelectorAll('[data-wdgo]').forEach(b=>b.onclick=()=>{
+      prefs.exePort=+b.dataset.wdgo;savePrefs();location.href=monitorURL(prefs.exePort);
+    });
+    return;
+  }
+  const hit=hits[0];
+  const enter=()=>{prefs.exePort=hit.port;savePrefs();location.href=monitorURL(hit.port)};
+  if(auto&&prefs.wStart==='monitor'&&known===hit.port&&hit.verified&&!interrupted&&!document.hidden&&!location.hash){
+    enter();return;
+  }
+  if(!known&&prefs.wStart!=='monitor'){prefs.exePort=hit.port;savePrefs()}
+  box.className='wdet ok';go.hidden=false;go.onclick=enter;
+  showWelcomeService(hit);
+  ui.wlRefresh=()=>{if(box===$('wDet')&&!pane.hidden)showWelcomeService(hit)};
+}
+function wLocalInit(close,auto=false){
+  const pane=$('wLocal');
+  if(SRV){
+    wLocalStatus(close);
+    ui.wlRefresh=()=>{if(pane===$('wLocal')&&!pane.hidden)wLocalStatus(close)};
+  }else{
+    $('wDetRe').onclick=()=>wDetect();
+    wDetect(auto);
+  }
+}
 function wLocalStatus(close){const el=$('wLocal');if(!el)return;const L=ui.live||{devices:{},ports:{}};
-  const mon=S.devices.filter(d=>L.devices[d.id]),ok=mon.filter(d=>L.devices[d.id].up),bad=mon.filter(d=>!L.devices[d.id].up);
+  const mon=S.devices.filter(d=>L.devices?.[d.id]),ok=mon.filter(d=>L.devices[d.id].up),bad=mon.filter(d=>!L.devices[d.id].up);
   const last=Math.max(0,...mon.map(d=>L.devices[d.id].last||0));
   const ICON=(t,k)=>`<span class="tiles">${tplIcon(t==='end'&&KICON[k]?k:TYPES[t]?t:'end')}</span>`;
   const exeNew=SRV.version&&vcmp(EXE_VERSION,SRV.version)>0,dlu=(ui.verJ&&ui.verJ.download)||SNMP_SETUP;
-  el.innerHTML=`<p class="wsrv">監控服務：<b>${esc(location.host)}</b>${SRV.version?` · netmap.exe v${esc(SRV.version)}`:''}${SRV.interval?` · 每 ${SRV.interval} 秒讀取一次`:''} · ${SRV.edit?'可以編輯':'唯讀（在服務主機上才能編輯）'} · <a href="${esc(dlu)}" target="_blank" rel="noopener"${exeNew?' class="c-warn" style="font-weight:700"':''}>${exeNew?`有新版 v${esc(EXE_VERSION)}，下載安裝程式`:'下載安裝程式'}</a></p>
-    <div class="wstat"><div><small>監控中的設備</small><b>${mon.length}</b></div><div class="ok"><small>正常</small><b>${ok.length}</b></div><div class="${bad.length?'bad':''}"><small>沒有回應</small><b>${bad.length}</b></div><div><small>最後讀取</small><b style="font-size:16px">${last?new Date(last*1000).toLocaleTimeString('zh-TW',{hour12:false}):'—'}</b></div></div>
-    <div class="w3" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  const state=ui.liveErr?'服務連線中斷，正在重試':!ui.live?'正在讀取監控資料':L.running===false?'監控已暫停':'已連線至監控服務';
+  const selected=el.contains(document.activeElement)?document.activeElement.dataset:null;
+  el.innerHTML=`<div class="wdet ${ui.liveErr||L.running===false?'warn':ui.live?'ok':'busy'}"><span class="st"></span><span class="tx" role="status"><b>${state}</b><small><b>${esc(location.host)}</b>${SRV.version?` · netmap.exe v${esc(SRV.version)}`:''}${SRV.interval?` · 每 ${SRV.interval} 秒讀取一次`:''} · ${ui.ro||!SRV.edit?'唯讀':'可以編輯'} · <a href="${esc(dlu)}" target="_blank" rel="noopener"${exeNew?' class="c-warn" style="font-weight:700"':''}>${exeNew?`有新版 v${esc(EXE_VERSION)}，下載安裝程式`:'下載安裝程式'}</a></small></span>
+    <button class="btn wmain" data-wl="map">進入監控畫面 →</button></div>
+    <div class="wstat"${!ui.live?' hidden':''}><div><small>監控中的設備</small><b>${mon.length}</b></div><div class="ok"><small>正常</small><b>${ok.length}</b></div><div class="${bad.length?'bad':''}"><small>沒有回應</small><b>${bad.length}</b></div><div><small>最後讀取</small><b style="font-size:16px">${last?new Date(last*1000).toLocaleTimeString('zh-TW',{hour12:false}):'—'}</b></div></div>
+    <div class="w3 wservcols">
       <section class="wcol"><header><span class="wtile" style="--tc:var(--accent)"><svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg></span><div><h3>開始</h3><p>看圖、看流量</p></div></header>
-        <button class="wrow" data-wl="map"><span class="tiles">${['fw','sw','ap'].map(tplIcon).join('')}</span><span class="wt"><b>開啟監控中的圖</b><small>${S.devices.length} 台設備 · ${S.cables.length} 條線，線的顏色代表使用率</small></span><span class="go">›</span></button>
-        ${SRV&&SRV.edit?'<button class="wrow" data-wl="newproj"><span class="tiles"><span class="tile" style="--tc:var(--accent)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="wt"><b>新增專案</b><small>另開一個專案（機房、分公司、客戶），或切換、刪除現有專案</small></span><span class="go">›</span></button>':''}
-        ${SRV&&SRV.edit?'<button class="wrow" data-wl="scan"><span class="tiles"><span class="tile" style="--tc:var(--t-sw)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></span></span><span class="wt"><b>掃描設備</b><small>輸入 SNMP 帳號掃描 Switch、防火牆、AP，或用網段探索</small></span><span class="go">›</span></button>':''}
+        ${[['table','線路查詢','patch'],['rack','機櫃檢視','sw'],['triage','排障中心','fw']].map(([k,n,t])=>`<button class="wrow" data-wl="${k}">${tplIcon(t)}<span class="wt"><b>${n}</b></span><span class="go">›</span></button>`).join('')}
+        ${SRV.edit&&!ui.ro?'<button class="wrow" data-wl="newproj"><span class="tiles"><span class="tile" style="--tc:var(--accent)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="wt"><b>新增專案</b><small>另開一個專案（機房、分公司、客戶），或切換、刪除現有專案</small></span><span class="go">›</span></button>':''}
+        ${SRV.local&&SRV.edit&&!ui.ro?'<button class="wrow" data-wl="scan"><span class="tiles"><span class="tile" style="--tc:var(--t-sw)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></span></span><span class="wt"><b>掃描設備</b><small>輸入 SNMP 帳號掃描 Switch、防火牆、AP，或用網段探索</small></span><span class="go">›</span></button>':''}
         <button class="wrow" data-wl="mrtg"><span class="tiles"><span class="tile" style="--tc:var(--t-ap)"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg></span></span><span class="wt"><b>流量圖總覽</b><small>每個埠的日／週／月／年 MRTG 流量圖</small></span><span class="go">›</span></button>
         <button class="wrow" data-wl="flow"><span class="tiles"><span class="tile" style="--tc:var(--t-sw)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11h5M16 15h5M16 7h5"/></svg></span></span><span class="wt"><b>誰在用流量</b><small>${flowHas()?'依流量排行每台電腦，看它連去哪裡':'需要防火牆送 NetFlow／IPFIX／sFlow 給 netmap.exe'}</small></span><span class="go">›</span></button>
         <button class="wrow" data-wl="fault"><span class="tiles"><span class="tile" style="--tc:var(--t-fw)"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg></span></span><span class="wt"><b>故障查線</b><small>從有問題的設備一段段往網路入口檢查</small></span><span class="go">›</span></button></section>
-      <section class="wcol wprob"><header><span class="wtile" style="--tc:${bad.length?'#ef4444':'#22c55e'}"><svg class="i" viewBox="0 0 24 24">${bad.length?'<path d="M12 8v5M12 16v.5"/><circle cx="12" cy="12" r="9"/>':'<path d="M5 12l5 5 9-10"/>'}</svg></span><div><h3>${bad.length?'需要注意':'一切正常'}</h3><p>${bad.length?'點設備看狀態與流量圖':mon.length?'所有設備都有回應':'還沒有監控的設備'}</p></div></header>
+      <section class="wcol wprob"><header><span class="wtile" style="--tc:${bad.length?'#ef4444':'#22c55e'}"><svg class="i" viewBox="0 0 24 24">${bad.length?'<path d="M12 8v5M12 16v.5"/><circle cx="12" cy="12" r="9"/>':'<path d="M5 12l5 5 9-10"/>'}</svg></span><div><h3>${ui.liveErr?'上次讀取結果':bad.length?'需要注意':mon.length?'設備狀態':'尚無監控資料'}</h3><p>${ui.liveErr?'連線恢復後更新':bad.length?'點設備看狀態與流量圖':mon.length?'監控中的設備都有回應':'等待設備回報'}</p></div></header>
         ${bad.length?bad.slice(0,6).map(d=>`<button class="wrow" data-wdev="${d.id}">${ICON(d.type,d.kind)}<span class="wt"><b>${esc(d.name)}</b><small>${esc(L.devices[d.id].err||'沒有回應')}</small></span><span class="go">›</span></button>`).join('')+(bad.length>6?`<p class="wnote">還有 ${bad.length-6} 台…</p>`:'')
         :mon.length?mon.slice(0,4).map(d=>`<button class="wrow" data-wdev="${d.id}">${ICON(d.type,d.kind)}<span class="wt"><b>${esc(d.name)}</b><small>${esc(d.sshmon?'SSH':'SNMP')} 正常</small></span><span class="go">›</span></button>`).join('')
-        :`<p class="wnote" style="margin:0 2px">${S.devices.length?`圖上有 ${S.devices.length} 台設備，但還沒有收到任何一台的監控資料。`:'圖上還沒有設備。'}${SRV&&SRV.edit?'按下面的「新增監控設備」掃描並加進圖裡，掃到的設備就會開始監控。':'要自動掃描、即時監控，請安裝本機服務。'}沒有 SNMP 的家用路由器、Linux、NAS，請到 netmap.exe 的「監控服務」分頁按「加入 SSH 設備…」。</p>`}
-        ${SRV&&SRV.edit?'<button class="wrow wadd" data-wl="scan" title="開啟掃描設備：設定 SNMP 帳號、掃描更多設備"><span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="wt"><b>新增監控設備</b><small>設定 SNMP 帳號，掃描更多設備加進來</small></span><span class="go">›</span></button>':''}</section>
+        :`<p class="wnote" style="margin:0 2px">${S.devices.length?`圖上有 ${S.devices.length} 台設備，但還沒有收到任何一台的監控資料。`:'圖上還沒有設備。'}${SRV.local&&SRV.edit&&!ui.ro?'按下面的「新增監控設備」掃描並加進圖裡，掃到的設備就會開始監控。':'請聯絡服務主機管理員確認監控設定。'}沒有 SNMP 的家用路由器、Linux、NAS，請到 netmap.exe 的「監控服務」分頁按「加入 SSH 設備…」。</p>`}
+        ${SRV.local&&SRV.edit&&!ui.ro?'<button class="wrow wadd" data-wl="scan" title="開啟掃描設備：設定 SNMP 帳號、掃描更多設備"><span class="tile"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="wt"><b>新增監控設備</b><small>設定 SNMP 帳號，掃描更多設備加進來</small></span><span class="go">›</span></button>':''}</section>
     </div>`;
+  if(selected)Array.from(el.querySelectorAll('[data-wl],[data-wdev]')).find(b=>selected.wl&&b.dataset.wl===selected.wl||selected.wdev&&b.dataset.wdev===selected.wdev)?.focus({preventScroll:true});
   el.querySelectorAll('[data-wl]').forEach(b=>b.onclick=()=>{const k=b.dataset.wl;close();ui.wlRefresh=null;
-    if(k==='map'){if(S.devices.length)requestAnimationFrame(()=>fitTo(devBoxR(),1))}else if(k==='scan')openScan();else if(k==='newproj'){openProjects().then(()=>{const i=$('pjNew');i&&i.focus()})}else if(k==='mrtg')openMRTGIndex();else if(k==='flow')openFlowTop();else if(k==='fault'){const fb=$('bFault');fb&&fb.click()}});
+    if(['table','rack','triage'].includes(k))setView(k);else if(k==='map'){setView('map');if(S.devices.length)requestAnimationFrame(()=>fitTo(devBoxR(),1))}else if(k==='scan')openScan();else if(k==='newproj'){openProjects().then(()=>{const i=$('pjNew');i&&i.focus()})}else if(k==='mrtg')openMRTGIndex();else if(k==='flow')openFlowTop();else if(k==='fault'){const fb=$('bFault');fb&&fb.click()}});
   el.querySelectorAll('[data-wdev]').forEach(b=>b.onclick=()=>{const id=b.dataset.wdev;close();ui.wlRefresh=null;ui.sel={dev:id};renderAll();openDevTraffic(id)})}
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)-(y[i]||0)}return 0};
 async function loadVer(){try{const r=await fetch('https://coloplay1.github.io/netmap/version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();ui.verJ=j;if(j.exe&&vcmp(j.exe,EXE_VERSION)>0)EXE_VERSION=j.exe;ui.wlRefresh&&ui.wlRefresh()}catch(e){}}
@@ -4661,11 +4872,11 @@ async function checkWebUpdate(){if(!SRV||!SRV.edit||!SRV.local)return;const auto
 document.addEventListener('click',async e=>{const b=e.target.closest('#wUpd');if(!b)return;b.disabled=true;b.textContent='下載中…';
   try{const r=await api('/api/webupdate',{body:{}});toast(`已更新網頁到 v${r.version}，重新載入…`,true);setTimeout(()=>location.reload(),900)}catch(err){b.disabled=false;b.textContent='更新失敗，再試一次';toast(err.message)}});
 function versionStrip(){const fresh=prefs.seenVersion!==APP_VERSION;const L=CHANGELOG[0];
-  return`<div class="vstrip"><span class="vtag">v${APP_VERSION}</span><span class="vtxt">${fresh?'<b>新版本：</b>':''}${esc(L.t)}（${L.d}）</span>
+  return`<div class="vstrip"><span class="vtag" title="${esc(L.t)}">v${APP_VERSION}</span>
     ${ui.webNew?`<button class="vlink vup" id="wUpd" title="下載最新的網頁畫面，不用重新安裝程式">有新版網頁 v${esc(ui.webNew)}，按一下更新</button>`:''}<button class="vlink" id="wLog">更新內容${fresh?'<i class="vdot"></i>':''}</button><a class="vlink" href="${MANUAL_URL}" target="_blank" rel="noopener">使用手冊</a></div>`}
 function openSNMP(){modal(`<h2>SNMP 掃描與即時監控</h2><p class="hint">瀏覽器不能直接送 SNMP，所以要在你們內網的 Windows 電腦上執行 <b>netmap.exe</b>。它有兩個功能：<b>掃描</b>防火牆、Switch、AP 自動畫出網路圖；<b>監控服務</b>常駐在這台電腦，定時讀取每個埠的流量與上下線，同事用瀏覽器打開 <code>http://這台電腦IP:8080</code> 就能看到同一張圖和即時狀態。只讀取，不會修改設備設定。</p>
   <ol class="snmpsteps">
-   <li><b>下載掃描程式</b><div class="dlrow"><a class="btn primary" href="${SNMP_EXE}" target="_blank" rel="noopener">netmap.exe（視窗版，建議）</a><a class="btn" href="${SNMP_CLI}" target="_blank" rel="noopener">命令列版</a><a class="btn" href="${SNMP_ZIP}" target="_blank" rel="noopener">Python 版 ZIP</a></div><small>免安裝，雙擊就能用。第一次執行若出現 Windows SmartScreen 提示，按「其他資訊 ▸ 仍要執行」；啟動監控服務時 Windows 防火牆詢問請按「允許存取」。</small></li>
+   <li><b>下載掃描程式</b><div class="dlrow"><a class="btn primary" href="${SNMP_EXE}" target="_blank" rel="noopener">netmap.exe（視窗版，建議）</a><a class="btn" href="${SNMP_CLI}" target="_blank" rel="noopener">命令列版</a><a class="btn" href="${SNMP_ZIP}" target="_blank" rel="noopener">Python 版 ZIP</a></div><small>免安裝版可直接開啟。如遇 Windows 安全性提示，請先確認下載來源並洽 IT 人員。</small></li>
    <li><b>掃描</b><small>在「SNMP 掃描」分頁輸入核心 Switch 的 IP（或網段，例如 192.168.1.0/24）和 community，按「開始掃描」。程式會沿著 LLDP / CDP 自動找到其他設備；SNMPv3 也支援。</small></li>
    <li><b>監控，或匯入到這裡</b><small>按「設為監控的圖」再到「監控服務」按「啟動服務」，用瀏覽器打開顯示的網址就能看到即時流量；或按「另存 JSON」，用下面的按鈕匯入到這個網頁。</small></li>
   </ol>
@@ -4745,7 +4956,7 @@ async function openScan(){
     $$('scGo').hidden=true;$$('scStop').hidden=false;$$('scLog').hidden=false;$$('scPb').hidden=false;st.poll=setInterval(poll,1000);poll()};
   $$('scStop').onclick=async()=>{$$('scStop').disabled=true;try{await api('/api/scan/stop',{body:{}})}catch(e){}};
   $$('mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-close]'))stop()})}
-function closeModal(){if(typeof stopLinkWatch==='function')stopLinkWatch();$('modalRoot').innerHTML='';if(ui.mrtg){ui.mrtg=null;setMgHash(null)}}
+function closeModal(){ui.wlRefresh=null;if(typeof stopLinkWatch==='function')stopLinkWatch();$('modalRoot').innerHTML='';if(ui.mrtg){ui.mrtg=null;setMgHash(null)}}
 
 /* ---------- pointer interactions ---------- */
 let lastDev={};
@@ -8878,6 +9089,7 @@ async function livePoll0(){
     if(!ui.namesT||Date.now()-ui.namesT>300000){ui.namesT=Date.now();api('/api/names').then(r=>{ui.names=r.macs||{};autoNameSync()}).catch(()=>{})}
     autoLinkSync();refreshLiveCard();ui.dtRefresh&&ui.dtRefresh();ui.wlRefresh&&ui.wlRefresh();flowRefresh().then(()=>{if(ui.flow&&ui.flow.t!==ui.flowDrawn){ui.flowDrawn=ui.flow.t;if(ui.sel&&!$('modalRoot').innerHTML&&!($('insp').contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))renderInsp()}})}
   catch(e){ui.liveBug=String(e&&e.message||e);console.error('livePoll',e)}   /* 連得到服務、只是畫面更新出錯：不要誤報成「連不到」 */
+  if(ui.liveErr&&ui.wlRefresh)ui.wlRefresh();
   setLiveChip();lpT=setTimeout(livePoll,ui.liveErr?5000:Math.max(5000,Math.min(30000,((ui.live&&ui.live.interval)||60)*500)))}
 function setLiveChip(){const el=$('liveChip');if(!el||!SRV)return;el.hidden=false;const L=ui.live;
   if(ui.liveErr||!L){el.className='livechip bad';el.title='原因：'+(ui.liveWhy||'沒有回應')+'（會自動重試）';el.innerHTML='<i></i>連不到監控服務';return}
@@ -13434,27 +13646,32 @@ async function openObjHistory(id){const d=S.devices.find(x=>x.id===id),c=S.cable
 document.addEventListener('click',e=>{const h=e.target.closest('[data-ohist]');if(h){openObjHistory(h.dataset.ohist);return}if(e.target.closest('[data-openaudit]')){if($('modalRoot').innerHTML)closeModal();openAudit()}});
 
 /* ---------- init ---------- */
-function readHash(){const h=location.hash.slice(1);if(!h||!h.includes('='))return null;const ps=new URLSearchParams(h);return{p:ps.get('p'),dev:ps.get('dev'),cable:ps.get('cable'),ro:ps.get('ro')==='1',fault:ps.get('fault'),mrtg:ps.get('mrtg'),settings:ps.get('settings'),events:ps.get('events'),history:ps.get('history')}}
+function readHash(){const h=location.hash.slice(1);if(!h||!h.includes('='))return null;const ps=new URLSearchParams(h);return{p:ps.get('p'),dev:ps.get('dev'),cable:ps.get('cable'),ro:ps.get('ro')==='1',fault:ps.get('fault'),mrtg:ps.get('mrtg'),settings:ps.get('settings'),events:ps.get('events'),history:ps.get('history'),view:ps.get('view')}}
 document.body.classList.toggle('light',prefs.skin==='light');
-const H=readHash();let hadSaved=false;
+const H=readHash(),normalStart=!H&&!location.hash&&!location.search;let hadSaved=false;
 if(H&&H.p&&window.LZString){try{const o=JSON.parse(LZString.decompressFromEncodedURIComponent(H.p));S=normalize({devices:o.devices,cables:o.cables,racks:o.racks||[],faults:o.faults||[],pages:o.pages||[],trunks:o.trunks||[]});ui.shared=true}catch(e){hadSaved=load()}}else hadSaved=load();
 try{if(!SRV&&sessionStorage.getItem('netmap-pcont')==='1'){sessionStorage.removeItem('netmap-pcont');if(hadSaved&&lastSaved&&!ui.shared){S=lastSaved;lastSaved=null;ui.pcont=true}else if(ui.idbWait)ui.pcontWant=true}}catch(e){}
+if(normalStart&&!SRV&&['resume','canvas'].includes(prefs.wStart)){
+  if(lastSaved){S=lastSaved;lastSaved=null;ui.pcont=true}
+  else if(ui.idbWait)ui.pcontWant=true;
+}
 I=idx();renderLeft();renderViewPop();syncUR();applyPanels();
 
 if(ui.shared){const bn=$('banner');bn.hidden=false;bn.innerHTML='你正在檢視分享的配置，修改不會存到這台電腦。<button id="bnSave">存成這台電腦的配置</button>';
   $('bnSave').onclick=()=>{ui.shared=false;save();bn.hidden=true;toast('已存到這台電腦')}}
-if(H&&H.ro){ui.ro=true;applyRoUI();syncUR()}
+if((H&&H.ro)||prefs.wRead){ui.ro=true;applyRoUI();syncUR()}
 if(H&&H.dev&&S.devices.some(d=>d.id===H.dev)){ui.sel={dev:H.dev};const d=S.devices.find(x=>x.id===H.dev);if(!onPage(d))ui.page=pageOf(d)}
 if(H&&H.cable&&S.cables.some(c=>c.id===H.cable)){I=idx();const c=S.cables.find(x=>x.id===H.cable);ui.sel={cable:c.id};ui.detail=c.id;if(!onPage(I.owner[c.a]))ui.page=pageOf(I.owner[c.a])}
 initFault();if(H&&H.fault&&S.faults.some(f=>f.id===H.fault)){ui.fault=H.fault;ui.fopen=true}
 /* 線上版（GitHub Pages）偵測到這台電腦有監控服務時提醒：兩邊是不同的兩份資料 */
 async function exeHint(){if(SRV||!prefs.exePort||!/^https?:$/.test(location.protocol)||/^(127\.|localhost$)/.test(location.hostname))return;
-  const p=prefs.exePort,ac=new AbortController(),t=setTimeout(()=>ac.abort(),1800);let j=null;
+  const p=Number(prefs.exePort);if(!validLocalPort(p))return;
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),1800);let j=null;
   try{j=await (await fetch(`http://127.0.0.1:${p}/api/ping`,{signal:ac.signal,cache:'no-store'})).json()}catch(e){}finally{clearTimeout(t)}
-  if(!j||!j.ok)return;const el=$('exeBar'),url=`http://127.0.0.1:${j.port||p}/`;if(!el)return;
+  if(!j||!j.ok||j.port!=null&&+j.port!==p)return;const el=$('exeBar'),url=monitorURL(p);if(!el)return;
   el.innerHTML=`<span><b>這是線上版</b>：圖只存在這個瀏覽器，和監控服務（netmap.exe）的圖是<b>兩份不同的資料</b>，不會同步。</span><button class="btn sm pri" id="exeGo">開啟監控畫面</button><button class="btn sm" id="exeX" aria-label="先不要">先不要</button>`;
   el.hidden=false;$('exeGo').onclick=()=>{location.href=url};$('exeX').onclick=()=>{el.hidden=true}}
-renderAll();demoTick();loadVer();checkWebUpdate();setTimeout(pendCheck,1200);exeHint();setTimeout(backupNudge,3000);setInterval(backupNudge,15*60*1000);
+renderAll();demoTick();loadVer();checkWebUpdate();setTimeout(pendCheck,1200);if(!normalStart||ui.pcont||prefs.wStart!=='monitor'&&prefs.wMode!=='local')exeHint();setTimeout(backupNudge,3000);setInterval(backupNudge,15*60*1000);
 if(H&&H.dev&&ui.sel)requestAnimationFrame(()=>fitTo(devBox(new Set([H.dev])),1.1));
 if(H&&H.cable&&ui.sel&&ui.sel.cable){const c=S.cables.find(x=>x.id===ui.sel.cable);requestAnimationFrame(()=>fitTo(devBox(new Set([I.owner[c.a].id,I.owner[c.b].id].filter(id=>onPage(S.devices.find(d=>d.id===id))))),1.1))}
 document.querySelectorAll('[data-srvonly]').forEach(b=>b.hidden=!SRV);
@@ -13464,11 +13681,23 @@ $('dPick').onclick=()=>setNoPick(!prefs.noPick);$('dPick').setAttribute('aria-pr
 document.fonts&&document.fonts.ready.then(()=>{if(ui.autoPending){autoLayout();renderAll()}else drawWires()});
 $('bCheck').addEventListener('click',renderCheckPop,true);updateCheckBadge();
 if(SRV){$('bSettings').hidden=false;$('bSettings').onclick=()=>openSettings();if(!SRV.edit){ui.ro=true;applyRoUI();syncUR()}livePoll();$('bMrtg').hidden=false;$('bMrtg').onclick=()=>openMRTGIndex();$('bEvents').onclick=()=>openEvents();auditLoad(true).then(()=>renderAll());renderAuthBtn();
+  if(H&&['rack','table','triage'].includes(H.view))setView(H.view);
   if(H&&H.settings)setTimeout(()=>openSettings(),60);if(H&&H.events)setTimeout(()=>openEvents(),60);
   if(H&&H.mrtg)setTimeout(()=>H.mrtg==='flow'?openFlowTop():H.mrtg.startsWith('flow:')?openFlowHost(H.mrtg.slice(5)):H.mrtg.startsWith('dev:')&&S.devices.some(x=>x.id===H.mrtg.slice(4))?openDevTraffic(H.mrtg.slice(4)):H.mrtg==='all'||!I.ports[H.mrtg]?openMRTGIndex():openMRTG(H.mrtg),50);
-  if(S.devices.length){if(!placeIfNeeded())requestAnimationFrame(()=>fitTo(devBoxR(),1));{let moved=false;const mv=()=>{moved=true};['wheel','pointerdown','keydown','touchstart'].forEach(ev=>stage.addEventListener(ev,mv,{once:true,passive:true}));const again=()=>setTimeout(()=>{if(!moved&&ui.view==='map'&&S.devices.length)fitTo(devBoxR(),1)},500);(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(again)}}else if(!H){stage.scrollLeft=ui.padX||STAGE_PAD;stage.scrollTop=ui.padY||STAGE_PAD;openWelcome(true)}}
+  if(S.devices.length){if(!placeIfNeeded())requestAnimationFrame(()=>fitTo(devBoxR(),1));{let moved=false;const mv=()=>{moved=true};['wheel','pointerdown','keydown','touchstart'].forEach(ev=>stage.addEventListener(ev,mv,{once:true,passive:true}));const again=()=>setTimeout(()=>{if(!moved&&ui.view==='map'&&S.devices.length)fitTo(devBoxR(),1)},500);(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(again)}}
+  if(!H&&(location.search==='?home'||!S.devices.length&&prefs.wStart!=='canvas'||normalStart&&prefs.wStart==='home')){
+    if(!S.devices.length){stage.scrollLeft=ui.padX||STAGE_PAD;stage.scrollTop=ui.padY||STAGE_PAD}
+    openWelcome(true);
+  }
+}
 else if(ui.pcont&&S.devices.length){requestAnimationFrame(()=>{if(!placeIfNeeded())fitTo(devBoxR(),1)})}
-else if(!H){stage.scrollLeft=ui.padX||STAGE_PAD;stage.scrollTop=ui.padY||STAGE_PAD;openWelcome(true)}
+else if(!H){
+  stage.scrollLeft=ui.padX||STAGE_PAD;stage.scrollTop=ui.padY||STAGE_PAD;
+  if(!normalStart||prefs.wStart!=='canvas'||ui.idbWait){
+    const auto=normalStart&&prefs.wStart==='monitor'&&!ui.pcontWant;
+    openWelcome(true,auto);
+  }
+}
 if(H&&H.history)setTimeout(()=>openHistory(),80);
 </script>
 

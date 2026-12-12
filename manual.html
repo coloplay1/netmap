@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.52.0 · netmap.exe v1.20.29</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.53.0 · netmap.exe v1.20.29</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.52.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.53.0</a>
   </div>
 </div>
 
@@ -165,18 +165,18 @@ code,td,li,p{overflow-wrap:anywhere}
 <div class="tip"><b>💡</b>不確定的話先用網頁版畫幾台設備試試；之後裝了 netmap.exe，可以把網頁版的圖匯入服務繼續用。</div>
 
 <h3 id="quick">五分鐘快速開始</h3>
-<p>開始頁最上面先選用法，下次打開會記住你上次選的：</p>
+<p>在首頁選擇使用方式。右上角可以直接進入畫布，點左上角 RackTrace 標誌可隨時回到首頁。</p>
 <div class="grid2">
-  <div class="card"><h4>🌐 網頁版</h4><p>在瀏覽器手動畫圖、查線、故障查線，免安裝。下面是「新增」「匯入」「範例」三欄。</p></div>
-  <div class="card"><h4>🖥 本地端 netmap.exe</h4><p>自動掃描與即時監控。這一頁有功能介紹、三步開始與下載；從監控服務打開時，改顯示監控狀態。</p></div>
+  <div class="card"><h4>網頁繪圖版</h4><p>免安裝。建立圖面、開啟範例、匯入專案檔或配線清冊。資料保存在瀏覽器，與監控主機的圖面分開。從監控服務開啟時，這一欄顯示「繪圖工具」，操作的是服務上的專案。</p></div>
+  <div class="card"><h4>本地監控版</h4><p>切換到這個分頁會自動偵測本機的 RackTrace 服務。找到服務後可直接進入監控畫面。初次使用可查看 Windows 安裝版與免安裝版的選擇和<a href="#e-detect">偵測說明</a>。</p></div>
 </div>
-<figure><img src="manual/welcome.jpg" alt="開始頁：網頁版" loading="lazy"><figcaption>開始頁的「網頁版」：新增、匯入、範例。上方顯示目前版本、更新內容與使用手冊。</figcaption></figure>
+<div class="tip"><b>啟動偏好設定</b>可記住分頁或設為預設唯讀。網頁繪圖版可選每次顯示首頁、繼續上次專案、直接進入畫布，或自動進入先前偵測到的本地服務。若要暫停自動進入，可在原網址加上 <code>?home</code> 再修改偏好。監控服務的偏好需在服務網址另行設定。唯讀偏好用於防止誤觸，權限由服務管理。</div>
 <ol class="steps">
-<li><b>開啟網頁版</b>：<a href="./">coloplay1.github.io/netmap</a>。第一次會看到開始頁，選「網頁版」。</li>
+<li><b>開啟網頁版</b>：<a href="./">coloplay1.github.io/netmap</a>。第一次會看到開始頁，選「網頁繪圖版」。</li>
 <li><b>先看範例</b>：在「範例」選一個產業（例如「中小企業辦公室」；想看多樓層就選「三層樓辦公室（多樓層）」），馬上有一張完整的圖可以玩。</li>
 <li><b>點任何一個埠</b>：整條路徑會亮起來，直到網路入口（光世代／ISP）。</li>
 <li><b>自己畫</b>：回首頁（點左上角標誌）選「新增空白圖」，用左邊的「設備」工具列加設備，從一個埠拖到另一個埠就是接線。</li>
-<li><b>想自動畫</b>：在開始頁選「本地端 netmap.exe」，下載 <a href="#auto">netmap.exe</a>，輸入核心 Switch 的 IP 與 SNMP community，掃完自動在網頁打開。</li>
+<li><b>想自動畫</b>：在開始頁選「本地監控版」，下載 <a href="#auto">netmap.exe</a>，輸入核心 Switch 的 IP 與 SNMP community，掃完自動在網頁打開。</li>
 </ol>
 <div class="note"><b>🧪</b><b>範例的燈號與流量是模擬的。</b>範例設備標記為「示範」，右上角會顯示「示範資料」：大部分線路正常、一條線偏滿、一條線壞掉（可以拿來練習故障查線）。連到本機服務時，服務不會對範例裡的假 IP 做 Ping 或 SNMP，也不會產生告警。把設備的 IP 改成真實位址，它就變成真設備、開始正常監控。</div>
 <div class="tip"><b>💡</b>所有修改都會自動存在這台電腦的瀏覽器。換電腦或要備份，請用「檔案 → 匯出 JSON」。</div>
@@ -353,14 +353,14 @@ code,td,li,p{overflow-wrap:anywhere}
 <li>安裝時有「<b>允許內網其他電腦連進來</b>」選項（只開放私人／網域網路，預設勾選），讓同事能開 <code>http://這台的IP:18080/</code>；取消勾選就只有這台電腦能看。</li>
 <li>桌面與開始功能表的「<b>RackTrace</b>」會用瀏覽器打開服務的網頁；直接雙擊 <code>netmap.exe</code> 也會打開同一個網頁，不會再開第二個程式。</li>
 <li>連接埠被占用時，服務會自動換一個可用的埠，並把實際的網址寫在 <code>%ProgramData%\netmap-service.log</code>；舊版 netmap 正在執行時，新版會自動把舊版關掉再接手。</li>
-<li>出現「4551」或被 Windows 阻擋，通常是「智慧型應用程式控制」(Smart App Control) 擋掉沒有簽章的程式：可在 Windows 安全性 ▸ 應用程式與瀏覽器控制中改成「評估」或「關閉」，或請 IT 放行。程式碼完全公開，沒有付費簽章。</li>
+<li>如果 Windows 阻擋程式，請先核對下載來源和版本，並請 IT 人員依組織的軟體政策確認。</li>
 </ul>
 
 <h3 id="e-install">下載與第一次開啟（免安裝的 netmap.exe）</h3>
-<figure><img src="manual/welcome-local.jpg" alt="開始頁：本地端 netmap.exe" loading="lazy"><figcaption>開始頁的「本地端 netmap.exe」：功能介紹、三步開始與下載。</figcaption></figure>
+<p>首頁的「本地監控版」提供 Windows 安裝版與免安裝版。已有服務時，展開「功能介紹、安裝教學與其他下載」即可找到下載連結。</p>
 <ol class="steps">
 <li>在<a href="./">網頁版開始頁</a>或<a href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">這裡</a>下載 <b>netmap.exe</b>，免安裝，直接執行。</li>
-<li>Windows 可能跳出「Windows 已保護您的電腦」（SmartScreen）：按「<b>其他資訊 → 仍要執行</b>」。這是因為程式沒有付費的程式碼簽章。</li>
+<li>若出現 Windows SmartScreen 提示，請先確認程式來源並洽 IT 人員。</li>
 <li>第一次啟動監控服務時，Windows 防火牆會詢問，請按「<b>允許存取</b>」，其他電腦才能連進來看圖。</li>
 <li>關閉視窗時會問要「結束程式」或「縮到工作列」。監控服務需要程式保持開著。</li>
 </ol>
@@ -678,16 +678,16 @@ code,td,li,p{overflow-wrap:anywhere}
 </table></div>
 
 <h3 id="e-detect">從線上版切換到監控畫面</h3>
-<p>從監控服務的網址打開時，點左上角的標誌回到開始頁，「本地端」分頁會顯示這台服務的狀況：監控中的設備、正常與沒有回應的數量、最後讀取時間，以及「開啟監控中的圖」「流量圖總覽」「故障查線」和有問題的設備，點設備就會打開它的狀態與流量圖。</p>
-<figure><img src="manual/welcome-srv.jpg" alt="從監控服務開啟時的開始頁" loading="lazy"></figure>
+<p>從監控服務開啟時，點左上角標誌回首頁，「本地監控版」會顯示監控數量、正常與沒有回應的數量及最後讀取時間。可直接進入監控畫面，或開啟線路查詢、機櫃、排障或流量圖。連線中斷時顯示上次讀取的資料並自動重試。</p>
+<p>網頁繪圖版與監控服務不會自動同步。搬移資料時請先備份，再匯入 JSON 專案檔。</p>
 <p>平常習慣打開線上版（coloplay1.github.io）的話，可以讓線上版直接找到這台電腦上的 netmap.exe：</p>
 <ol class="steps">
-<li>在 netmap.exe「監控服務」分頁勾選 <b>讓線上版網頁偵測到這個程式</b>（預設不勾）。</li>
-<li>在同一台電腦打開線上版，開始頁選「本地端 netmap.exe」，按 <b>偵測</b>。</li>
-<li>瀏覽器會詢問是否允許存取「這部裝置上的其他應用程式」，按 <b>允許</b>。</li>
-<li>出現「偵測到 netmap.exe，監控服務執行中」後，按 <b>切換到監控畫面</b>。之後再打開線上版的本地端分頁，會自動偵測。</li>
+<li>在本機服務確認已啟用「讓線上版網頁偵測到這個程式」。</li>
+<li>用同一台電腦開啟線上版，選「本地監控版」。若未偵測到服務，可確認服務已啟動後按「重新偵測」。</li>
+<li>瀏覽器可能詢問本機存取權限。若選擇不開放，可直接使用程式顯示的服務網址。</li>
+<li>看到「監控服務執行中」後按「進入監控畫面」。若有多個服務，請按照埠號選擇正確的服務。更新網頁與進入監控是兩個獨立操作。</li>
 </ol>
-<div class="tip"><b>💡</b>偵測只限同一台電腦、只限線上版網址，而且程式只回答版本與網頁埠，不會把圖或流量資料給線上版。偵測不到時，也可以直接用 netmap.exe 顯示的網址開啟。</div>
+<div class="tip">線上版只讀取偵測資訊，包括版本、連接埠和設備總數。完整圖面與即時統計要到服務網址查看。勾選自動進入後，只有偵測到單一、符合先前連接埠的服務才會自動切換。</div>
 
 <h3 id="e-ping">心跳與事件</h3>
 <p>監控服務每 30 秒 Ping 一次圖上所有有 IP 的設備（電腦、印表機、攝影機也算），不需要 SNMP。</p>
@@ -1040,7 +1040,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <li><b>線上版</b>：存在這台電腦的瀏覽器，有修改時每 5 分鐘自動留一份（重複的平面圖底圖會自動去重省空間），匯入專案檔或套用範本前也會先存一份，最多 40 份。換電腦或清除瀏覽器資料就不見了，重要的圖請另外下載專案檔備份。</li>
 </ul>
 
-<div class="note"><b>💾</b><b>沒有連服務時（線上版或單獨開網頁）</b>沒有歷史版本，資料只存在瀏覽器，清除瀏覽資料就會消失。超過 7 天沒有下載專案檔，畫面下方會出現提醒，可以一鍵「下載備份」，或選「7 天後再提醒」。平常也可以用 <b>檔案 ▸ 下載專案檔（JSON）</b> 手動備份，要還原用「開啟專案檔」。</div>
+<div class="note"><b>💾</b><b>沒有連服務時（線上版或單獨開網頁）</b>歷史版本也只存在同一個瀏覽器，清除瀏覽資料就會消失。超過 7 天沒有下載專案檔，畫面下方會出現提醒，可以一鍵「下載備份」，或選「7 天後再提醒」。平常也可以用 <b>檔案 ▸ 下載專案檔（JSON）</b> 手動備份，要還原用「開啟專案檔」。</div>
 
 <h3 id="e-auth">管理密碼與檢視連結</h3>
 <p>同一個設定視窗的 <b>權限與檢視連結</b> 分頁。</p>
@@ -1064,7 +1064,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <p>服務的網頁和 <a href="./">線上版</a>是同一份。線上版更新後，從服務主機打開首頁，上方會出現橘色的「<b>有新版網頁 vX.Y.Z，按一下更新</b>」，按下去就會下載並套用，約一秒後重新載入。只有網頁改版時不用重新安裝；程式本身（掃描、監控）有新版才需要重新下載安裝檔。</p>
 <ul>
 <li><b>自動更新網頁</b>（netmap.exe 1.20.20 起預設開啟）：服務每 6 小時檢查一次，有新版網頁就自動套用，手機、平板重新整理就是新版。</li>
-<li>線上版偵測到 netmap.exe 時，有「<b>開啟並更新網頁</b>」按鈕，一鍵打開本機網頁並更新。</li>
+<li>當監控網頁版本較舊時，線上版的「本地監控版」會另外顯示「開啟並更新監控網頁」連結。一般進入監控畫面不會主動要求更新。</li>
 <li>同一台電腦同時跑著<b>背景服務</b>（安裝版，預設 8080）和 <b>netmap.exe 視窗</b>（例如 18080）時，兩邊的資料是分開的。netmap.exe 1.20.20 起，管理視窗發現已有背景服務時<b>不再自己開服務</b>，在視窗裡掃描的結果會直接送到背景服務；「監控服務」分頁上方會出現 <b>把這個視窗的圖搬到背景服務</b>，按一下就把視窗版的每個專案搬過去（背景服務目前的專案是空的就直接放進去，否則各建一個「（視窗版）」專案，不會蓋掉原本的圖；SNMP 帳密與告警設定要在背景服務的網頁重新設定）。搬完之後手機、平板和其他電腦一律開背景服務的網址。</li>
 </ul>
 
@@ -1252,7 +1252,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.52.0　新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度</b><span class="tag new">最新 · 2026-12-10</span></div><ul><li>在「檔案 ▸ 匯入資料 ▸ 弱掃／修補清單（亮顯拓樸）…」、「排障中心 ▸ 檢查」與快速指令面板（Ctrl+K）新增弱點／資安通報修補追蹤功能：支援上傳 CSV／TSV 檔或直接貼上 OpenVAS／Nessus／Microsoft Defender／WSUS／通報信件文字，自動擷取 IP、主機名稱、MAC、CVE 與嚴重度並對應圖上設備。</li><li>一鍵在拓樸圖亮顯受影響設備（上方顯示懸浮修補進度條、淡化無關設備並自動縮放對焦），同時在機櫃視圖（標出機櫃與 U 位）與平面圖（含座位連線電腦）同步顯示「🛡」警示徽章，迅速掌握實體位置、上游交換器埠與使用人。</li><li>支援逐台切換修補狀態（待處理／處理中／已修補／不受影響）、點擊設備屬性卡直接更新狀態、一鍵轉成維修單、把不在圖上的 IP 一鍵加入圖面，以及匯出修補進度 CSV；專案資料同步保存於 project.json 與本機備援鏡像。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.53.0　動態首頁、監控快捷入口與啟動偏好設定</b><span class="tag new">最新 · 2026-12-12</span></div><ul><li>選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。</li><li>首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。</li><li>簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.52.0　新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度</b><span class="tag">2026-12-10</span></div><ul><li>在「檔案 ▸ 匯入資料 ▸ 弱掃／修補清單（亮顯拓樸）…」、「排障中心 ▸ 檢查」與快速指令面板（Ctrl+K）新增弱點／資安通報修補追蹤功能：支援上傳 CSV／TSV 檔或直接貼上 OpenVAS／Nessus／Microsoft Defender／WSUS／通報信件文字，自動擷取 IP、主機名稱、MAC、CVE 與嚴重度並對應圖上設備。</li><li>一鍵在拓樸圖亮顯受影響設備（上方顯示懸浮修補進度條、淡化無關設備並自動縮放對焦），同時在機櫃視圖（標出機櫃與 U 位）與平面圖（含座位連線電腦）同步顯示「🛡」警示徽章，迅速掌握實體位置、上游交換器埠與使用人。</li><li>支援逐台切換修補狀態（待處理／處理中／已修補／不受影響）、點擊設備屬性卡直接更新狀態、一鍵轉成維修單、把不在圖上的 IP 一鍵加入圖面，以及匯出修補進度 CSV；專案資料同步保存於 project.json 與本機備援鏡像。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.25　修正整理好設備後處理其他設備導致原本排版莫名變亂的問題</b><span class="tag">2026-12-08</span></div><ul><li>修正修改任一台設備埠數／型號預設（setCounts）會觸發全域 relaxLayout() 把整張畫布上所有其他設備往右往下推亂的問題：現在只調整該設備本身，絕不搬動旁邊或其他區域已經排好的設備；「全部收成圖示」也不再推動既有排版。</li><li>修正未配對虛線框自動整理（drawUnz／autoGatherUnz／putIntoUnz）在增減單台設備時會整框重排覆蓋既有位置的問題：現在有設備接上線、刪除或移出框外時，其餘設備一律留在原位不重排；新設備加入既有框時只追加在下方空位（appendToUnz），不再動到已排好的設備。</li><li>修正儲存專案（projData）漏存未配對框邊界（S.unzR）與刪除設備／拔除上游線／刪光纖束／平面圖拔線時未把剛變未配對的下游設備標記為維持原位（unzOut），導致重整或處理其他設備時整批已排好的設備被吸進未配對框打亂的問題。</li><li>修正重整頁面或伺服器同步輪詢（placeIfNeeded／livePoll0）在卡片縮放或緊密排列時誤判重疊超過 50% 而整張圖自動重排（autoLayout）並覆寫伺服器的問題，並修補非同步輪詢與編輯中的競態條件；掃描合併防重疊（unstackDevs）改為固定既有設備，只微調新加入撞到的設備。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.24　修正手機版雙指縮放連上方工具列一起放大的問題，並新增「恢復視角」一鍵還原鈕</b><span class="tag">2026-12-08</span></div><ul><li>鎖定手機瀏覽器外框縮放（viewport + touch-action + 雙指手勢保護）：在拓樸、平面圖或 2.5D 進行雙指縮放時，只會縮放畫布本身，上方工具列（header.top）、分頁列（#pagebar）與底部控制列皆固定維持 1:1 原尺寸不被放大或裁切。</li><li>手機版拓樸左下角新增固定懸浮「↺ 恢復視角」快捷鈕（同步顯示目前縮放比例，縮放偏離時自動亮框提示），一鍵恢復全景置中與預設縮放；平面圖右下角同步標示「↺ 還原」鍵，放大瀏覽後隨時一按回到原本視角。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.51.23　拔插認線升級為「步驟對孔」模式：先拍在線基準 → 手動拔線 → 按「我已拔線，立即偵測！」瞬間定位對應設備</b><span class="tag">2026-12-08</span></div><ul><li>新增預設的「⚡ 步驟對孔（推薦）」引導流程：選定交換器／HUB 與目標埠號後，按「① 開始偵測（拍下在線基準）」記下目前在線清單，現場手動拔線後按「② 我已拔線，立即偵測！」即只針對剛才在線設備做高精度即時比對，1 秒內精準鎖定剛斷線的對應設備（並顯示使用人姓名）。</li><li>支援選填「已插回，複驗排除誤判」：若同時斷線多台（例如拔到傻瓜 HUB 的 Uplink 線或剛好有別台關機），可一鍵建立 HUB 或插回複驗出「拔線斷＋插回通」的雙重確認設備；綁定完成後自動遞增下一個空埠，連續對孔更流暢。</li><li>後端新增 /api/linkwatch/snapshot（雙重重試平行 ICMP 快照），同時相容舊版 netmap.exe 自動降級使用既有的 linkwatch API，並保留原本的「持續自動監看」切換分頁。</li></ul></div>
@@ -1536,7 +1537,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.52.0 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.53.0 · netmap.exe v1.20.29 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

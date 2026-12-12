@@ -5,6 +5,8 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');const SRV=process
 let fails=0;const ok=(c,m)=>{console.log((c?'  ✓ ':'  ✗ ')+m);if(!c)fails++};
 async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept());return p}
 (async()=>{const b=await chromium.launch();
+  console.log('開始頁');
+  try{await require('./welcome')(b)}catch(e){ok(false,e.stack)}
   console.log('電腦（線上版）');
   let p=await page(b,{viewport:{width:1440,height:900}});await p.goto(FILE);await p.waitForTimeout(1500);
   await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
@@ -647,6 +649,12 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   p=await page(b,{viewport:{width:1440,height:900}});
   try{await p.goto(SRV);await p.waitForTimeout(3000);
     ok(await p.evaluate(()=>!!SRV&&S.devices.length>0),'從服務載入圖');
+    await p.click('#bHome');
+    await p.waitForSelector('#wLocal [data-wl="map"]');
+    ok(await p.isVisible('#wLocal .wstat')&&!await p.isVisible('#wDetGo'),'監控服務首頁顯示實際統計');
+    await p.click('#wLocal [data-wl="rack"]');
+    ok(await p.evaluate(()=>ui.view==='rack'),'服務首頁進入機櫃');
+    await p.click('#vMap');
     const r0=await p.evaluate(()=>ui.srvRev);await p.evaluate(()=>{snap();S.devices[0].note='ci-'+Date.now();save()});await p.waitForTimeout(2500);
     ok(await p.evaluate(r0=>ui.srvRev>r0,r0),'修改會存回服務');
     ok(await p.evaluate(async()=>{const j=await api('/api/projects');return Array.isArray(j.list)}),'專案清單 API');

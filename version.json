@@ -1,8 +1,8 @@
 {
- "web": "3.52.0",
+ "web": "3.53.0",
  "exe": "1.20.29",
- "date": "2026-12-10",
- "title": "新增「弱掃／修補清單亮顯拓樸」：匯入 CSV 或貼上受影響 IP 清單，即時標亮拓樸、機櫃與平面圖並追蹤修補進度",
+ "date": "2026-12-12",
+ "title": "動態首頁、監控快捷入口與啟動偏好設定",
  "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.29.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
