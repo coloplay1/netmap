@@ -2125,6 +2125,50 @@ body[data-density="comfortable"]{--ui-font:14px;--ui-gap:10px;--ui-row:40px;--ui
 .mp-choices input,.mp-days input{accent-color:var(--accent)}
 .mp-tools{align-items:center;justify-content:space-between}
 
+/* 資安通報中心 */
+.modal .mcard.wide:has(.sec-center){width:min(960px,100%)}
+.sec-center{display:flex;flex:none;flex-direction:column;gap:12px;min-width:0;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+.sec-center :is(.actions,.sec-head,.sec-row,.sec-chips){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sec-head h2,.sec-row>div,.sec-filter input{flex:1 1 160px}
+.sec-center *,.sec-record *{min-width:0;max-width:100%;box-sizing:border-box}
+.sec-center .btn,.sec-record .btn{white-space:normal;line-height:1.45;height:auto;min-height:32px}
+.sec-center p,.sec-center h3{margin:4px 0}.sec-center small{font-size:12.5px;color:var(--muted)}
+.sec-form,.sec-metrics,.sec-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0}
+.sec-field{display:grid;gap:4px;font-size:13px}.sec-span{grid-column:1/-1}
+.sec-center :is(input:not([type=checkbox]),select,textarea){font:inherit;line-height:1.4;height:auto;background:var(--soft);padding:8px;border:1px solid var(--line2);border-radius:9px;color:var(--ink)}
+.sec-center .sec-field[hidden],#secErr:empty{display:none}
+.sec-box,.sec-summary,.sec-metrics button{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.sec-box p,.sec-record p,#secAssetPrev{white-space:pre-line}
+.sec-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sec-metrics button{cursor:pointer;text-align:left;font-size:13px}
+.sec-metrics b{display:block;font-size:22px}.sec-metrics [data-sf=late] b{color:var(--bad)}
+.sec-metrics :is([aria-pressed=true],button:hover){background:var(--accent-soft);border-color:var(--accent)}
+.sec-row,.sec-record,#secTargets label{display:flex;align-items:center;gap:6px;padding:9px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.sec-record{align-items:stretch;flex-direction:column}.sec-scroll,#secList,#secDiff{max-height:40vh;overflow:auto}
+#secTargets label{cursor:pointer}#secTargets input{flex:0 0 auto;width:17px;height:17px}
+.sec-summary{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+#secPrint table{width:100%;table-layout:fixed;margin:12px 0;font-size:13px}
+#secPrint :is(th,td){padding:6px;position:static;white-space:normal;vertical-align:top;overflow-wrap:anywhere}
+#secPrint :is(th,td):first-child{width:34%}
+.advst:is(.review,.verify){background:var(--accent-soft);color:var(--accent)}
+.advst:is(.fp,.accept){background:var(--line);color:var(--muted)}
+:is(.advsev,.lbadge.advb,.advpill,.pladv):is(.unknown,.info){background:#52667a;color:white}
+.dev:is(.adv-info,.adv-unknown) :is(.plate,.ico){outline:2px dashed var(--muted);outline-offset:4px}
+@media(max-width:620px){
+ .modal .mcard.wide:has(.sec-center){padding:12px}
+ .sec-form{grid-template-columns:minmax(0,1fr)}.sec-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .sec-center :is(.sec-metrics button,.btn){padding:7px}.sec-head h2{flex-basis:100px;font-size:16px}
+ .sec-center input:not([type=checkbox]),.sec-filter select{width:100%}
+}
+@media print{
+ html:has(#secPrint),body:has(#secPrint),body:has(#secPrint) :is(#modalRoot,#mod,.mcard,.sec-center,#secPrint){
+  display:block!important;position:static!important;overflow:visible!important;max-height:none!important;height:auto!important;width:100%!important;margin:0!important;padding:0!important;background:white!important;color:black!important;box-shadow:none!important;transform:none!important}
+ body:has(#secPrint)>:not(#modalRoot),.sec-center:has(#secPrint)>:not(#secPrint){display:none!important}
+ #secPrint *{background:white!important;color:black!important}#secPrint tr{break-inside:avoid}#secPrint td,#secPrint th{border-bottom:1px solid #aaa}
+}
+
+.dev:is(.adv-review,.adv-verify) :is(.plate,.ico),.rdev:is(.adv-review,.adv-verify),.plcard:is(.adv-review,.adv-verify){outline:2px dashed var(--accent);outline-offset:3px}
+.lbadge.advb:is(.review,.verify),:is(.adv-review,.adv-verify) :is(.advpill,.pladv){background:var(--accent);color:var(--on-accent)}
 </style>
 </head>
 <body>
@@ -2242,7 +2286,7 @@ body[data-density="comfortable"]{--ui-font:14px;--ui-gap:10px;--ui-row:40px;--ui
             <button data-file="history">歷史版本／還原…</button>
           </div>
           <div class="msec"><span class="mtitle">匯入資料</span>
-            <button data-file="advisory">弱掃／修補清單（亮顯拓樸）…</button>
+            <button data-file="advisory">資安通報中心（弱掃／修補）…</button>
             <button data-file="wimport">配線表／弱電清冊（CSV）…</button>
             <button data-file="lldp">LLDP / CDP 鄰居表…</button>
             <button data-file="ipmac">IP／MAC 對照（ARP/DHCP）…</button>
@@ -2597,8 +2641,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.56.0',MIN_EXE='1.20.30';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.30';
+const APP_VERSION='3.57.0',MIN_EXE='1.20.30';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.30';
 const CHANGELOG=[
+ {v:'3.57.0',d:'2026-12-12',t:'資安通報中心、軟體清冊與修補複驗',i:['可手動建立通報、查詢已登記的服務、指定負責人及期限。只使用專案清冊及自行提供的資料。','保留同一設備的多筆弱點，修正 IP 誤判為嚴重度、CVSS 分級及專案匯入遺漏。識別衝突時請人工核對。','串接維修單、複驗依據與限期接受風險。舊紀錄缺少複驗時間的已修補項目列為待複驗。支援跨期比對及 CSV、Excel、列印報表。']},
  {v:'3.56.0',exe:'1.20.30',d:'2026-12-12',t:'設備監控策略、一般離線與維護模式',i:['新筆電、手機和平板只記錄上下線。舊設備保留設定，可在排障中心批次套用同類型策略。','提供持續、延遲、排程、僅記錄、停用五種模式，支援暫停告警與維護。','一般離線與待確認設備分開收合，明確上游斷線時合併顯示影響台數。需同步更新本地監控服務。']},
  {v:'3.55.0',d:'2026-12-12',t:'排障中心、按鈕重疊修正與介面密度',i:['修正拖曳預覽樣式造成的文字重疊及按鈕無法點選。','排障中心可依狀態切換，搜尋、篩選及排序無回應設備，分開顯示群組與單台操作。','面板新增精簡、標準、舒適三種密度，調整對話框、屬性欄、表格與浮動工具列。']},
  {v:'3.53.0',d:'2026-12-12',t:'動態首頁、監控快捷入口與啟動偏好設定',i:['選擇本地監控版時自動偵測，服務執行中優先顯示進入監控畫面與快捷入口，收合教學。程式下載與網頁更新分開操作。','首頁可設定記住分頁、繼續專案、預設唯讀或自動進入已確認的本機服務。偵測不到或有多個服務時留在首頁。','簡化版本資訊與下載說明，增加配線清冊匯入入口與放大預覽。']},
@@ -3096,7 +3141,7 @@ const RACK_END=['伺服器','NAS','NAS 儲存','NVR 錄影主機','ISP 數據機
 const RACK_NEW_OPTS=[['sw','Switch（交換器）'],['fw','防火牆'],['router','路由器'],['end:ISP 數據機','數據機（ISP / 小烏龜）'],['patch','配線架'],['patch:fdp','光纖收容箱'],['hub','Hub'],['end:伺服器','伺服器'],['end:NAS','NAS'],['end:NVR 錄影主機','NVR 錄影主機']];
 function rackable(d){return['fw','router','sw','hub','patch'].includes(d.type)||(d.type==='end'&&RACK_END.includes(d.kind))}
 function uhOf(d){return +d.uh||((d.type==='end'&&(d.kind==='伺服器'||d.kind==='NAS'))?2:1)}
-function normalize(o){o.racks=Array.isArray(o.racks)?o.racks:[];o.pages=Array.isArray(o.pages)?o.pages.filter(p=>p&&p.id!=null):[];o.trunks=Array.isArray(o.trunks)?o.trunks.filter(t=>t&&t.id):[];o.chkign=Array.isArray(o.chkign)?o.chkign.filter(x=>typeof x==='string'):[];o.auditIgnore=Array.isArray(o.auditIgnore)?o.auditIgnore.filter(x=>typeof x==='string'&&x):[];o.plans=Array.isArray(o.plans)?o.plans.filter(x=>x&&x.id):[];o.isoProps=Array.isArray(o.isoProps)?o.isoProps.filter(x=>x&&x.id&&x.kind&&Number.isFinite(+x.gx)&&Number.isFinite(+x.gy)):[];o.advisories=Array.isArray(o.advisories)?o.advisories.filter(a=>a&&a.id).map(a=>Object.assign({title:'修補清單',sev:'high',ref:'',note:'',created:new Date().toISOString(),items:[]},a,{items:Array.isArray(a.items)?a.items.filter(x=>x&&x.id).map(x=>Object.assign({raw:'',ip:'',host:'',mac:'',devId:null,sev:a.sev||'high',cve:'',detail:'',status:'open',updated:''},x)):[]})):[];o.repairs=Array.isArray(o.repairs)?o.repairs.filter(r=>r&&r.id&&r.scope).map(r=>Object.assign({status:'open',devs:[],cables:[],symptom:'',cause:'',action:'',who:'',log:[]},r,{log:Array.isArray(r.log)?r.log.filter(x=>x&&x.txt):[],devs:Array.isArray(r.devs)?r.devs:[],cables:Array.isArray(r.cables)?r.cables:[]})):[];o.faults=Array.isArray(o.faults)?o.faults.filter(f=>f&&f.id&&f.start).map(f=>Object.assign({items:{},note:'',closed:null},f,{items:f.items&&typeof f.items==='object'?f.items:{}})):[];
+function normalize(o){o.racks=Array.isArray(o.racks)?o.racks:[];o.pages=Array.isArray(o.pages)?o.pages.filter(p=>p&&p.id!=null):[];o.trunks=Array.isArray(o.trunks)?o.trunks.filter(t=>t&&t.id):[];o.chkign=Array.isArray(o.chkign)?o.chkign.filter(x=>typeof x==='string'):[];o.auditIgnore=Array.isArray(o.auditIgnore)?o.auditIgnore.filter(x=>typeof x==='string'&&x):[];o.plans=Array.isArray(o.plans)?o.plans.filter(x=>x&&x.id):[];o.isoProps=Array.isArray(o.isoProps)?o.isoProps.filter(x=>x&&x.id&&x.kind&&Number.isFinite(+x.gx)&&Number.isFinite(+x.gy)):[];o.advisories=Array.isArray(o.advisories)?o.advisories.filter(a=>a&&a.id).map(a=>Object.assign({title:'修補清單',sev:'unknown',ref:'',note:'',created:new Date().toISOString(),items:[]},a,{items:Array.isArray(a.items)?a.items.filter(x=>x&&x.id).map(x=>Object.assign({raw:'',ip:'',host:'',mac:'',devId:null,sev:a.sev||'unknown',cve:'',detail:'',status:'open',updated:''},x)):[]})):[];o.repairs=Array.isArray(o.repairs)?o.repairs.filter(r=>r&&r.id&&r.scope).map(r=>Object.assign({status:'open',devs:[],cables:[],symptom:'',cause:'',action:'',who:'',log:[]},r,{log:Array.isArray(r.log)?r.log.filter(x=>x&&x.txt):[],devs:Array.isArray(r.devs)?r.devs:[],cables:Array.isArray(r.cables)?r.cables:[]})):[];o.faults=Array.isArray(o.faults)?o.faults.filter(f=>f&&f.id&&f.start).map(f=>Object.assign({items:{},note:'',closed:null},f,{items:f.items&&typeof f.items==='object'?f.items:{}})):[];
   o.devices.forEach(d=>{d.ports.forEach(p=>{if(!p.kind)p.kind='rj45';p.poe=!!p.poe;if(!p.mode)p.mode='access'});
     ['brand','model','ip','mac','gw','loc','note','rack','u','uh'].forEach(k=>{if(d[k]==null)d[k]=''});if(d.type==='sw'&&!d.variant)d.variant='l2m';if(d.type==='end'&&!d.kind)d.kind='PC 桌機';
     if(!d.rack&&rackable(d)){const m=/\b(R\d+)\s*[-‐ ]?\s*U\s*(\d+)/i.exec(d.loc||'');if(m){d.rack=m[1].toUpperCase();d.u=+m[2]}}
@@ -3513,10 +3558,10 @@ ui.shared=false;$('banner').hidden=true;ui.multi.clear();
 
 function isoLocalKey(){const pid=(window.NETMAP_SERVER&&window.NETMAP_SERVER.pid)||'default';return'netmap-iso-v1-'+pid}
 function isoLocalSave(){if(!window.NETMAP_SERVER)return;try{localStorage.setItem(isoLocalKey(),JSON.stringify({isoProps:S.isoProps||[],isoFloor:S.isoFloor||'',mode:S.mode||'',advisories:S.advisories||[],unzR:S.unzR||null}))}catch(e){}}
-function isoLocalMerge(o){if(!window.NETMAP_SERVER||!o)return o;try{const raw=localStorage.getItem(isoLocalKey());if(!raw)return o;const m=JSON.parse(raw);if((!o.isoProps||!o.isoProps.length)&&Array.isArray(m.isoProps)&&m.isoProps.length)o.isoProps=m.isoProps;if(!o.isoFloor&&m.isoFloor)o.isoFloor=m.isoFloor;if(!o.mode&&m.mode)o.mode=m.mode;if((!o.advisories||!o.advisories.length)&&Array.isArray(m.advisories)&&m.advisories.length)o.advisories=m.advisories;if(!o.unzR&&m.unzR&&typeof m.unzR==='object')o.unzR=m.unzR}catch(e){}return o}
+function isoLocalMerge(o){if(!window.NETMAP_SERVER||!o)return o;try{const raw=localStorage.getItem(isoLocalKey());if(!raw)return o;const m=JSON.parse(raw);if((!o.isoProps||!o.isoProps.length)&&Array.isArray(m.isoProps)&&m.isoProps.length)o.isoProps=m.isoProps;if(!o.isoFloor&&m.isoFloor)o.isoFloor=m.isoFloor;if(!o.mode&&m.mode)o.mode=m.mode;if(!Array.isArray(o.advisories)&&Array.isArray(m.advisories)&&m.advisories.length)o.advisories=m.advisories;if(!o.unzR&&m.unzR&&typeof m.unzR==='object')o.unzR=m.unzR}catch(e){}return o}
 let lastSaved=null;
-function load(){S={devices:[],cables:[],racks:[],faults:[]};if(window.NETMAP_SERVER){S=normalize(isoLocalMerge(Object.assign({devices:[],cables:[],racks:[],faults:[]},window.NETMAP_SERVER.project||{})));return S.devices.length>0}try{const m=lsMark(KEY);if(m){IDBS.big.add(KEY);ui.idbWait=true;IDBS.get(KEY).then(r=>{ui.idbWait=false;if(!r)return;try{const o=normalize(JSON.parse(r));if(o.devices.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r);idbLoaded()}}catch(e){}});return false}
-    const r=localStorage.getItem(KEY);if(r){const o=normalize(JSON.parse(r));if(o.devices.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r).then(ok=>{if(ok)try{localStorage.removeItem(KEY+'-backup')}catch(e){}});return true}}}catch(e){}return false}
+function load(){S={devices:[],cables:[],racks:[],faults:[]};if(window.NETMAP_SERVER){S=normalize(isoLocalMerge(Object.assign({devices:[],cables:[],racks:[],faults:[]},window.NETMAP_SERVER.project||{})));return S.devices.length>0}try{const m=lsMark(KEY);if(m){IDBS.big.add(KEY);ui.idbWait=true;IDBS.get(KEY).then(r=>{ui.idbWait=false;if(!r)return;try{const o=normalize(JSON.parse(r));if(o.devices.length||o.advisories.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r);idbLoaded()}}catch(e){}});return false}
+    const r=localStorage.getItem(KEY);if(r){const o=normalize(JSON.parse(r));if(o.devices.length||o.advisories.length){lastSaved=o;BKC=r;IDBS.put(KEY+'-backup',r).then(ok=>{if(ok)try{localStorage.removeItem(KEY+'-backup')}catch(e){}});return true}}}catch(e){}return false}
 let BKC=null;
 /* 存在 IndexedDB 的專案晚一點才讀到：補做開頁時要做的事 */
 function idbLoaded(){if(ui.shared||S.devices.length||!lastSaved)return;if(ui.pcontWant){S=lastSaved;lastSaved=null;ui.pcont=true;I=idx();if(document.querySelector('.modal.welcome'))closeModal();renderAll();requestAnimationFrame(()=>{if(!placeIfNeeded())fitTo(devBoxR(),1)});return}if(document.querySelector('.modal.welcome')){
@@ -3839,7 +3884,7 @@ function renderCanvas(){updateLod();I=idx();prepFault();prepAdvisories();ui.matc
     const sub=(L.brand&&[d.brand,d.model].filter(Boolean).join(' '))||typeName(d);
     const usr=L.user!==0?userOf(d,sMap):'';
     const foot=[L.ip&&d.ip,L.mac&&d.mac&&'MAC '+d.mac,L.gw&&d.gw&&'GW '+d.gw,L.loc&&locText(d)].filter(Boolean).join(' · ');
-    const view=viewOf(d);cls.push(view);{const fc=fClass('dev:'+d.id);if(fc)cls.push(fc);if(ui.affected&&ui.affected.has(d.id))cls.push('affected');{const rs=ui.rpDev&&ui.rpDev.get(d.id);if(rs)cls.push('rp-'+rs);if(ui.rpFocusDevs&&ui.rpFocusDevs.has(d.id))cls.push('rp-focus')}const av=ui.advDev&&ui.advDev.get(d.id);if(av)cls.push(av.status==='work'?'adv-work':'adv-'+(av.sev||'high'));else if(ui.advFocus&&ui.advDev&&ui.advDev.size)cls.push('adv-dim');const ld=liveDev(d.id);const pg=liveOn()&&pingOf(d);if(!quietDown(d)&&((ld&&!ld.up)||(pg&&pg.st==='down')))cls.push('ldevdown')}
+    const view=viewOf(d);cls.push(view);{const fc=fClass('dev:'+d.id);if(fc)cls.push(fc);if(ui.affected&&ui.affected.has(d.id))cls.push('affected');{const rs=ui.rpDev&&ui.rpDev.get(d.id);if(rs)cls.push('rp-'+rs);if(ui.rpFocusDevs&&ui.rpFocusDevs.has(d.id))cls.push('rp-focus')}const av=ui.advDev&&ui.advDev.get(d.id);if(av)cls.push('adv-'+(av.status==='open'?av.sev:av.status));else if(ui.advFocus&&ui.advDev&&ui.advDev.size)cls.push('adv-dim');const ld=liveDev(d.id);const pg=liveOn()&&pingOf(d);if(!quietDown(d)&&((ld&&!ld.up)||(pg&&pg.st==='down')))cls.push('ldevdown')}
     let tags='';if(view==='icon'){const cs=d.ports.map(p=>I.cab[p.id]).filter(c=>c&&!wireShown(c)&&!tr.cabs.has(c.id));if(cs.length)tags=`<div class="ctags">${cs.slice(0,6).map(c=>`<span class="ctag" style="--k:${pairCol(c)}">${esc(c.label||'線')}</span>`).join('')}${cs.length>6?`<span class="ctag more">+${cs.length-6}</span>`:''}</div>`}
     const lb=(()=>{const ld=liveDev(d.id),pg=liveOn()&&pingOf(d);if((pg?.st==='down'||ld?.up===false)&&quietDown(d))return`<span class="lbadge off" title="${esc(mpLabel(d))}">${MP_REASON[mpReason(d)]}</span>`;if(pg&&pg.st==='down')return`<span class="lbadge" title="Ping 不通 ${tDur(Date.now()/1000-pg.since)}${ld&&!ld.up?'；SNMP：'+esc(ld.err||'沒有回應'):''}">斷線</span>`;return ld&&!ld.up?`<span class="lbadge" title="SNMP：${esc(ld.err||'沒有回應')}（設備可能離線，或 SNMP 沒開）${pg&&pg.st!=='down'&&pg.st!=='wait'?'；Ping 正常':''}">${pg&&(pg.st==='up'||pg.st==='slow')?'SNMP 無回應':'無回應'}</span>`:''})()+auditBadge(d)+advBadge(d)+pingDot(d);
     const pend=(d.behind||d.pending)&&!d.ports.some(p=>I.cab[p.id])?(()=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);return`<span class="lbadge pend" data-pbadge="1" role="button" title="點一下打開待接線清單。${h?'在 '+esc(h.name)+' 後面，':''}，接在哪個孔要現場確認：右鍵「連線到其他設備…」或從埠拉線">待接線</span>`})():'';
@@ -4304,8 +4349,8 @@ function rackHTML(r,tr){const ds=S.devices.filter(d=>d.rack===r.name&&d.u).sort(
   return`<section class="rack"><header><b>${esc(r.name)}</b><span class="pill">${r.size}U · 已用 ${used}U${pstat}</span>${ui.ro?'':`<button class="btn sm" data-rkdel="${esc(r.name)}" style="margin-left:auto">移除</button>`}</header>${body}</section>`}
 function rdevHTML(d,r,tr){const uh=uhOf(d);const top=(r.size-(+d.u+uh-1))*UHPX;const ports=TYPES[d.type].pass?d.ports.filter(p=>p.side===0):d.ports;
   const av=ui.advDev&&ui.advDev.get(d.id);
-  const cls=['rdev'];if(uh===1)cls.push('u1');if(ui.sel&&ui.sel.dev===d.id)cls.push('sel');if(tr.devs.has(d.id))cls.push('trace');if(av)cls.push(av.status==='work'?'adv-work':'adv-hit');
-  return`<div class="${cls.join(' ')}" data-rdev="${d.id}" style="top:${top+1}px;height:${uh*UHPX-2}px;--tc:${tc(d.type)}" title="${esc(d.name+(av?' · 🛡 '+av.titles.join(' / '):''))}"><span class="tile">${iconOf(d)}</span><span class="rname"><b>${esc(d.name)}</b><small>${esc([d.brand,d.model].filter(Boolean).join(' ')||typeName(d))}</small></span>${av?`<span class="advpill" title="${esc(av.titles.join(' / '))}">🛡 ${av.status==='work'?'處理中':av.count>1?av.count+'項':'待修'}</span>`:''}
+  const cls=['rdev'];if(uh===1)cls.push('u1');if(ui.sel&&ui.sel.dev===d.id)cls.push('sel');if(tr.devs.has(d.id))cls.push('trace');if(av)cls.push(av.status==='open'?'adv-hit':'adv-'+av.status);
+  return`<div class="${cls.join(' ')}" data-rdev="${d.id}" style="top:${top+1}px;height:${uh*UHPX-2}px;--tc:${tc(d.type)}" title="${esc(d.name+(av?' · 🛡 '+av.titles.join(' / '):''))}"><span class="tile">${iconOf(d)}</span><span class="rname"><b>${esc(d.name)}</b><small>${esc([d.brand,d.model].filter(Boolean).join(' ')||typeName(d))}</small></span>${av?`<span class="advpill" title="${esc(av.titles.join(' / '))}">🛡 ${av.count>1?av.count+'項':ADV_ST[av.status]}</span>`:''}
   <span class="rports ${ports.length<=12?'one':''}">${(ports.length<=12?(d.prtl?ports.slice().reverse():ports):flip2(ports,d)).filter(Boolean).map(p=>{const c=I.cab[p.id];return`<i class="rp ${p.kind}${c?' used':''}${tr.ports.has(p.id)?' intrace'+(tr.upP&&tr.upP.has(p.id)?' tup':' tdn'):''}${ui.sel&&ui.sel.port===p.id?' sel':''}" data-port="${p.id}" style="${c?'--c:'+cableStyle(c).color:''}" title="${esc(pname(p.id)+(c?' · '+c.label:' · 未接線'))}"></i>`}).join('')}</span><span class="ru">U${d.u}${uh>1?'–'+(+d.u+uh-1):''}</span></div>`}
 function renderRack(){I=idx();prepAdvisories();computeRunVlans();const tr=traceSet();const el=$('rackView');
   const tray=S.devices.filter(d=>rackable(d)&&!(d.rack&&d.u)&&onPage(d));
@@ -4787,7 +4832,7 @@ function topoSVG(){const cv=$('canvas').getBoundingClientRect(),z=ui.zoom;const 
 const DZ_KEYS={ip:['ip','gw','ip6','ipHist','mgmt','dns','dhcp','lease','ipSeen'],mac:['mac','macs','bssid','macHist','fdb'],note:['note','notes','desc','pwref','serial','sn','contact'],user:['user']};
 function deidCopy(src,o){const X=JSON.parse(JSON.stringify(src));const kill=new Set();Object.keys(DZ_KEYS).forEach(k=>{if(o[k])DZ_KEYS[k].forEach(x=>kill.add(x))});['snmp','cred','creds','community','password','pw','ssh','track'].forEach(x=>kill.add(x));
   const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')Object.keys(v).forEach(k=>{if(kill.has(k))delete v[k];else walk(v[k])})};
-  ['devices','cables','racks','plans','pages','trunks'].forEach(k=>X[k]&&walk(X[k]));X.faults=[];X.repairs=[];X.chkign=[];X.auditIgnore=[];
+  ['devices','cables','racks','plans','pages','trunks'].forEach(k=>X[k]&&walk(X[k]));X.faults=[];X.repairs=[];X.advisories=[];(X.devices||[]).forEach(d=>delete d.secInventory);X.chkign=[];X.auditIgnore=[];
   const IPR=/\b\d{1,3}(\.\d{1,3}){3}\b/g,MACR=/\b[0-9a-f]{2}([:-])[0-9a-f]{2}(\1[0-9a-f]{2}){4}\b|\b[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}\b/gi;const cnt={};
   (X.devices||[]).forEach(d=>{let n=String(d.name||'');const auto=(o.ip&&/^\d{1,3}(\.\d{1,3}){3}$/.test(n.trim()))||(o.mac&&(macName(n)||/^[0-9a-f]{12}$/i.test(n.replace(/[:.-]/g,''))&&MACR.test(n)));MACR.lastIndex=0;
     if(auto){const t=typeName(d);cnt[t]=(cnt[t]||0)+1;d.name=`${t} ${cnt[t]}`}else{if(o.ip)n=n.replace(IPR,'x.x.x.x');if(o.mac)n=n.replace(MACR,'xx:xx');d.name=n}
@@ -4807,7 +4852,7 @@ function openImage(){if(ui.view!=='map')setView('map');const go=()=>{let r=topoS
   $('iPng').onclick=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=r.W*2;c.height=r.H*2;const x=c.getContext('2d');x.scale(2,2);x.drawImage(img,0,0);c.toBlob(b=>{if(b){download(`netmap-${stamp()}.png`,'image/png',b);toast('已下載 PNG')}else toast('PNG 產生失敗，請改用 SVG')},'image/png')};img.onerror=()=>toast('PNG 產生失敗，請改用 SVG');img.src=url}};
   requestAnimationFrame(()=>requestAnimationFrame(go))}
 function projectJSON(){return JSON.stringify(Object.assign({app:'netmap',version:3,savedAt:new Date().toISOString()},S),null,1)}
-function loadProject(o,msg){if(!o||!Array.isArray(o.devices)||!Array.isArray(o.cables))throw new Error('format');localRevTick(true,'匯入前的版本');snap();S=normalize({devices:o.devices,cables:o.cables,racks:o.racks||[],faults:o.faults||[],repairs:o.repairs||[],pages:o.pages||[],trunks:o.trunks||[],chkign:o.chkign||[],auditIgnore:o.auditIgnore||[],plans:o.plans||[]});ui.fault=null;ui.rpFocus=null;ui.page=null;ui.sim=null;ui.fopen=false;ui.sel=null;ui.pending=null;ui.multi.clear();
+function loadProject(o,msg){if(!o||!Array.isArray(o.devices)||!Array.isArray(o.cables))throw new Error('format');localRevTick(true,'匯入前的版本');snap();S=normalize({devices:o.devices,cables:o.cables,racks:o.racks||[],faults:o.faults||[],repairs:o.repairs||[],advisories:o.advisories||[],pages:o.pages||[],trunks:o.trunks||[],chkign:o.chkign||[],auditIgnore:o.auditIgnore||[],plans:o.plans||[]});ui.fault=null;ui.rpFocus=null;ui.page=null;ui.sim=null;ui.fopen=false;ui.sel=null;ui.pending=null;ui.multi.clear();
   const auto=o.layout==='auto'||(S.devices.length>1&&S.devices.every(d=>!d.x&&!d.y));if(ui.view!=='map'&&auto)setView('map');
   save();I=idx();renderAll();if(auto){autoLayout();padLayout();save();renderAll();requestAnimationFrame(()=>fitTo(devBoxR(),1))}
   toast(o.source&&/snmp/i.test(o.source)?`${msg}：${S.devices.length} 台設備、${S.cables.length} 條線，配線架與資訊座請手動補上`:msg,true)}
@@ -8809,7 +8854,7 @@ function openCmdPal(){const root=$('cmdRoot');if(!root)return;if(root.innerHTML)
     add('動作','拔插認線（傻瓜交換器對孔）','現場拔線 3 秒再插回，自動辨識單台對孔或多台群組建 HUB',()=>openLinkWatch(),'linkwatch blink hub unmanaged uplink');
     add('動作','同斷同復推斷 HUB','從歷史心跳斷線紀錄找出疑似串在同一台 HUB 的設備群組',()=>openCoOutage(),'cooutage hub cluster outage');
     add('動作','開始故障查線','點選設備逐段查線到網路入口',()=>{setView('map');ui.fpick=true;ui.fopen=true;ui.sim=null;ui.fault=null;renderAll();toast('查線模式：點選有問題的設備')},'fault trace');
-    add('動作','弱掃／修補清單（亮顯拓樸）','匯入弱掃 CSV 或受影響 IP 清單，亮顯拓樸／機櫃／平面圖並追蹤修補進度',()=>openAdvisory(),'advisory vuln cve patch nemesiis openvas nessus defender 弱掃 漏洞 修補');
+    add('動作','資安通報中心','登記軟體與服務清冊、新增通報、匯入弱掃清單及追蹤修補複驗',()=>openAdvisory(),'advisory vuln cve patch nemesiis openvas nessus defender 弱掃 漏洞 修補');
     add('動作','資料檢查','重複 IP／MAC／線號、VLAN、PoE 健檢',()=>openDataCheck(),'check audit');
     add('動作','匯入配線表／弱電清冊','從 CSV 或 Excel 貼上匯入',()=>openWireImport(),'import csv excel');
     add('動作','線標列印（A4 / 標籤機）','產生 Brother P-touch CSV 或 A4 線標',()=>openLabels(),'label print');
@@ -10144,11 +10189,18 @@ function openRepair(id,preset){if(!canEdit())return;const old=id?(S.repairs||[])
   document.querySelectorAll('.rpchips [data-chip]').forEach(b=>b.onclick=()=>{const a=$('rpAct');a.value=(a.value.trim()?a.value.trim()+'；':'')+b.dataset.chip});
   const collect=()=>{addNote();R.title=$('rpTitle').value.trim();R.status=$('rpSt').value;R.who=$('rpWho').value.trim();R.symptom=$('rpSym').value.trim();R.cause=$('rpCause').value.trim();R.action=$('rpAct').value.trim();const t=$('rpTime').value;if(t){const d=new Date(t);if(!isNaN(d))R.created=d.toISOString()}
     if(R.status==='fixed'){if(!R.fixedAt)R.fixedAt=new Date().toISOString()}else R.fixedAt=null};
-  $('rpSave').onclick=()=>{collect();if(R.scope==='point'&&!R.devs.length&&!R.cables.length){$('rpMsg').textContent='請選一台設備或一條線';return}if(R.scope==='area'&&!R.devs.length){$('rpMsg').textContent='請至少選一台設備';return}
+  const noticeOK=()=>{
+    if(!R.noticeId)return true;
+    const x=advLookup(R.noticeId)?.items.find(t=>t.id===R.findingId);
+    if(!x||!advDevice(x)||R.scope==='point'&&R.devs.length===1&&R.devs[0]===x.devId)return true;
+    $('rpMsg').textContent='此單已連結通報，請保留原設備及單點範圍。';return false
+  };
+  $('rpSave').onclick=()=>{if(!noticeOK())return;collect();if(R.scope==='point'&&!R.devs.length&&!R.cables.length){$('rpMsg').textContent='請選一台設備或一條線';return}if(R.scope==='area'&&!R.devs.length){$('rpMsg').textContent='請至少選一台設備';return}
     snap();S.repairs=S.repairs||[];if(old){S.repairs[S.repairs.findIndex(x=>x.id===old.id)]=R}else{R.id=uid('r');S.repairs.unshift(R)}
+    if(R.noticeId)secSyncRepair(R);
     if(R.fault){const ff=S.faults.find(x=>x.id===R.fault);if(ff)ff.repair=R.id}
     if(!R.title)R.title='';ui.rpFocus=R.id;save();closeModal();renderAll();toast(old?'已更新維修單':'已新增維修單')};
-  $('rpView').onclick=()=>{collect();if(!old){$('rpMsg').textContent='先儲存，才能在圖上看';return}snap();S.repairs[S.repairs.findIndex(x=>x.id===old.id)]=R;save();closeModal();focusRepair(R.id)};
+  $('rpView').onclick=()=>{if(!noticeOK())return;collect();if(!old){$('rpMsg').textContent='先儲存，才能在圖上看';return}snap();S.repairs[S.repairs.findIndex(x=>x.id===old.id)]=R;if(R.noticeId)secSyncRepair(R);save();closeModal();focusRepair(R.id)};
   const dl=$('rpDel');if(dl)dl.onclick=()=>{if(!confirm('確定刪除這筆維修單？'))return;snap();S.repairs=S.repairs.filter(x=>x.id!==old.id);if(ui.rpFocus===old.id)ui.rpFocus=null;save();closeModal();renderAll();toast('已刪除維修單',true)}}
 
 /* ---------- 排障：問題 → 查線 → 維修單 ---------- */
@@ -11009,7 +11061,7 @@ function renderTriage(){const T=$('triageView');if(!T)return;
     ${card('check','資料檢查',chkBreak()||'重複 IP／MAC／線號、VLAN 不一致、線太長',c.db+c.dw,c.db?'bad':'warn')}
     ${card('audit','圖面比對',SRV?(A.ts?(audBreak()||'和 LLDP／MAC 表對帳')+` · ${tAgo(A.ts)}`:'還沒比對過'):'需要 netmap.exe 監控服務',c.au,'bad',!SRV)}
     ${card('dnscheck','DNS 對帳',SRV?(ui.dnsTs?`電腦名稱與 IP · ${tAgo(ui.dnsTs)}`:'還沒對帳過'):'需要 netmap.exe 監控服務',c.dn,'bad',!SRV)}
-    ${card('advisory','🛡 弱掃／修補清單',(S.advisories||[]).length?`${S.advisories.length} 份清單 · 匯入弱掃 IP 亮顯拓樸與追蹤修補`:'匯入弱掃 CSV 或受影響 IP 清單，標亮受影響設備',c.adv||0,c.adv?'bad':'ok')}
+    ${card('advisory','🛡 資安通報中心',advCases().length?`${advCases().length} 份通報 · 逾期 ${advOverdueCount()} 項 · 追蹤修補複驗`:'新增通報、匯入弱掃報告或登記軟體清冊',c.adv||0,c.adv?'bad':'ok')}
     <button class="chkcard" data-chk="cooutage"><span><b>同斷同復推斷 HUB</b><small>${SRV?'從歷史心跳找出同時斷線又恢復的群組':'需要 netmap.exe 監控服務（可點看說明）'}</small></span><em>📊</em></button>
     ${SRV&&ed?'<button class="btn sm" data-chk="runall">全部重新檢查</button>':''}
     ${SRV?`<button class="btn sm" data-tri="events">事件紀錄（斷線、恢復、新設備）${ev?` · ${ev>99?'99+':ev} 則新的`:''}</button>`:''}`}</div>`;
@@ -11971,8 +12023,8 @@ function planCardHTML(d,q){const f=planInfo(d);const st=f.pcs.map(devState);cons
   /* 智慧平面的單行膠囊：座位顯示使用人（沒有就顯示第一台設備），設備顯示 IP */
   const psub=d.type==='seat'?(effU||(f.pcs[0]&&f.pcs[0].name)||(hasEmpty?'空孔':'')):(planIp(d)||'');
   const av=(ui.advDev&&ui.advDev.get(d.id))||(d.type==='seat'&&ui.advDev&&f.pcs.map(x=>ui.advDev.get(x.id)).find(Boolean))||null;
-  const avCls=av?(av.status==='work'?' adv-work':' adv-hit'):'';
-  return`<div class="plcard${d.off?' off':''}${bad&&!d.off?' bad':''}${pst}${cm}${avCls}${hasEmpty?' plemp':''}${hasEmpD?' plemp-d':''}${hasEmpP?' plemp-p':''}${q&&txt.includes(q)?' hit':''}${ui.plSel===d.id?' sel':''}" data-pdev="${d.id}" data-plq="${esc(txt)}" style="left:${d.plan.x}px;top:${d.plan.y}px;--sc:${d.plan.s||1}">${d.off?'<span class="pltagoff">停用</span>':''}${av?`<span class="pladv" title="${esc(av.titles.join(' / '))}">🛡 ${av.status==='work'?'處理中':'待修'}</span>`:''}
+  const avCls=av?(av.status==='open'?' adv-hit':' adv-'+av.status):'';
+  return`<div class="plcard${d.off?' off':''}${bad&&!d.off?' bad':''}${pst}${cm}${avCls}${hasEmpty?' plemp':''}${hasEmpD?' plemp-d':''}${hasEmpP?' plemp-p':''}${q&&txt.includes(q)?' hit':''}${ui.plSel===d.id?' sel':''}" data-pdev="${d.id}" data-plq="${esc(txt)}" style="left:${d.plan.x}px;top:${d.plan.y}px;--sc:${d.plan.s||1}">${d.off?'<span class="pltagoff">停用</span>':''}${av?`<span class="pladv" title="${esc(av.titles.join(' / '))}">🛡 ${ADV_ST[av.status]}</span>`:''}
    <div class="pn">${sm?`<i class="pic" aria-hidden="true">${planIconOf(d)}</i><s class="pdot ${d.off?'none':bad?'bad':okSt?'ok':'none'}"></s>`:''}<span class="pnt">${esc(d.type==='seat'?d.name.replace(/^座位\s*/,''):d.name)}</span>${sm&&psub?`<span class="psub">${esc(psub)}</span>`:''}</div><div class="pdet">${effU?`<div class="pu">👤 ${esc(effU)}</div>`:''}${f.jacks.length&&d.type!=='seat'?`<div class="pj">${f.jacks.slice(0,4).map(j=>`<i>${esc(j)}</i>`).join('')}${f.jacks.length>4?`<i>+${f.jacks.length-4}</i>`:''}</div>`:''}
    ${d.type==='seat'?(f.rows.filter(r=>r.dev||r.label).length?f.rows.filter(r=>r.dev||r.label):f.rows.slice(0,1)).map(r=>`<div class="pjr"><i class="jk ${r.kind}">${r.kind==='phone'?'☎ ':''}${esc(r.label||'—')}</i>${r.dev?`<span class="pp"><s class="${devState(r.dev)}"></s>${esc(r.dev.name)}</span>`:'<small class="pres">預留</small>'}</div>${r.dev&&(planIp(r.dev)||r.up)?`<div class="pip">${esc([planIp(r.dev),r.up&&r.kind==='phone'?r.up.d.name+' · '+r.up.p.label:''].filter(Boolean).join(' · '))}</div>`:''}`).join(''):`<div class="pp"><s class="${st[0]}"></s>${esc(planIp(d))}</div>`}
    ${f.sw?`<div class="ps">${esc(f.sw.d.name)} · ${esc(f.sw.p.label)}</div>`:''}</div></div>`}
@@ -13538,7 +13590,7 @@ function renderCheckPop(){const el=$('popCheck');if(!el)return;const c=checkCoun
     ${card('check','資料檢查',chkBreak()||'重複 IP／MAC／線號、VLAN 不一致、線太長',c.db+c.dw,c.db?'bad':'warn')}
     ${card('audit','圖面比對',SRV?(A.ts?`和 LLDP／MAC 表對帳 · ${tAgo(A.ts)}`:'和 LLDP／MAC 表對帳 · 還沒比對過'):'需要 netmap.exe 監控服務',c.au,'bad',!SRV)}
     ${card('dnscheck','DNS 對帳',SRV?(ui.dnsTs?`電腦名稱與 IP · ${tAgo(ui.dnsTs)}`:'電腦名稱與 IP · 還沒對帳過'):'需要 netmap.exe 監控服務',c.dn,'bad',!SRV)}
-    ${card('advisory','🛡 弱掃／修補清單',(S.advisories||[]).length?`${S.advisories.length} 份清單 · 亮顯受影響設備與修補進度`:'匯入弱掃 CSV 或受影響 IP 清單亮顯拓樸',c.adv||0,c.adv?'bad':'ok')}
+    ${card('advisory','🛡 資安通報中心',advCases().length?`${advCases().length} 份通報 · 逾期 ${advOverdueCount()} 項 · 追蹤修補複驗`:'新增通報、匯入弱掃報告或登記軟體清冊',c.adv||0,c.adv?'bad':'ok')}
     ${SRV&&canEdit()&&!ui.ro?'<button class="btn sm" data-chk="runall" style="width:100%;margin-top:8px">全部重新檢查</button>':''}`;
   const r=$('bCheck').getBoundingClientRect();el.style.cssText=innerWidth<640?`position:fixed;left:8px;right:8px;top:${Math.round(r.bottom+6)}px;min-width:0;max-width:none`:''}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-mtab]');if(!t)return;if(t.dataset.mtab==='seen')openSeen();else openEvents()});
@@ -13547,61 +13599,98 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-chk]
   if(k==='runall'){try{await api('/api/audit/run',{body:{}});await api('/api/dnscheck/run',{body:{}});toast('已開始圖面比對與 DNS 對帳，完成後按鈕上的數字會更新',true)}catch(err){toast(err.message)}}});
 
 /* ---------- 弱掃／修補清單亮顯拓樸（Advisories） ---------- */
-const ADV_SEV={crit:['緊急',4],high:['高',3],med:['中',2],low:['低',1]};
-const ADV_ST={open:'待處理',work:'處理中',done:'已修補',na:'不受影響'};
-function advNormSev(v,def='high'){const s=String(v||'').trim().toLowerCase();
-  if(!s)return def;
-  if(/crit|emerg|p0|sev\s*1|緊急|嚴重|極高|4\.0|9\.\d|10\.0/.test(s))return'crit';
-  if(/^high$|\bhigh\b|高|p1|sev\s*2|[78]\.\d/.test(s))return'high';
-  if(/med|mod|warn|中|p2|sev\s*3|[456]\.\d/.test(s))return'med';
-  if(/low|info|低|輕微|p3|sev\s*4|[0-3]\.\d/.test(s))return'low';
-  return def}
-function matchAdvDev(it){
-  const ip=String(it.ip||'').split('/')[0].trim();
-  const mac=normMac(it.mac||'');
-  const host=String(it.host||'').trim();
-  if(ip){const d=S.devices.find(x=>String(x.ip||'').split('/')[0].trim()===ip);if(d)return d}
-  if(mac){const d=S.devices.find(x=>(normMac(x.mac)||macName(x.name))===mac);if(d)return d}
-  if(host){
-    const hl=host.toLowerCase();
-    let d=S.devices.find(x=>String(x.name||'').trim().toLowerCase()===hl);
-    if(d)return d;
-    const hk=planKeyN(host);
-    if(hk&&hk.length>=2){d=S.devices.find(x=>planKeyN(x.name||'')===hk);if(d)return d}
+/* 資安通報中心。只處理專案內的清冊與使用者提供的通報，不查詢外部資料。 */
+const ADV_SEV={crit:['緊急',4],high:['高',3],med:['中',2],low:['低',1],info:['資訊',0],unknown:['未分級',-1]};
+const ADV_ST={review:'待確認',open:'待處理',work:'處理中',verify:'待複驗',done:'已修補（複驗通過）',na:'不受影響',fp:'誤報',accept:'接受風險'};
+const advToday=()=>toLocalInput(new Date().toISOString()).slice(0,10);
+const advDevice=x=>x.devId&&S.devices.find(d=>d.id===x.devId);
+const advState=x=>x.status==='accept'&&(!x.until||x.until<advToday())?'review':x.status==='done'&&!x.verifiedAt?'verify':Object.hasOwn(ADV_ST,x.status)?x.status:'review';
+const advActive=x=>['review','open','work','verify'].includes(advState(x));
+const advLate=x=>advActive(x)&&!!x.due&&x.due<advToday();
+const advSev=k=>Object.hasOwn(ADV_SEV,k)?k:'unknown';
+const advTag=k=>`<span class="advsev ${advSev(k)}">${ADV_SEV[advSev(k)][0]}</span>`;
+const advCases=()=>S.advisories||[];
+const advLookup=id=>advCases().find(a=>a.id===id);
+function advNormSev(v,def='unknown'){
+  const s=String(v??'').trim().toLowerCase();
+  if(/^(?:cvss(?:v[234](?:\.\d)?)?\s*[:=]?\s*)?\d+(?:\.\d+)?$/.test(s)){
+    const n=Number(s.match(/\d+(?:\.\d+)?$/)[0]);
+    return n>10?'unknown':n>=9?'crit':n>=7?'high':n>=4?'med':n>0?'low':'info'
   }
-  return null;
+  if(/^(critical|crit|emergency|p0|sev\s*1|緊急|嚴重|極高)$/.test(s))return 'crit';
+  if(/^(high|高(?:風險)?|p1|sev\s*2)$/.test(s))return 'high';
+  if(/^(medium|med|moderate|warning|中(?:風險)?|p2|sev\s*3)$/.test(s))return 'med';
+  if(/^(low|低(?:風險)?|輕微|p3|sev\s*4)$/.test(s))return 'low';
+  return /^(info(?:rmational)?|none|資訊|無)$/.test(s)?'info':advSev(def)
 }
-function rematchAdvisories(){
-  let n=0;const byId=new Set(S.devices.map(d=>d.id));
-  (S.advisories||[]).forEach(a=>(a.items||[]).forEach(it=>{
-    if(it.devId&&!byId.has(it.devId))it.devId=null;
-    if(!it.devId){const d=matchAdvDev(it);if(d){it.devId=d.id;n++}}
-  }));
-  return n;
-}
-function advOpenCount(){
-  let n=0;(S.advisories||[]).forEach(a=>(a.items||[]).forEach(it=>{if(it.status==='open'||it.status==='work')n++}));
-  return n;
-}
-function advDevMap(){
-  const m=new Map(),list=ui.advFocus?(S.advisories||[]).filter(a=>a.id===ui.advFocus):(S.advisories||[]);
-  const byId=new Set(S.devices.map(d=>d.id));
-  list.forEach(a=>(a.items||[]).forEach(it=>{
-    if(it.status!=='open'&&it.status!=='work')return;
-    let did=it.devId&&byId.has(it.devId)?it.devId:null;
-    if(!did){const d=matchAdvDev(it);if(d){did=d.id;it.devId=did}}
-    if(!did)return;
-    const cur=m.get(did),rk=(ADV_SEV[it.sev]||ADV_SEV.high)[1];
-    if(!cur){m.set(did,{sev:it.sev||'high',rk,status:it.status,count:1,titles:[a.title],items:[{adv:a,it}]})}
-    else{
-      cur.count++;if(!cur.titles.includes(a.title))cur.titles.push(a.title);
-      cur.items.push({adv:a,it});
-      if(it.status==='open'&&cur.status==='work')cur.status='open';
-      if(rk>cur.rk){cur.rk=rk;cur.sev=it.sev||'high'}
+// 只接受一致且唯一的資產識別。保留原報告識別，不因 DHCP 換址自動改派。
+function advIndex(){
+  const idx={asset:new Map(),ip:new Map(),mac:new Map(),host:new Map()};
+  const norm=(k,v)=>k==='mac'?normMac(v):String(v||'').trim().toLowerCase().split(k==='ip'?'/':'\0')[0];
+  for(const d of S.devices){
+    const vals={asset:d.id,ip:d.ip,mac:d.mac||macName(d.name),host:d.name};
+    for(const k of Object.keys(idx)){
+      const v=norm(k,vals[k]);if(!v)continue;
+      if(!idx[k].has(v))idx[k].set(v,[]);
+      idx[k].get(v).push(d)
     }
-  }));
-  return m;
+  }
+  return it=>{
+    let device=null;
+    for(const k of Object.keys(idx)){
+      if(!it[k])continue;
+      const v=norm(k,it[k]),matches=idx[k].get(v)||[];
+      if(!v||matches.length>1||k==='asset'&&!matches.length)return {conflict:true};
+      if(matches.length){
+        if(device&&device!==matches[0])return {conflict:true};
+        device=matches[0]
+      }
+    }
+    if(device){
+      const src={host:device.name,ip:device.ip,mac:device.mac};
+      for(const k of Object.keys(src))if(it[k]&&src[k]&&norm(k,it[k])!==norm(k,src[k]))return {conflict:true}
+    }
+    return {device}
+  }
 }
+function matchAdvDev(it){return advIndex()(it).device||null}
+function rematchAdvisories(list=advCases()){
+  const find=advIndex();let n=0;
+  for(const a of list)for(const x of a.items){
+    if(x.devId||x.conflict||!advActive(x))continue;
+    const m=find(x);if(m.device){x.devId=m.device.id;n++}else if(m.conflict)x.conflict=true
+  }
+  return n
+}
+function advOpenCount(){return advCases().reduce((n,a)=>n+a.items.filter(advActive).length,0)}
+function advOverdueCount(){return advCases().reduce((n,a)=>n+a.items.filter(advLate).length,0)}
+function advDevMap(){
+  const m=new Map(),byId=new Set(S.devices.map(d=>d.id));
+  for(const a of advCases()){
+    if(ui.advFocus&&ui.advFocus!==a.id)continue;
+    for(const x of a.items){
+      if(!advActive(x)||!byId.has(x.devId))continue;
+      const sev=advSev(x.sev),rk=ADV_SEV[sev][1];
+      const row=m.get(x.devId)||{sev,rk,status:'work',count:0,titles:[],items:[]};
+      if(rk>row.rk){row.rk=rk;row.sev=sev}
+      const status=advState(x);
+      if(!row.count)row.status=status;
+      else if(row.status!==status)row.status='open';
+      row.count++;if(!row.titles.includes(a.title))row.titles.push(a.title);
+      row.items.push({adv:a,it:x});m.set(x.devId,row)
+    }
+  }
+  return m
+}
+function advStats(items){
+  const n=k=>items.filter(x=>advState(x)===k).length;
+  const done=n('done'),excluded=n('na')+n('fp'),accepted=n('accept'),active=items.filter(advActive);
+  const total=items.length,eligible=total-excluded;
+  return {total,done,excluded,accepted,active:active.length,devices:new Set(active.filter(advDevice).map(x=>x.devId)).size,
+    verify:n('verify'),late:items.filter(advLate).length,unmatched:items.filter(x=>!advDevice(x)).length,
+    rate:eligible?Math.round(100*done/eligible)+'%':'—',excludeRate:total?Math.round(100*excluded/total)+'%':'—'}
+}
+
 function prepAdvisories(){
   if(ui.advFocus&&!(S.advisories||[]).some(a=>a.id===ui.advFocus))ui.advFocus=null;
   ui.advDev=advDevMap();
@@ -13609,19 +13698,18 @@ function prepAdvisories(){
   const adv=ui.advFocus&&(S.advisories||[]).find(a=>a.id===ui.advFocus);
   if(adv&&ui.view==='map'){
     const its=adv.items||[];
-    const openN=its.filter(x=>x.status==='open').length,workN=its.filter(x=>x.status==='work').length,doneN=its.filter(x=>x.status==='done'||x.status==='na').length;
-    const onMap=its.filter(x=>(x.status==='open'||x.status==='work')&&x.devId&&S.devices.some(d=>d.id===x.devId)).length;
+    const stats=advStats(its),onMap=stats.devices;
     bar.hidden=false;
-    bar.innerHTML=`<span>🛡 <b>${esc(adv.title)}</b></span><span class="advstat">待處理 ${openN} · 處理中 ${workN} · 已完成 ${doneN}${onMap?`（圖上亮顯 ${onMap} 台）`:''}</span>
+    bar.innerHTML=`<span>🛡 <b>${esc(adv.title)}</b></span><span class="advstat">待辦 ${stats.active} · 待複驗 ${stats.verify} · 已複驗 ${stats.done}${onMap?`（圖上亮顯 ${onMap} 台）`:''}</span>
       <button type="button" class="btn sm" data-advbar="open">管理清單</button>
-      ${onMap&&canEdit()&&!ui.ro?'<button type="button" class="btn sm" data-advbar="sel">框選未修補</button>':''}
+      ${onMap&&triCanEdit()?'<button type="button" class="btn sm" data-advbar="sel">框選待辦</button>':''}
       <button type="button" class="btn sm" data-advbar="close">關閉亮顯</button>`;
   }else bar.hidden=true;
 }
 function advBadge(d){
   const av=ui.advDev&&ui.advDev.get(d.id);if(!av)return'';
-  const lbl=av.status==='work'?'處理中':(ADV_SEV[av.sev]||ADV_SEV.high)[0];
-  const cls=av.status==='work'?'work':(av.sev||'high');
+  const lbl=av.status==='open'?ADV_SEV[av.sev][0]:ADV_ST[av.status];
+  const cls=av.status==='open'?av.sev:av.status;
   return`<span class="lbadge advb ${cls}" data-advbadge="${d.id}" role="button" title="🛡 弱掃／修補待處理（${av.count} 項）：${esc(av.titles.join('、'))}。點一下檢視或更新修補狀態">🛡 ${lbl}${av.count>1?' ×'+av.count:''}</span>`;
 }
 function advUplinkOf(d){
@@ -13650,273 +13738,541 @@ function advLocSummary(d){
   return parts.join(' · ');
 }
 function devAdvHTML(d){
-  const hits=[];
-  (S.advisories||[]).forEach(a=>(a.items||[]).forEach(it=>{if(it.devId===d.id)hits.push({adv:a,it})}));
-  if(!hits.length)return'';
-  const ed=canEdit()&&!ui.ro;
-  const active=hits.filter(h=>h.it.status==='open'||h.it.status==='work').length;
-  return`<div class="card${active?' advcard':''}"><span class="label">🛡 弱掃／修補追蹤${active?` <small style="color:var(--bad)">${active} 項待修</small>`:' <small style="color:var(--ok)">已全部處理</small>'}</span>
-    ${hits.map(({adv,it})=>`<div style="display:flex;flex-direction:column;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="advsev ${it.sev||'high'}">${(ADV_SEV[it.sev]||ADV_SEV.high)[0]}</span><b>${esc(adv.title)}</b>${it.cve?`<small class="mono" style="color:var(--muted)">${esc(it.cve)}</small>`:''}</div>
-      ${it.detail||adv.note?`<small class="hint" style="margin:0">${esc(it.detail||adv.note)}</small>`:''}
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${ed?`<select class="btn sm" data-advst="${adv.id}:${it.id}" aria-label="修補狀態">${Object.entries(ADV_ST).map(([k,v])=>`<option value="${k}"${it.status===k?' selected':''}>${v}</option>`).join('')}</select>`:`<span class="advst ${it.status}">${ADV_ST[it.status]||it.status}</span>`}
-      <button type="button" class="btn sm" data-advopen="${adv.id}" data-advdev="${d.id}">開啟清單</button></div>
-    </div>`).join('')}</div>`;
+  const hits=advCases().flatMap(a=>a.items.filter(x=>x.devId===d.id).map(x=>({a,x})));
+  const asset=TYPES[d.type]?.pass?'':secAssetCard(d);
+  if(!hits.length)return asset;
+  const active=hits.filter(h=>advActive(h.x)).length;
+  return asset+`<div class="card${active?' advcard':''}"><span class="label">🛡 資安通報 · 待辦 ${active} 項</span>
+    ${hits.map(({a,x})=>`<div class="sec-record"><div>${advTag(x.sev)} <b>${esc(a.title)}</b></div>
+      <small>${esc([advItemLabel(x),x.owner,x.due].filter(Boolean).join(' · '))}${advLate(x)?' · 逾期':''}</small>
+      <div class="actions">${triCanEdit()?`<select class="btn sm" data-advst="${esc(a.id)}:${esc(x.id)}" aria-label="修補狀態">${Object.entries(ADV_ST).filter(([k])=>k!=='done'||['verify','done'].includes(advState(x))).map(([k,v])=>secOpt(k,v,advState(x))).join('')}</select>`:`<span class="advst ${advState(x)}">${ADV_ST[advState(x)]}</span>`}
+      <button type="button" class="btn sm" data-advopen="${esc(a.id)}" data-advdev="${esc(d.id)}">開啟清單</button></div></div>`).join('')}</div>`
 }
-function parseCsvRow(line,sep){
-  const out=[];let cur='',inQ=false;
-  for(let i=0;i<line.length;i++){
-    const ch=line[i];
-    if(inQ){if(ch==='"'&&line[i+1]==='"'){cur+='"';i++}else if(ch==='"')inQ=false;else cur+=ch}
-    else{if(ch==='"')inQ=true;else if(ch===sep){out.push(cur.trim());cur=''}else cur+=ch}
+// CSV / TSV 支援雙引號、欄內逗號、換行及 BOM。無標頭的文字不猜測數字分數。
+function advRecords(text){
+  const s=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^\n+|\n+$/g,'');
+  if(!s)return [];
+  const first=s.split('\n',1)[0],sep=first.includes('\t')?'\t':first.includes(';')&&!first.includes(',')?';':',';
+  const out=[];let row=[],v='',quoted=false;
+  for(let i=0;i<=s.length;i++){
+    const ch=i===s.length?'\n':s[i];
+    if(ch==='"'&&quoted&&s[i+1]==='"'){v+='"';i++}
+    else if(ch==='"'&&(quoted||!v.trim()))quoted=!quoted;
+    else if(!quoted&&(ch===sep||ch==='\n')){
+      row.push(v.trim());v='';
+      if(ch==='\n'){if(row.some(Boolean)&&!row[0].startsWith('#'))out.push(row);row=[]}
+    }else v+=ch
   }
-  out.push(cur.trim());return out;
+  if(quoted)throw Error('引號尚未成對，請檢查 CSV。');
+  return out
 }
-function parseAdvInput(text,defSev='high'){
-  const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n').map(l=>l.trim()).filter(l=>l&&!/^#/.test(l));
-  if(!lines.length)return[];
-  const IP_RE=/\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g;
-  const MAC_ANY=/\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/i;
-  const CVE_RE=/\bCVE-\d{4}-\d{4,7}\b/gi;
-  const rawItems=[];
-  const sep=lines[0].includes('\t')?'\t':(lines[0].includes(',')?',':null);
-  let hdr=null;
-  if(sep){
-    const h0=parseCsvRow(lines[0],sep).map(s=>s.toLowerCase());
-    const looksHdr=h0.some(c=>/^(ip|ip.?address|host|hostname|computer|asset|device|target|mac|severity|risk|level|cve|vuln|vulnerability|title|plugin|port|note|detail|主機|電腦|設備|ip位置|嚴重度|風險|漏洞|說明|備註)/.test(c));
-    if(looksHdr&&h0.length>=2){
-      const find=re=>h0.findIndex(c=>re.test(c));
-      hdr={sep,ip:find(/^(ip|ip.?address|ipv4|host.?ip|target|ip位置)/),host:find(/^(host|hostname|computer|device|asset|name|主機|電腦|設備)/),mac:find(/^(mac|mac.?address)/),sev:find(/^(sev|severity|risk|level|cvss|嚴重|風險)/),cve:find(/^(cve|vuln|vulnerability|plugin|title|name|漏洞|名稱)/),port:find(/^(port|service|埠)/),note:find(/^(note|detail|desc|solution|remediation|說明|備註|建議)/)};
+const advHeaders={asset:/^(assetid|deviceid|設備id)$/,ip:/^(ip|ipaddress|ipv4|hostip|ip位置|ip位址)$/,host:/^(target|host|hostname|computer|computername|asset|device|devicename|主機|主機名稱|設備|設備名稱|電腦名稱)$/,mac:/^(mac|macaddress|mac位址)$/,
+  sev:/^(sev|severity|risk|riskfactor|level|threat|嚴重度|風險|風險等級)$/,score:/^(cvss.*|基本分數|分數)$/,cve:/^(cves?|cveid|漏洞編號|弱點編號)$/,port:/^(port|埠|連接埠)$/,proto:/^(protocol|協定)$/,plugin:/^(pluginid|oid|nvtoid|q[id]+|檢查編號)$/,name:/^(vuln|vulnerability|title|plugin|pluginname|nvtname|name|漏洞|弱點名稱|標題)$/,detail:/^(note|notes|detail|description|summary|說明|備註)$/,solution:/^(solution|remediation|建議|修補建議)$/,
+  os:/^(os|operatingsystem|作業系統)$/,software:/^(software|service|services|product|軟體|服務|軟體與服務)$/,version:/^(version|版本)$/,purpose:/^(purpose|用途)$/,owner:/^(owner|管理人員|負責人)$/,team:/^(department|team|部門|負責單位)$/,checked:/^(date|盤點日期|最後盤點日期)$/,due:/^(due|duedate|修補期限|期限)$/};
+function advFields(row){
+  const headers=row.map(s=>s.toLowerCase().replace(/[\s_./／-]/g,''));
+  const cols=Object.entries(advHeaders).map(([k,re])=>[k,k==='host'&&headers.includes('hostname')?headers.indexOf('hostname'):headers.findIndex(h=>re.test(h))]).filter(([,i])=>i>=0);
+  if(!cols.some(([k])=>['asset','host','ip','mac'].includes(k)))return null;
+  const host=headers.indexOf('host');
+  return line=>{
+    const r=Object.fromEntries(cols.map(([k,i])=>[k,line[i]||'']));
+    if(host>=0&&!r.ip&&line[host]&&line[host].match(advIP)?.[0]===line[host])r.ip=line[host];
+    return r
+  }
+}
+const advIP=/\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g;
+const advCVE=/\bCVE-\d{4}-\d{4,}\b/gi;
+function advIdentity(r){
+  if(r.host&&((r.host.match(advIP)||[])[0]===r.host||r.host===r.ip)){r.ip=r.ip||r.host;r.host=''}
+  if(r.ip&&r.ip.includes('/'))r.ip=r.ip.split('/')[0];
+  if(r.mac)r.mac=normMac(r.mac)||r.mac;
+  return r
+}
+function advItemKey(x){
+  return JSON.stringify([x.devId||[x.asset,x.ip,x.mac,x.host],x.cve||'',x.plugin||'',x.port||'',x.proto||'',!x.cve&&!x.plugin?(x.name||x.detail||''):''])
+}
+function parseAdvInput(text,defSev='unknown'){
+  const lines=advRecords(text),out=new Map(),match=advIndex();
+  if(!lines.length)return [];
+  const read=advFields(lines[0]);
+  let skipped=0;
+  function append(r){
+    advIdentity(r);
+    const raw=r.ip||r.host||r.mac||r.asset;if(!raw){skipped++;return}
+    const {device,conflict}=match(r);
+    const sev=advNormSev(r.score,advNormSev(r.sev,defSev));
+    const codes=(r.cve||r.name||'').match(advCVE)||(!r.cve&&String(r.detail||'').match(advCVE))||[];
+    for(const cve of new Set(codes.length?codes.map(c=>c.toUpperCase()):[r.cve||''])){
+      const x={...r,raw,id:uid('ai'),devId:device?.id||null,conflict:!!conflict,sev,cve,status:'open',updated:'',history:[]};
+      const key=advItemKey(x),prev=out.get(key);
+      if(!prev){out.set(key,x);continue}
+      if(ADV_SEV[sev][1]>ADV_SEV[prev.sev][1])prev.sev=sev;
+      for(const k of ['name','detail','solution','score'])if(x[k]&&prev[k]!==x[k])prev[k]=[prev[k],x[k]].filter(Boolean).join('；')
     }
   }
-  const start=hdr?1:0;
-  for(let i=start;i<lines.length;i++){
-    const line=lines[i];
-    if(hdr){
-      const cols=parseCsvRow(line,hdr.sep);
-      const get=idx=>idx>=0&&idx<cols.length?cols[idx].trim():'';
-      let ip=get(hdr.ip),host=get(hdr.host),mac=get(hdr.mac),sev=advNormSev(get(hdr.sev),defSev),cve=get(hdr.cve),port=get(hdr.port),note=get(hdr.note);
-      const ips=line.match(IP_RE)||[];
-      if(!ip&&ips.length)ip=ips[0];
-      else if(ip){const m=ip.match(IP_RE);if(m)ip=m[0]}
-      if(host&&!ip){const hm=host.match(IP_RE);if(hm){ip=hm[0];host=''}}
-      if(!mac){const mm=line.match(MAC_ANY);if(mm)mac=mm[0]}
-      const cves=[...new Set((line.match(CVE_RE)||[]).map(x=>x.toUpperCase()))];
-      if(!cve&&cves.length)cve=cves.join(', ');
-      const detail=[port?`Port ${port}`:'',note].filter(Boolean).join(' · ');
-      if(!ip&&!mac&&!host)continue;
-      rawItems.push({raw:ip||host||mac,ip,host:host===ip?'':host,mac:normMac(mac)?normMac(mac).toUpperCase():'',sev,cve,detail});
-    }else{
-      const ips=[...new Set(line.match(IP_RE)||[])];
-      const mm=line.match(MAC_ANY),mac=mm&&normMac(mm[0])?normMac(mm[0]).toUpperCase():'';
-      const cves=[...new Set((line.match(CVE_RE)||[]).map(x=>x.toUpperCase()))];
-      const sev=advNormSev(line,defSev);
-      const cleanNote=line.replace(IP_RE,'').replace(MAC_ANY,'').replace(CVE_RE,'').replace(/[,;|\t]+/g,' ').trim();
-      if(ips.length){
-        ips.forEach(ip=>{
-          const tok=cleanNote.split(/\s+/).find(t=>/^[A-Za-z][A-Za-z0-9._-]{1,39}$/.test(t)&&!/^(critical|high|medium|low|info|tcp|udp|http|https|port|open|vuln|iis)$/i.test(t))||'';
-          rawItems.push({raw:ip,ip,host:ips.length===1?tok:'',mac:ips.length===1?mac:'',sev,cve:cves.join(', '),detail:cleanNote&&cleanNote!==tok?cleanNote.slice(0,120):''});
-        });
-      }else if(mac){
-        rawItems.push({raw:mac,ip:'',host:'',mac,sev,cve:cves.join(', '),detail:cleanNote.slice(0,120)});
-      }else{
-        const parts=line.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean);
-        const h=parts[0]||'';
-        if(h&&h.length>=2&&!/^(ip|host|hostname|severity|cve)$/i.test(h)){
-          rawItems.push({raw:h,ip:'',host:h,mac:'',sev,cve:cves.join(', '),detail:parts.slice(1).join(' ').slice(0,120)});
-        }
-      }
-    }
+  if(read){for(const line of lines.slice(1))append(read(line))}
+  else for(const line of lines){
+    const str=line.join(' '),ips=[...new Set(str.match(advIP)||[])],mac=str.match(/\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/i)?.[0]||'';
+    const codes=str.match(advCVE)||[];
+    const tokens=str.replace(advIP,' ').replace(mac||'\0',' ').replace(advCVE,' ').split(/[\s,;|]+/).filter(Boolean);
+    const sev=tokens.find(t=>!/^\d/.test(t)&&advNormSev(t)!=='unknown');
+    const host=!ips.length&&!mac?tokens.find(t=>t!==sev&&/^[\p{L}\d][\p{L}\d._-]*$/u.test(t))||'':'';
+    const detail=tokens.filter(t=>t!==sev&&t!==host).join(' ');
+    for(const ip of ips.length?ips:[''])append({ip,host,mac:ips.length<=1?mac:'',sev,cve:codes.join(' '),detail})
   }
-  /* 依對應設備或 IP/MAC/主機名去重合併，保留最高嚴重度並彙整多個 CVE */
-  const map=new Map();
-  rawItems.forEach(r=>{
-    const d=matchAdvDev(r);
-    const key=d?('dev:'+d.id):(r.ip?('ip:'+r.ip):r.mac?('mac:'+r.mac):('h:'+r.host.toLowerCase()));
-    const ex=map.get(key);
-    if(!ex){
-      map.set(key,{id:uid('ai'),raw:r.raw,ip:r.ip||(d&&String(d.ip||'').split('/')[0])||'',host:r.host||(d&&d.name)||'',mac:r.mac||(d&&d.mac)||'',devId:d?d.id:null,sev:r.sev||defSev,cve:r.cve||'',detail:r.detail||'',status:'open',updated:''});
-    }else{
-      if((ADV_SEV[r.sev]||ADV_SEV.high)[1]>(ADV_SEV[ex.sev]||ADV_SEV.high)[1])ex.sev=r.sev;
-      if(r.cve){const cs=new Set([...ex.cve.split(/,\s*/),...r.cve.split(/,\s*/)].filter(Boolean));ex.cve=[...cs].slice(0,8).join(', ')}
-      if(r.detail&&!ex.detail.includes(r.detail))ex.detail=(ex.detail?ex.detail+'；':'')+r.detail;
-      if(!ex.ip&&r.ip)ex.ip=r.ip;if(!ex.host&&r.host)ex.host=r.host;if(!ex.mac&&r.mac)ex.mac=r.mac;
-    }
-  });
-  return[...map.values()];
+  if(skipped)throw Error(`有 ${skipped} 列缺少設備識別，請修正後再匯入。`);
+  return [...out.values()]
 }
+function advCompare(previous,current){
+  // 已有明確設備識別及相同檢查項目才可比對。未出現不推定為修補成功。
+  const indexed=a=>{
+    const map=new Map(),missing=[];
+    for(const x of a.items){
+      if(!advDevice(x)||(!x.cve&&!x.plugin&&!x.name)||String(x.cve||'').includes(',')){missing.push(x);continue}
+      const key=advItemKey(x);
+      if(!map.has(key))map.set(key,[]);
+      map.get(key).push(x)
+    }
+    return {map,missing}
+  };
+  const a=indexed(previous),b=indexed(current),rows=[];
+  const add=(label,x,period)=>rows.push({label,x,period});
+  for(const [key,xs] of b.map){
+    const old=a.map.get(key);
+    if(xs.length>1||old?.length>1){xs.forEach(x=>add('待核對',x,'本期'));continue}
+    add(!old?'本期新增':advState(old[0])==='done'?'再次出現':'持續列出',xs[0],'本期')
+  }
+  for(const [key,xs] of a.map){
+    if(xs.length>1||b.map.get(key)?.length>1)xs.forEach(x=>add('待核對',x,'前期'));
+    else if(!b.map.has(key))add(current.items.some(x=>x.devId===xs[0].devId)?'本期未列出':'涵蓋範圍待確認',xs[0],'前期')
+  }
+  a.missing.forEach(x=>add('待核對',x,'前期'));b.missing.forEach(x=>add('待核對',x,'本期'));
+  return rows
+}
+
 function focusAdvisory(id){
   const adv=(S.advisories||[]).find(a=>a.id===id);if(!adv)return;
   ui.advFocus=adv.id;
   setView('map');
-  rematchAdvisories();
-  const ids=new Set((adv.items||[]).filter(x=>(x.status==='open'||x.status==='work')&&x.devId&&S.devices.some(d=>d.id===x.devId)).map(x=>x.devId));
+  const ids=new Set((adv.items||[]).filter(x=>advActive(x)&&x.devId&&S.devices.some(d=>d.id===x.devId)).map(x=>x.devId));
   if(ids.size&&multiPage()){
     const pgs=new Set([...ids].map(did=>pageOf(S.devices.find(d=>d.id===did))));
     if(pgs.size===1&&![...pgs].includes(curPage()))setPage([...pgs][0]);
     else if(pgs.size>1&&curPage()!==ALLP)setPage(ALLP);
   }
   renderAll();
-  if(ids.size){requestAnimationFrame(()=>fitTo(devBox(ids),Math.max(.55,Math.min(ui.zoom||1,1))));toast(`已在拓樸亮顯「${adv.title}」的 ${ids.size} 台未修補設備`)}
-  else toast(`「${adv.title}」目前沒有圖上待修補的設備`);
+  if(ids.size){requestAnimationFrame(()=>fitTo(devBox(ids),Math.max(.55,Math.min(ui.zoom||1,1))));toast(`已在拓樸亮顯「${adv.title}」的 ${ids.size} 台待辦設備`)}
+  else toast(`「${adv.title}」目前沒有圖上待辦的設備`);
 }
-function advCSV(adv){
-  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=[['清單名稱','嚴重度','修補狀態','原始項目','對應設備','IP','機櫃／位置','上游交換器／埠','使用人','CVE／漏洞','說明','更新時間']];
-  const sMap=typeof devSeatMap==='function'?devSeatMap():null;
-  (adv.items||[]).forEach(it=>{
-    const d=it.devId&&S.devices.find(x=>x.id===it.devId);
-    const loc=d?(d.rack&&d.u?`${d.rack} U${d.u}`:(d.loc||'')):'不在圖上';
-    const up=d?advUplinkOf(d):'';
-    const usr=d?(typeof userOf==='function'?userOf(d,sMap):d.user||''):'';
-    rows.push([adv.title,(ADV_SEV[it.sev]||ADV_SEV.high)[0],ADV_ST[it.status]||it.status,it.raw,d?d.name:(it.host||''),it.ip||(d&&d.ip)||'',loc,up,usr,it.cve||'',it.detail||'',it.updated||'']);
+function secBtn(action,text,style='',id=''){
+  return `<button type="button" class="btn sm ${style}" data-sec="${esc(action)}" ${id?`id="${id}"`:''}>${esc(text)}</button>`
+}
+function secField(id,label,value='',type='text',extra=''){
+  return `<label class="sec-field"><span>${esc(label)}</span><input id="${id}" type="${type}" value="${esc(value)}" ${extra}></label>`
+}
+const secVal=id=>$(id)?.value.trim()||'';
+const secOpt=(key,label,v)=>`<option value="${esc(key)}" ${key===v?'selected':''}>${esc(label)}</option>`;
+const secSeverity=k=>`<label class="sec-field"><span>嚴重度</span><select id="advSev">${Object.entries(ADV_SEV).map(([v,[t]])=>secOpt(v,t,k)).join('')}</select></label>`;
+function secPanel(title,body,back,actions){
+  modal(`<div class="sec-center"><header class="sec-head">${back?secBtn('back','‹ 返回'):''}<h2>${esc(title)}</h2><button class="btn sm" data-close>關閉</button></header>${body}<div role="alert" class="c-bad" id="secErr"></div></div>`,true);
+  const box=$('mod');
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('[data-sec]');if(!b||!box.contains(b))return;
+    const act=b.dataset.sec;if(act==='back'){back?.();return}
+    if(Object.hasOwn(actions,act))actions[act](b)
+  })
+}
+function secError(msg){$('secErr').textContent=msg;$('secErr').scrollIntoView({block:'nearest'});return false}
+function secFile(file,area){
+  $(file).onchange=async e=>{
+    const el=$(area),f=e.target.files[0];if(!f)return;
+    try{const text=await f.text();if(!el.isConnected)return;el.value=text;if($('advTitle')&&!secVal('advTitle'))$('advTitle').value=f.name.replace(/\.[^.]+$/,'');el.oninput()}
+    catch{if(el.isConnected)secError('無法讀取檔案，請改貼上 UTF-8 文字。')}
+  }
+}
+function secSave(next){save();renderAll();next?.()}
+const secMeta={os:'作業系統',software:'軟體與服務',version:'版本',purpose:'用途',team:'部門',owner:'管理人員',checked:'盤點日期'};
+const secAssetName=d=>[d.name,d.ip,d.loc].filter(Boolean).join(' · ');
+function secAssetCard(d){
+  const p=d.secInventory||{};
+  return `<div class="card"><span class="label">軟體與服務</span><div class="hint">${esc([p.os,p.software,p.version].filter(Boolean).join(' · ')||'尚未登記')}</div>
+    <div class="hint">${esc([p.purpose,p.team,p.owner,p.checked].filter(Boolean).join(' · '))}</div><button class="btn sm" data-sec-asset="${esc(d.id)}">${triCanEdit()?'編輯':'查看'}清冊</button></div>`
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-sec-asset]');if(b){const d=S.devices.find(v=>v.id===b.dataset.secAsset);if(d)secAssetEdit(d)}
+});
+function secInventoryField(k,t,p,ed){
+  if(k==='software'||k==='version')return `<label class="sec-field">${t}<textarea rows="3" id="sec_${k}" ${ed?'':'readonly'}>${esc(p[k]||'')}</textarea></label>`;
+  return secField('sec_'+k,t,p[k],k==='checked'?'date':'text',ed?'':'readonly')
+}
+function secAssetEdit(d,back){
+  const p=d.secInventory||{},ed=triCanEdit();
+  secPanel(secAssetName(d),`<p class="hint">登記現有軟體與服務。多個產品和版本請逐行對應，未知版本可填「—」，僅用於資產盤點。</p>
+    <div class="sec-form">${Object.entries(secMeta).map(([k,t])=>secInventoryField(k,t,p,ed)).join('')}</div>
+    <div class="actions">${ed?secBtn('save','儲存清冊','primary'):''}${secBtn('history','查看此設備通報')}</div>`,back,{
+    save:()=>{if(!triCanEdit())return;snap();d.secInventory=Object.fromEntries(Object.keys(secMeta).map(k=>[k,secVal('sec_'+k)]));secSave(back||closeModal)},
+    history:()=>openAdvisory(null,d.id)
+  })
+}
+function secInventory(back,q=''){
+  const devices=S.devices.filter(d=>!TYPES[d.type]?.pass),ed=triCanEdit();
+  function filtered(){
+    const text=secVal('secFind').toLowerCase();
+    return devices.filter(d=>[secAssetName(d),d.mac,...Object.values(d.secInventory||{})].join(' ').toLowerCase().includes(text))
+  }
+  function draw(){
+    const rows=filtered();
+    $('secCount').textContent=`${rows.length} 台 · 已登記 ${rows.filter(d=>d.secInventory?.software||d.secInventory?.os).length} 台`;
+    $('secList').innerHTML=rows.map(d=>{
+      const p=d.secInventory||{};
+      return `<div class="sec-row" data-did="${esc(d.id)}"><div><b>${esc(secAssetName(d))}</b><p>${esc([p.os,p.software,p.version,p.purpose].filter(Boolean).join(' · ')||'尚未登記')}</p><small>${esc([p.team,p.owner,p.checked].filter(Boolean).join(' · '))}</small></div>${secBtn('edit',ed?'編輯':'查看')}</div>`
+    }).join('')||'<p class="hint">沒有符合條件的設備。</p>'
+  }
+  secPanel('軟體與服務清冊',`<div class="actions">${ed?secBtn('import','匯入清冊','primary'):''}${secBtn('export','匯出清冊 CSV')}</div>
+    <input id="secFind" type="search" aria-label="搜尋資產" placeholder="搜尋設備、已登記的服務、部門或管理人員" value="${esc(q)}"><span id="secCount" class="hint"></span><div id="secList"></div>`,back,{
+    edit:b=>{const d=devices.find(x=>x.id===b.closest('[data-did]').dataset.did),filter=secVal('secFind');if(d)secAssetEdit(d,()=>secInventory(back,filter))},
+    import:()=>secImportAssets(()=>secInventory(back)),
+    export:()=>secCsvDownload('設備清冊',[['設備ID','IP','Hostname','MAC',...Object.values(secMeta)],...filtered().map(d=>[d.id,d.ip,d.name,d.mac,...Object.keys(secMeta).map(k=>d.secInventory?.[k])])])
   });
-  return'\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  $('secFind').oninput=draw;draw()
+}
+function secImportAssets(back){
+  if(!triCanEdit())return;
+  let updates=[];
+  secPanel('匯入資產清冊',`<p class="hint">只更新能唯一配對的設備，空白欄位不覆蓋。多列軟體以換行合併，同一設備的其他欄位若互相矛盾會略過。</p>
+    <input type="file" accept=".csv,.tsv,.txt" id="secUpload"><textarea id="secRaw" rows="6" aria-label="清冊資料" placeholder="IP,Hostname,MAC,作業系統,軟體與服務,版本,用途,部門,管理人員,盤點日期"></textarea>
+    <div id="secAssetPrev" class="sec-scroll" role="status"></div>${secBtn('save','套用已配對項目','primary')}`,back,{
+    save:()=>{if(!triCanEdit()||!updates.length)return secError('尚無可匯入項目。');
+      if(!confirm(`更新 ${updates.length} 台的清冊？非空白欄位將取代原登記內容。`))return;
+      snap();for(const {d,patch} of updates)d.secInventory={...d.secInventory,...patch};secSave(back)}
+  });
+  $('secRaw').oninput=()=>{
+    updates=[];$('secErr').textContent='';$('secAssetPrev').textContent='';
+    try{
+      const [head,...lines]=advRecords($('secRaw').value),read=head&&advFields(head);
+      if(!read)return secError('第一列需要設備 ID、Hostname、IP 或 MAC 欄名。');
+      const find=advIndex(),batches=new Map(),issues=[];
+      lines.forEach((line,i)=>{
+        const r=advIdentity(read(line)),d=find(r).device;
+        if(!d){issues.push(`第 ${i+2} 列無法唯一配對`);return}
+        if(!batches.has(d.id))batches.set(d.id,{d,patch:{},products:new Map(),errors:[]});
+        const batch=batches.get(d.id);
+        if(r.software||r.version)batch.products.set(JSON.stringify([r.software,r.version]),r);
+        for(const k of Object.keys(secMeta)){
+          if(k==='software'||k==='version')continue;
+          const value=r[k];if(!value)continue;
+          if(k==='checked'&&!secDateValid(value)){batch.errors.push('盤點日期應為 YYYY-MM-DD');continue}
+          const old=batch.patch[k];
+          if(!old||old===value)batch.patch[k]=value;
+          else batch.errors.push(secMeta[k]+'不一致')
+        }
+      });
+      for(const row of batches.values()){
+        const products=[...row.products.values()];
+        for(const k of ['software','version']){
+          if(products.some(r=>r[k]))row.patch[k]=products.map(r=>r[k]||'—').join('\n')
+        }
+        if(row.errors.length||!Object.keys(row.patch).length)issues.push(row.d.name+' · '+(row.errors.join('、')||'缺少清冊欄位'));
+        else updates.push(row)
+      }
+      $('secAssetPrev').textContent=[`可更新 ${updates.length} 台 · 略過 ${issues.length} 筆`,...issues,...updates.map(({d,patch})=>d.name+' · '+Object.values(patch).join(' / '))].join('\n')
+    }catch(e){secError(e.message)}
+  };secFile('secUpload','secRaw')
+}
+function secDateValid(s){return /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().startsWith(s)}
+function secURL(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
+function advNew(manual,back){
+  if(!triCanEdit())return;
+  const choices=S.devices.filter(d=>!TYPES[d.type]?.pass),selected=new Set();
+  const drawTargets=()=>{
+    const q=secVal('secQuery').toLowerCase();
+    $('secTargets').innerHTML=choices.filter(d=>[secAssetName(d),...Object.values(d.secInventory||{})].join(' ').toLowerCase().includes(q)).map(d=>`<label><input type="checkbox" data-target="${esc(d.id)}" ${selected.has(d.id)?'checked':''}> <span>${esc(secAssetName(d))} <small>${esc(d.secInventory?.software||'')}</small></span></label>`).join('');
+  };
+  function rows(){
+    const def=secVal('advSev');
+    if(!manual)return parseAdvInput($('advText').value,def);
+    const codes=secVal('advCode').split(/[,，;\s]+/).filter(Boolean);
+    return choices.filter(d=>selected.has(d.id)).flatMap(d=>[...new Set(codes.length?codes:[''])].map(cve=>({
+      id:uid('ai'),raw:d.name,devId:d.id,asset:d.id,ip:d.ip,host:d.name,mac:d.mac,sev:def,cve,status:'review',history:[]
+    })))
+  }
+  function preview(){
+    $('secErr').textContent='';const pv=$('advPrev');pv.innerHTML='';
+    try{
+      const items=rows(),m=new Set(items.filter(x=>x.devId).map(x=>x.devId)),un=new Set(items.filter(x=>!x.devId&&!x.conflict).map(x=>x.raw));
+      pv.innerHTML=`<b>${items.length} 項</b> · 已對應圖上 ${m.size} 台 · 不在圖上 ${un.size} 台 · 配對衝突 ${items.filter(x=>x.conflict).length} 項`+
+        items.slice(0,6).map(x=>`<p>${advTag(x.sev)} ${esc(x.raw)} · ${esc(x.cve||x.name||'')} · ${x.conflict?'請人工核對':esc(advDevice(x)?.name||'未配對')}</p>`).join('')
+    }catch(e){secError(e.message)}
+  }
+  secPanel(manual?'新增資安通報':'匯入弱掃／修補清單',`<div class="sec-form">
+    ${secField('advTitle','通報名稱','','text','maxlength="120" placeholder="例：網站服務更新通知"')}${secSeverity('unknown')}
+    ${secField('advProduct','產品或服務')}${manual?secField('advCode','CVE 或通報編號（多筆以逗號分開）'):secField('advPeriod','報告日期',advToday(),'date')}
+    ${secField('advTeam','負責單位')}${secField('advOwner','負責人')}${secField('advDue','修補期限','','date')}${secField('advRef','公告網址','','url')}
+    </div><label class="sec-field">修補說明<textarea id="advNote" rows="2"></textarea></label>
+    ${manual?`<p class="hint">從已登記的清冊勾選要追蹤的設備，預設為「待確認」。選取設備不代表已確認受影響。</p>
+      <input type="search" id="secQuery" aria-label="篩選通報設備" placeholder="搜尋設備、服務或部門"><div id="secTargets" class="sec-scroll"></div>`:
+      `<p class="hint">貼上 IP、主機名，或使用含 Hostname、IP、MAC、CVE、Severity、CVSS、Port 等欄位的 CSV／TSV。未指定嚴重度時，以表單選擇為預設。</p>
+      <div class="actions"><input type="file" id="advFile" accept=".csv,.txt,.tsv,.log">${secBtn('demo','填入範例','','advDemo')}</div>
+      <textarea id="advText" rows="5" class="mono" aria-label="報告內容" placeholder="IP,Hostname,Severity,CVE,Note"></textarea>`}
+    <div class="advprev" id="advPrev" role="status"></div><div class="actions">${secBtn('save',manual?'建立通報':'匯入並亮顯拓樸','primary','advGo')}</div>`,back,{
+    demo:()=>{$('advText').value=csv([['IP','Hostname','Severity','CVE','Note'],...choices.filter(d=>d.ip).slice(0,3).map(d=>[d.ip,d.name,'Medium','示意項目','請確認'])]);preview()},
+    save:()=>{
+      if(!triCanEdit())return;
+      let items;try{items=rows()}catch(e){return secError(e.message)}
+      if(manual&&!secVal('advTitle'))return secError('請填寫通報名稱。');
+      if(!items.length)return secError(manual?'請選擇至少一台設備。':'請提供設備識別與清單內容。');
+      const ref=secVal('advRef');if(ref&&!secURL(ref))return secError('請填寫有效的 HTTP 或 HTTPS 網址。');
+      const a={id:uid('adv'),title:secVal('advTitle')||'弱掃報告 '+advToday(),created:new Date().toISOString(),manual,period:secVal('advPeriod')||advToday(),
+        product:secVal('advProduct'),note:secVal('advNote'),team:secVal('advTeam'),owner:secVal('advOwner'),due:secVal('advDue'),ref,sev:secVal('advSev'),items};
+      for(const x of items){
+        const p=advDevice(x)?.secInventory||{};
+        x.team=x.team||a.team||p.team||'';x.owner=x.owner||a.owner||p.owner||'';x.due=x.due||a.due;
+        if(x.due&&!secDateValid(x.due))return secError('期限請使用 YYYY-MM-DD 格式。')
+      }
+      snap();S.advisories=S.advisories||[];S.advisories.unshift(a);save();closeModal();
+      if(!manual&&items.some(x=>x.devId))focusAdvisory(a.id);else{renderAll();openAdvisory(a.id)}
+    }
+  });
+  if(manual){
+    $('secQuery').oninput=drawTargets;$('secTargets').onchange=e=>{const id=e.target.dataset.target;if(e.target.checked)selected.add(id);else selected.delete(id);preview()};drawTargets()
+  }else{$('advText').oninput=preview;secFile('advFile','advText')}
+  $('advSev').onchange=preview;if(manual)$('advCode').oninput=preview;preview()
+}
+
+function secHistory(x,change){
+  x.updated=new Date().toISOString();if(!Array.isArray(x.history))x.history=[];
+  x.history.push({at:x.updated,...change})
+}
+function secRepair(a,x){
+  const old=(S.repairs||[]).find(r=>r.id===x.repair);
+  if(old){openRepair(old.id);return}
+  const d=advDevice(x);if(!d)return;
+  openRepair(null,{scope:'point',devs:[d.id],title:`[${a.title}] ${d.name} ${x.cve||x.name||''}`,who:x.owner||'',
+    symptom:[x.name,x.cve,x.detail,x.solution,a.note].filter(Boolean).join(' · '),noticeId:a.id,findingId:x.id})
+}
+function secSyncRepair(r){
+  const a=advLookup(r.noticeId),x=a?.items.find(v=>v.id===r.findingId);
+  if(!x||!x.devId||!r.devs.includes(x.devId))return;
+  const prev=advState(x);x.repair=r.id;
+  if(advActive(x)){
+    if(r.who)x.owner=r.who;
+    if(r.status==='fixed')x.status='verify';
+    else if(r.status==='work'||prev==='verify')x.status='work'
+  }
+  secHistory(x,{from:prev,to:advState(x),who:r.who,reason:'維修單 '+(RP_ST[r.status]||r.status)})
+}
+function secEdit(a,x,back,requested){
+  const ed=triCanEdit(),d=advDevice(x),prev=advState(x),history=Array.isArray(x.history)?x.history:[];
+  const allowDone=prev==='verify'||prev==='done',display=requested==='done'&&!allowDone?'verify':requested||prev;
+  const from=[x.asset,x.host,x.ip,x.mac].filter(Boolean).join(' · ')||x.raw;
+  const details=[x.name,x.cve,x.plugin,x.port&&('Port '+x.port),x.proto,x.score&&('CVSS '+x.score),x.detail,x.solution,a.note].filter(Boolean);
+  const options=Object.entries(ADV_ST).filter(([k])=>k!=='done'||allowDone).map(([k,v])=>secOpt(k,v,display)).join('');
+  secPanel('處理與複驗',`<div class="sec-box">${advTag(x.sev)} <b>${esc(a.title)}</b><p>原始資料　${esc(from)}</p>
+    ${details.map(t=>`<p>${esc(t)}</p>`).join('')}<p>${esc(d?advLocSummary(d):x.conflict?'識別資料有衝突，請核對設備':'請核對原始資料後配對設備')}</p></div>
+    <fieldset class="sec-form" ${ed?'':'disabled'}>
+    <label class="sec-field">對應設備<select id="secDevice">${secOpt('','尚未配對',d?.id||'')}${S.devices.map(v=>secOpt(v.id,secAssetName(v)+(v.mac?' · '+v.mac:''),d?.id)).join('')}</select></label>
+    <label class="sec-field">處理狀態<select id="secState">${options}</select></label>
+    ${secField('secOwner','負責人',x.owner)}${secField('secTeam','負責單位',x.team)}${secField('secDue','修補期限',x.due,'date')}
+    ${secField('secActor','紀錄人／複驗人',prefs.myName||'')}${secField('secUntil','接受風險至',x.until,'date')}
+    <label class="sec-field sec-span">處理紀錄、複驗依據或例外原因<textarea rows="3" id="secReason"></textarea></label></fieldset>
+    <p class="hint">先儲存「待複驗」，再由複驗人填寫結果。排除或接受風險須填紀錄人及原因。${x.status==='done'&&!x.verifiedAt?'舊清單標示已修補，尚缺複驗紀錄。':''}</p>
+    <div class="actions">${ed?secBtn('save','儲存紀錄','primary','secCommit'):''}
+    ${ed&&!d&&!x.conflict&&!x.devId?secBtn('add','加到圖上'):''}</div>
+    <h3>歷程 · ${history.length} 筆</h3>${history.slice().reverse().map(h=>`<div class="sec-record"><b>${esc(ADV_ST[h.to]||h.to)}</b> · ${esc(h.who||'未署名')} · ${esc(fdate(h.at))}<p>${esc(h.reason||'')}</p></div>`).join('')}`,back,{
+    add:()=>{
+      if(!triCanEdit()||advDevice(x)||x.conflict||x.devId)return;
+      const name=x.host||x.ip||x.raw||'主機';if(!confirm(`建立設備「${name}」並連結此項目？`))return;
+      snap();const v=addDev('end',{name,kind:guessKind(name)||'其他',ip:x.ip||'',mac:x.mac||'',...freeSpot()});
+      v.unzOut=true;x.devId=v.id;secSave(back)
+    },
+    save:()=>{
+      if(!triCanEdit())return;
+      const next=secVal('secState'),reason=secVal('secReason'),actor=secVal('secActor'),until=secVal('secUntil'),target=secVal('secDevice');
+      const changed=(x.devId||'')!==target;
+      if(changed&&x.repair&&(S.repairs||[]).some(r=>r.id===x.repair))return secError('已連結維修單，請先核對維修單的設備。');
+      if(next==='done'&&(!allowDone||!target||changed))return secError('請先確認設備，儲存待複驗後再結案。');
+      if((next!==prev||changed||x.status!==next)&&['done','na','fp','accept'].includes(next)&&(!actor||!reason))return secError('請填寫紀錄人與複驗依據或例外原因。');
+      if(next==='accept'&&(!until||until<advToday()||!reason||!actor))return secError('請填寫接受風險的有效期限、紀錄人及原因。');
+      if(changed&&target&&!confirm('已比對原始資料，確定要重新指定此設備？'))return;
+      snap();Object.assign(x,{devId:target||null,owner:secVal('secOwner'),team:secVal('secTeam'),status:next,due:secVal('secDue'),until:next==='accept'?until:''});
+      if(changed)x.conflict=!target;
+      if(next==='done'&&prev!=='done'){x.verifiedAt=new Date().toISOString();x.verifier=actor}
+      if(next!=='done'){delete x.verifiedAt;delete x.verifier}
+      secHistory(x,{from:prev,to:next,who:actor,reason:[changed?('配對變更 → '+(advDevice(x)?.name||'未配對')):'',reason,next==='accept'?'期限 '+until:''].filter(Boolean).join(' · '),owner:x.owner,due:x.due});
+      secSave(back)
+    }
+  });
+  const toggle=()=>{$('secUntil').parentElement.hidden=secVal('secState')!=='accept'};
+  $('secState').onchange=toggle;toggle()
+}
+function advItemLabel(x){return [x.cve,x.name,x.plugin,x.port&&('Port '+x.port),x.proto].filter(Boolean).join(' · ')||x.detail||'未提供項目編號'}
+function secCompare(current,back){
+  const others=advCases().filter(a=>a!==current);
+  let rows=[],prev;
+  function draw(){
+    prev=advLookup(secVal('secPrevious'));if(!prev)return;
+    rows=advCompare(prev,current);
+    const totals=new Map();rows.forEach(r=>totals.set(r.label,(totals.get(r.label)||0)+1));
+    $('secDiff').innerHTML=`<div class="sec-chips">${[...totals].map(([label,n])=>`<b>${label} ${n}</b>`).join('')}</div>`+
+      rows.map(({x,label,period})=>`<div class="sec-row"><div><b>${esc(advDevice(x)?.name||x.raw)}</b><p>${esc(advItemLabel(x))}</p></div><span>${period} · ${label}</span></div>`).join('')
+  }
+  secPanel('跨期報告比對',`<div class="sec-box">本期　${esc(current.title)} · ${esc(current.period||fdate(current.created))}</div>
+    <label class="sec-field">選擇前期清單<select id="secPrevious">${others.map(a=>secOpt(a.id,a.title+' · '+(a.period||fdate(a.created)),others[0]?.id)).join('')}</select></label>
+    <p class="hint">依已配對的設備與項目代碼、連接埠及協定比對。請核對期間、工具與涵蓋範圍。未列出可能是離線或未檢查，不會自動結案。</p>
+    <div class="actions">${secBtn('csv','匯出差異 CSV')}</div><div id="secDiff"></div>`,back,{
+      csv:()=>secCsvDownload('跨期差異',[['前期','本期','差異','來源','設備','項目'],...rows.map(({x,label,period})=>[prev.title,current.title,label,period,advDevice(x)?.name||x.raw,advItemLabel(x)])])
+    });$('secPrevious').onchange=draw;draw()
 }
 function openAdvisory(advId,devId){
-  rematchAdvisories();
-  const ed=canEdit()&&!ui.ro;
-  let mode=(S.advisories||[]).length&&advId!=='__new'?'list':'import';
-  let curId=advId&&advId!=='__new'?advId:(ui.advFocus||((S.advisories||[])[0]&&S.advisories[0].id)||null);
-  let filt=devId?'all':'pending';
-  let filterDev=devId||null;
-  const render=()=>{
-    const list=S.advisories||[];
-    if(mode==='list'&&(!list.length||!list.some(a=>a.id===curId))){curId=list[0]?list[0].id:null;if(!curId)mode='import'}
-    if(mode==='import'){
-      modal(`<h2>🛡 匯入弱掃／修補清單（亮顯拓樸）</h2>
-        <div class="advtabs"><button type="button" class="on" data-am="import">＋ 匯入新清單</button>${list.length?`<button type="button" data-am="list">追蹤清單（${list.length} 份）</button>`:''}</div>
-        <p class="hint">貼上或上傳弱掃報告（OpenVAS／Nessus／Microsoft Defender／WSUS／Excel CSV，或直接貼上通報信件裡的 IP 清單），會自動對應圖上設備並在拓樸、機櫃、平面圖標亮，方便快速找出實體位置與追蹤修補進度。</p>
-        <div class="row2">
-          <div class="field"><label class="label" for="advTitle">清單名稱</label><input id="advTitle" maxlength="60" placeholder="例：NemesIIS (IIS / ASP.NET 修補) 或 2026-12 弱掃"></div>
-          <div class="field"><label class="label" for="advSev">預設嚴重度</label><select id="advSev"><option value="crit">緊急（Critical）</option><option value="high" selected>高（High）</option><option value="med">中（Medium）</option><option value="low">低（Low）</option></select></div>
-        </div>
-        <div class="field"><label class="label" for="advNote">修補說明／參考連結（選填）</label><input id="advNote" maxlength="160" placeholder="例：安裝微軟最新安全更新、檢查 web.config targetFramework >= 4.6.2"></div>
-        <div class="field">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
-            <label class="label" for="advText" style="margin:0">受影響 IP／主機清單（CSV 或純文字皆可）</label>
-            <label class="btn sm" style="margin-left:auto;cursor:pointer">📂 上傳 CSV／TXT 檔<input type="file" id="advFile" accept=".csv,.tsv,.txt,.log" hidden></label>
-            <button type="button" class="btn sm" id="advDemo">填入範例格式</button>
-          </div>
-          <textarea id="advText" rows="6" class="mono" style="width:100%;font-size:12px" placeholder="支援每行一個 IP、主機名稱、MAC，或直接貼上 CSV（含 IP / Hostname / Severity / CVE / Note 欄位）&#10;例：&#10;192.168.2.10, WEB-01, Critical, CVE-2026-XXXX, IIS 10&#10;192.168.2.25"></textarea>
-        </div>
-        <div class="advprev" id="advPrev">貼上或上傳清單後，這裡會即時預覽對應到圖上的設備數。</div>
-        <div class="actions"><button type="button" class="btn primary" id="advGo"${ed?'':' disabled'}>匯入並亮顯拓樸</button><button type="button" class="btn" data-close>取消</button></div>`,true);
-      const updPrev=()=>{
-        const items=parseAdvInput($('advText').value,$('advSev').value);
-        const pv=$('advPrev');if(!pv)return;
-        if(!items.length){pv.innerHTML='貼上或上傳清單後，這裡會即時預覽對應到圖上的設備數。';return}
-        const m=items.filter(x=>x.devId),u=items.filter(x=>!x.devId);
-        pv.innerHTML=`<div>辨識到 <b>${items.length}</b> 台主機：已對應圖上 <b class="c-ok">${m.length} 台</b>${u.length?`、不在圖上 <b class="c-sus">${u.length} 台</b>`:''}</div>`+
-          items.slice(0,8).map(it=>{const d=it.devId&&S.devices.find(x=>x.id===it.devId);return`<div style="margin-top:3px"><span class="advsev ${it.sev}">${(ADV_SEV[it.sev]||ADV_SEV.high)[0]}</span> <b>${esc(d?d.name:(it.host||it.raw))}</b>${it.ip?` <span class="mono">${esc(it.ip)}</span>`:''} ${d?`<span style="color:var(--ok)">✓ ${esc(advLocSummary(d)||'已在圖上')}</span>`:'<span style="color:var(--warn)">不在圖上</span>'}${it.cve?` · <span class="mono">${esc(it.cve)}</span>`:''}</div>`}).join('')+
-          (items.length>8?`<div class="hint">…其餘 ${items.length-8} 筆</div>`:'');
-      };
-      $('advText').oninput=updPrev;$('advSev').onchange=updPrev;
-      $('advFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{
-        $('advText').value=String(fr.result||'');
-        if(!$('advTitle').value.trim())$('advTitle').value=f.name.replace(/\.[^.]+$/,'').slice(0,60);
-        updPrev();
-      };fr.readAsText(f,'utf-8')};
-      $('advDemo').onclick=()=>{
-        const sampleDevs=S.devices.filter(d=>d.ip).slice(0,3);
-        const rows=['IP,Hostname,Severity,CVE,Note'];
-        if(sampleDevs.length)sampleDevs.forEach((d,i)=>rows.push(`${String(d.ip).split('/')[0]},${d.name},${i===0?'Critical':'High'},CVE-2026-000${i+1},IIS / ASP.NET 待更新`));
-        else rows.push('192.168.1.10,WEB-01,Critical,CVE-2026-0001,IIS / ASP.NET 待更新','192.168.1.20,APP-02,High,CVE-2026-0001,待確認版本');
-        if(!$('advTitle').value.trim())$('advTitle').value='弱掃修補清單（範例）';
-        $('advText').value=rows.join('\n');updPrev();
-      };
-      $('advGo').onclick=()=>{
-        if(!ed)return;
-        const items=parseAdvInput($('advText').value,$('advSev').value);
-        if(!items.length){toast('找不到可解析的 IP、MAC 或主機名稱');return}
-        const title=($('advTitle').value||'').trim()||`弱掃修補清單 ${new Date().toLocaleDateString('zh-TW')}`;
-        const adv={id:uid('adv'),title,sev:$('advSev').value,ref:'',note:($('advNote').value||'').trim(),created:new Date().toISOString(),items};
-        snap();S.advisories=S.advisories||[];S.advisories.unshift(adv);
-        save();closeModal();focusAdvisory(adv.id);
-      };
-      $('mod').querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{mode=b.dataset.am;render()});
-      return;
+  if(advId==='__new'&&triCanEdit())return advNew(false,()=>openAdvisory());
+  const list=advCases(),ed=triCanEdit();
+  let scope=advId||'',filter='all',query='',page=0,device=devId||'';
+  const current=()=>advLookup(scope),entries=()=> (current()?[current()]:list).flatMap(a=>a.items.map(x=>({a,x,d:advDevice(x)}))).filter(r=>!device||r.x.devId===device);
+  const actions={
+    inventory:()=>secInventory(render),manual:()=>advNew(true,render),import:()=>advNew(false,render),
+    compare:()=>secCompare(current(),render),report:()=>secReport(matching(),current()?.title||'全部通報',render),
+    focus:()=>{closeModal();focusAdvisory(scope)},
+    unfocus:()=>{ui.advFocus=null;renderAll();render()},
+    rematch:()=>{if(!triCanEdit())return;snap();const n=rematchAdvisories([current()]);secSave(render);toast(`重新配對 ${n} 項`)},
+    remove:()=>{
+      if(!triCanEdit()||!confirm('確定刪除這份清單與處理歷程？已建立的維修單會保留。'))return;
+      snap();list.splice(list.indexOf(current()),1);if(ui.advFocus===scope)ui.advFocus=null;scope='';reset();secSave(render)
+    },
+    clear:()=>{device='';reset();render()},
+    prev:()=>{page--;draw()},next:()=>{page++;draw()},
+    csv:()=>secCsvDownload('修補進度',secRows(matching())),
+    edit:b=>{const r=target(b);secEdit(r.a,r.x,render)},
+    repair:b=>{const {a,x}=target(b);if(triCanEdit())secRepair(a,x)},
+    locate:b=>{
+      const {a,d}=target(b);if(!d)return;
+      closeModal();ui.advFocus=a.id;ui.grp.clear();ui.multi.clear();
+      if(b.dataset.view==='rack'){ui.sel={dev:d.id};setView('rack');return}
+      if(b.dataset.view==='plan'){ui.planId=d.plan.id;ui.plSel=d.id;setView('plan');return}
+      setView('map');if(!onPage(d))setPage(pageOf(d),{dev:d.id});
+      ui.sel={dev:d.id};renderAll();const box=devBox(new Set([d.id]));if(box)fitTo(box,Math.max(ui.zoom,.9))
     }
-    const adv=list.find(a=>a.id===curId)||list[0];
-    const its=adv.items||[];
-    const nOpen=its.filter(x=>x.status==='open').length,nWork=its.filter(x=>x.status==='work').length,nDone=its.filter(x=>x.status==='done'||x.status==='na').length,nUnm=its.filter(x=>!x.devId).length;
-    const pct=its.length?Math.round((nDone/its.length)*100):0;
-    const rows=its.filter(it=>{
-      if(filterDev&&it.devId!==filterDev)return false;
-      if(filt==='pending')return it.status==='open'||it.status==='work';
-      if(filt==='open')return it.status==='open';
-      if(filt==='work')return it.status==='work';
-      if(filt==='done')return it.status==='done'||it.status==='na';
-      if(filt==='unm')return!it.devId;
-      return true;
-    }).sort((a,b)=>((a.status==='done'||a.status==='na')?1:0)-((b.status==='done'||b.status==='na')?1:0)||((ADV_SEV[b.sev]||ADV_SEV.high)[1]-(ADV_SEV[a.sev]||ADV_SEV.high)[1]));
-    const chip=(k,t,n)=>`<button type="button" class="btn sm" data-af="${k}" aria-pressed="${filt===k&&!filterDev}">${t} (${n})</button>`;
-    modal(`<h2>🛡 弱掃／修補清單追蹤</h2>
-      <div class="advtabs">
-        ${list.map(a=>{const op=(a.items||[]).filter(x=>x.status==='open'||x.status==='work').length;return`<button type="button" class="${a.id===adv.id?'on':''}" data-asw="${a.id}">${esc(a.title)}${op?` · ${op}`:' ✓'}</button>`}).join('')}
-        ${ed?'<button type="button" data-am="import">＋ 匯入新清單</button>':''}
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-        <span class="advsev ${adv.sev||'high'}">${(ADV_SEV[adv.sev]||ADV_SEV.high)[0]}</span>
-        <b>${esc(adv.title)}</b>
-        <small class="hint" style="margin:0">${fdate(adv.created)} · 已完成 ${nDone}/${its.length}（${pct}%）</small>
-      </div>
-      ${adv.note?`<p class="hint" style="margin:2px 0 6px">📌 ${esc(adv.note)}</p>`:''}
-      <div class="advprog" title="修補進度 ${pct}%"><i style="width:${pct}%"></i></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <button type="button" class="btn sm primary" id="advFocusBtn">${ui.advFocus===adv.id?'✓ 正在拓樸亮顯（重新置中）':'在拓樸亮顯未修補'}</button>
-        ${ui.advFocus===adv.id?'<button type="button" class="btn sm" id="advUnfocus">關閉亮顯</button>':''}
-        ${nUnm&&ed?'<button type="button" class="btn sm" id="advRematch">重新配對圖上設備</button>':''}
-        <button type="button" class="btn sm" id="advExpCsv">匯出進度 CSV</button>
-        ${ed?'<button type="button" class="btn sm danger" id="advDel" style="margin-left:auto">刪除此清單</button>':''}
-      </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
-        ${chip('pending','未修補',nOpen+nWork)}${chip('open','待處理',nOpen)}${chip('work','處理中',nWork)}${chip('done','已完成',nDone)}${nUnm?chip('unm','不在圖上',nUnm):''}${chip('all','全部',its.length)}
-        ${filterDev?'<button type="button" class="btn sm" id="advClrDev">顯示這份清單全部設備</button>':''}
-      </div>
-      <div style="max-height:46vh;overflow:auto;padding-right:2px">
-        ${rows.length?rows.map(it=>{
-          const d=it.devId&&S.devices.find(x=>x.id===it.devId);
-          const loc=d?advLocSummary(d):'';
-          return`<div class="advrow st-${it.status}">
-            <div class="advhd">
-              <span class="advsev ${it.sev||'high'}">${(ADV_SEV[it.sev]||ADV_SEV.high)[0]}</span>
-              <b>${esc(d?d.name:(it.host||it.raw))}</b>
-              ${it.ip||(d&&d.ip)?`<span class="mono" style="font-size:12px;color:var(--muted)">${esc(it.ip||d.ip)}</span>`:''}
-              <span class="advst ${it.status}" style="margin-left:auto">${ADV_ST[it.status]||it.status}</span>
-            </div>
-            <div class="advmeta">${d?(loc?esc(loc):'已在拓樸圖上'):'<b class="c-sus">圖上還找不到這台設備</b>（可按下方「加到圖上」建立）'}${it.cve?`<br><span class="mono">${esc(it.cve)}</span>`:''}${it.detail?` · ${esc(it.detail)}`:''}</div>
-            <div class="advacts">
-              ${ed?`<select class="btn sm" data-aitst="${it.id}" aria-label="修補狀態">${Object.entries(ADV_ST).map(([k,v])=>`<option value="${k}"${it.status===k?' selected':''}>${v}</option>`).join('')}</select>`:''}
-              ${d?`<button type="button" class="btn sm" data-aitsee="${d.id}">在拓樸看</button>`:''}
-              ${d&&d.rack&&d.u?`<button type="button" class="btn sm" data-aitrk="${d.id}">看機櫃 ${esc(d.rack)}</button>`:''}
-              ${d&&d.plan&&S.plans.some(p=>p.id===d.plan.id)?`<button type="button" class="btn sm" data-aitpl="${d.id}">看平面圖</button>`:''}
-              ${d&&ed?`<button type="button" class="btn sm" data-aitrp="${it.id}">轉維修單</button>`:''}
-              ${!d&&ed?`<button type="button" class="btn sm primary" data-aitadd="${it.id}">加到圖上</button>`:''}
-            </div>
-          </div>`;
-        }).join(''):'<p class="hint" style="padding:12px 0">這個篩選條件下沒有項目。</p>'}
-      </div>
-      <div class="actions"><button type="button" class="btn" data-close>關閉</button></div>`,true);
-    const M=$('mod');
-    M.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{mode=b.dataset.am;render()});
-    M.querySelectorAll('[data-asw]').forEach(b=>b.onclick=()=>{curId=b.dataset.asw;filterDev=null;render()});
-    M.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{filt=b.dataset.af;filterDev=null;render()});
-    if($('advClrDev'))$('advClrDev').onclick=()=>{filterDev=null;render()};
-    if($('advFocusBtn'))$('advFocusBtn').onclick=()=>{closeModal();focusAdvisory(adv.id)};
-    if($('advUnfocus'))$('advUnfocus').onclick=()=>{ui.advFocus=null;renderAll();render();toast('已關閉拓樸亮顯')};
-    if($('advRematch'))$('advRematch').onclick=()=>{snap();const n=rematchAdvisories();save();renderAll();render();toast(n?`已重新配對到 ${n} 台圖上設備`:'目前沒有新的可配對設備',true)};
-    if($('advExpCsv'))$('advExpCsv').onclick=()=>{download(`netmap-advisory-${stamp()}.csv`,'text/csv;charset=utf-8',advCSV(adv));toast('已匯出修補進度 CSV')};
-    if($('advDel'))$('advDel').onclick=()=>{if(!confirm(`確定刪除修補清單「${adv.title}」？`))return;snap();S.advisories=(S.advisories||[]).filter(a=>a.id!==adv.id);if(ui.advFocus===adv.id)ui.advFocus=null;save();renderAll();curId=null;render();toast('已刪除清單',true)};
-    M.querySelectorAll('[data-aitst]').forEach(sel=>sel.onchange=()=>{const it=its.find(x=>x.id===sel.dataset.aitst);if(!it)return;snap();it.status=sel.value;it.updated=new Date().toISOString();save();renderAll();render()});
-    M.querySelectorAll('[data-aitsee]').forEach(b=>b.onclick=()=>{const d=S.devices.find(x=>x.id===b.dataset.aitsee);if(!d)return;ui.advFocus=adv.id;closeModal();setView('map');if(!onPage(d))setPage(pageOf(d),{dev:d.id});else{ui.sel={dev:d.id};renderAll();fitTo(devBox(new Set([d.id])),Math.max(ui.zoom||1,.9))}});
-    M.querySelectorAll('[data-aitrk]').forEach(b=>b.onclick=()=>{const d=S.devices.find(x=>x.id===b.dataset.aitrk);if(!d)return;ui.advFocus=adv.id;closeModal();ui.sel={dev:d.id};setView('rack');renderAll()});
-    M.querySelectorAll('[data-aitpl]').forEach(b=>b.onclick=()=>{const d=S.devices.find(x=>x.id===b.dataset.aitpl);if(!d||!d.plan)return;ui.advFocus=adv.id;closeModal();ui.planId=d.plan.id;ui.plSel=d.id;ui.sel={dev:d.id};setView('plan');renderAll()});
-    M.querySelectorAll('[data-aitrp]').forEach(b=>b.onclick=()=>{const it=its.find(x=>x.id===b.dataset.aitrp);if(!it||!it.devId)return;const d=S.devices.find(x=>x.id===it.devId);closeModal();openRepair(null,{scope:'point',devs:[it.devId],title:`[${adv.title}] ${d?d.name:it.raw}`,symptom:[it.cve,it.detail,adv.note].filter(Boolean).join(' · '),status:it.status==='done'?'fixed':it.status==='work'?'work':'open'})});
-    M.querySelectorAll('[data-aitadd]').forEach(b=>b.onclick=()=>{const it=its.find(x=>x.id===b.dataset.aitadd);if(!it)return;snap();const sp=freeSpot();const nm=it.host||it.ip||it.raw||'主機';const d=addDev('end',{name:nm,kind:guessKind(nm)==='其他'?'伺服器':guessKind(nm),ip:it.ip||'',mac:it.mac||'',note:`由修補清單「${adv.title}」加入`,x:sp.x,y:sp.y});d.unzOut=true;it.devId=d.id;normalize(S);save();renderAll();render();toast(`已將「${d.name}」加入拓樸圖並完成配對`,true)});
   };
-  render();
+  let all=[],visible=[];
+  const target=b=>visible[+b.closest('[data-entry]').dataset.entry];
+  function reset(){query='';filter='all';page=0}
+  function matching(){
+    const q=query.toLowerCase().trim();
+    return all.filter(({x,a,d})=>{
+      const state=advState(x);
+      if(!(filter==='all'||filter==='pending'&&advActive(x)||filter==='late'&&advLate(x)||filter==='unm'&&!d||
+         filter==='excluded'&&['na','fp'].includes(state)||filter===state||filter===x.sev&&advActive(x)))return false;
+      return !q||[a.title,a.product,d?.name,d?.ip,d?.loc,d?.rack,x.name,x.host,x.ip,x.mac,x.owner,x.team,x.cve,x.plugin,x.detail,...Object.values(d?.secInventory||{})].join(' ').toLowerCase().includes(q)
+    })
+  }
+  function draw(){
+    const rows=matching(),pages=Math.max(1,Math.ceil(rows.length/40));
+    page=Math.max(0,Math.min(page,pages-1));visible=rows.slice(page*40,page*40+40);
+    $('secRows').innerHTML=visible.map(({a,x,d},i)=>{
+      const loc=d?advLocSummary(d):x.conflict?'識別資料衝突，請人工配對':'尚未配對設備';
+      const locBtn=(v,t)=>`<button class="btn sm" data-sec="locate" data-view="${v}">${t}</button>`;
+      return `<article class="advrow" data-entry="${i}"><div class="advhd">${advTag(x.sev)}<b>${esc(d?.name||x.host||x.raw)}</b>
+        <small>${esc(x.ip||d?.ip||'')}</small><span class="advst ${advState(x)}">${ADV_ST[advState(x)]}</span>${advLate(x)?'<b class="c-bad">逾期</b>':''}${x.status==='accept'&&advState(x)==='review'?'<b class="c-warn">接受風險已到期</b>':''}</div>
+        <div>${!scope?esc(a.title)+' · ':''}${esc(advItemLabel(x))}</div>
+        <small>${esc([x.team,x.owner||'未指派',x.due?'期限 '+x.due:'未設期限',loc].filter(Boolean).join(' · '))}</small>
+        <div class="actions">${secBtn('edit',ed?'處理／複驗':'查看歷程','pri-sub')}
+        ${d?locBtn('map','圖上定位'):''}${d?.rack&&d.u?locBtn('rack','機櫃'):''}${d?.plan&&S.plans.some(p=>p.id===d.plan.id)?locBtn('plan','平面圖'):''}
+        ${d&&ed?secBtn('repair',(S.repairs||[]).some(r=>r.id===x.repair)?'查看維修單':'轉維修單'):''}</div></article>`
+    }).join('')||'<div class="tri-empty">沒有符合的項目。可新增通報，或匯入既有報告。</div>';
+    $('secPages').innerHTML=`<span>${rows.length} 項 · ${page+1} / ${pages} 頁</span>${page?secBtn('prev','上一頁'):''}${page+1<pages?secBtn('next','下一頁'):''}`;
+    document.querySelectorAll('#mod [data-sf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sf===filter)))
+  }
+  function render(){
+    all=entries().sort((r,t)=>Number(advActive(t.x))-Number(advActive(r.x))||Number(advLate(t.x))-Number(advLate(r.x))||ADV_SEV[advSev(t.x.sev)][1]-ADV_SEV[advSev(r.x.sev)][1]);
+    const xs=all.map(r=>r.x),n=advStats(xs),a=current();
+    const stats=[['pending','待辦',n.active],['late','已逾期',n.late],['verify','待複驗',n.verify],['done','已複驗',n.done],['unm','未配對',n.unmatched]];
+    secPanel('資安通報中心',`<div class="actions">${ed?secBtn('manual','＋ 新增通報','primary')+secBtn('import','匯入弱掃報告'):''}${secBtn('inventory','軟體與服務清冊')}${secBtn('report','主管報表')}${secBtn('csv','匯出 CSV','','advExpCsv')}</div>
+      <select id="secScope" aria-label="通報清單"><option value="">全部通報（${list.length} 份）</option>${list.map(a=>secOpt(a.id,a.title+' · '+(a.period||fdate(a.created)),scope)).join('')}</select>
+      ${device?secBtn('clear','取消設備篩選'):''}
+      ${a?`<div class="sec-box"><b>${esc(a.title)}</b>　${esc([a.product,a.team,a.owner,a.due&&'期限 '+a.due].filter(Boolean).join(' · '))}
+        ${secURL(a.ref)?`<a href="${esc(secURL(a.ref))}" target="_blank" rel="noopener noreferrer">官方公告 ↗</a>`:''}<p>${esc(a.note||'')}</p>
+        <div class="actions">${secBtn('focus','拓樸亮顯','','advFocusBtn')}${ui.advFocus?secBtn('unfocus','關閉亮顯'):''}${list.length>1?secBtn('compare','跨期比對'):''}
+          ${ed&&n.unmatched?secBtn('rematch','重新配對'):''}${ed?secBtn('remove','刪除清單','danger'):''}</div></div>`:''}
+      <div class="sec-metrics">${stats.map(([k,label,count])=>`<button data-sf="${k}"><span>${label}</span><b>${count}</b></button>`).join('')}</div>
+      <div class="hint">待辦設備 ${n.devices} 台 · 複驗修補率 ${n.rate} · 排除 ${n.excluded} 項 · 接受風險 ${n.accepted} 項</div>
+      <div class="actions sec-filter"><input id="secSearch" value="${esc(query)}" type="search" aria-label="搜尋通報" placeholder="搜尋設備、部門、負責人、CVE">
+      <select aria-label="篩選通報" id="secFilter">${Object.entries({all:'全部項目',pending:'全部待辦',late:'已逾期',unm:'未配對',...ADV_ST,...Object.fromEntries(Object.entries(ADV_SEV).map(([k,v])=>[k,v[0]+' · 待辦 '+xs.filter(x=>advActive(x)&&x.sev===k).length]))}).map(([k,t])=>secOpt(k,t,filter)).join('')}</select></div>
+      <div id="secPages" class="actions"></div><div id="secRows"></div>`,null,actions);
+    $('secScope').onchange=e=>{scope=e.target.value;device='';reset();render()};
+    $('secSearch').oninput=e=>{query=e.target.value;page=0;draw()};
+    $('secFilter').onchange=e=>{filter=e.target.value;page=0;draw()};
+    $('mod').querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.sf?'all':b.dataset.sf;$('secFilter').value=filter;page=0;draw()});
+    draw()
+  }
+  render()
 }
+
+function secRows(entries){
+  const seats=devSeatMap();
+  return [['清單名稱','期間','嚴重度','CVSS','修補狀態','原始項目','設備ID','對應設備','報告 IP','目前 IP','MAC','機櫃／位置','上游交換器／埠','使用人','部門','負責人','修補期限','已逾期','CVE／編號','檢查項目','名稱','Port','協定','說明','修補建議','公告','修補說明','接受風險至','複驗人','複驗時間','維修單ID','更新時間','歷程'],
+    ...entries.map(({a,x,d})=>[a.title,a.period,ADV_SEV[advSev(x.sev)][0],x.score,ADV_ST[advState(x)],x.raw,d?.id,d?.name||x.host,x.ip,d?.ip,x.mac||d?.mac,
+      d?(d.rack&&d.u?d.rack+' U'+d.u:d.loc):'尚未配對',d?advUplinkOf(d):'',d?userOf(d,seats):'',x.team,x.owner,x.due,advLate(x)?'是':'否',
+      x.cve,x.plugin,x.name,x.port,x.proto,x.detail,x.solution,a.ref,a.note,x.until,x.verifier,x.verifiedAt,x.repair,x.updated,
+      (x.history||[]).map(h=>[h.at,h.who,ADV_ST[h.to],h.reason].filter(Boolean).join(' · ')).join('\n')])]
+}
+function secCSV(rows){
+  function quote(v){
+    let s=String(v??'');if(/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(s))s="'"+s;
+    return '"'+s.replace(/"/g,'""')+'"'
+  }
+  return '\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n')
+}
+function advCSV(a){return secCSV(secRows(a.items.map(x=>({a,x,d:advDevice(x)}))))}
+function secCsvDownload(name,rows){download(name+'-'+advToday()+'.csv','text/csv;charset=utf-8',secCSV(rows))}
+// 最小 OOXML 活頁簿。文字一律寫入 inlineStr，不解析公式或外部連結。
+function secWorkbook(summary,detail){
+  const ns='http://schemas.openxmlformats.org/',rel=ns+'officeDocument/2006/relationships';
+  const relationships=items=>`<Relationships xmlns="${ns}package/2006/relationships">${items.map(([type,target],i)=>`<Relationship Id="rId${i+1}" Type="${rel}/${type}" Target="${target}"/>`).join('')}</Relationships>`;
+  const sheet=rows=>`<worksheet xmlns="${ns}spreadsheetml/2006/main"><cols><col min="1" max="${Math.max(...rows.slice(0,100).map(r=>r.length))}" width="22" customWidth="1"/></cols><sheetData>${rows.map(row=>'<row>'+row.map(v=>{
+    if(typeof v==='number')return '<c><v>'+v+'</v></c>';
+    const s=String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'');
+    if(s.length>32767)throw Error('單格文字過長，請改匯出 CSV。');
+    return '<c t="inlineStr"><is><t xml:space="preserve">'+esc(s)+'</t></is></c>'
+  }).join('')+'</row>').join('')}</sheetData></worksheet>`;
+  const parts={
+    '[Content_Types].xml':`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>${['workbook','worksheets/sheet1','worksheets/sheet2'].map((p,i)=>`<Override PartName="/xl/${p}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${i?'worksheet':'sheet'}.main+xml"/>`).join('')}</Types>`,
+    '_rels/.rels':relationships([['officeDocument','xl/workbook.xml']]),
+    'xl/workbook.xml':`<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="摘要" sheetId="1" r:id="rId1"/><sheet name="修補明細" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':relationships([['worksheet','worksheets/sheet1.xml'],['worksheet','worksheets/sheet2.xml']]),
+    'xl/worksheets/sheet1.xml':sheet(summary),'xl/worksheets/sheet2.xml':sheet(detail)
+  };
+  // ZIP stored 格式，無需連網或額外相依套件。
+  const enc=new TextEncoder(),body=[],central=[];
+  const word=n=>[n&255,(n>>>8)&255],long=n=>[...word(n),...word(n>>>16)];
+  const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n});
+  let offset=0,dirSize=0;
+  for(const [path,xml] of Object.entries(parts)){
+    const name=enc.encode(path),data=enc.encode(xml);let crc=-1;
+    for(const b of data)crc=(crc>>>8)^table[(crc^b)&255];
+    const fields=[20,0,0,0,0,0,0,0,33,0,...long(~crc),...long(data.length),...long(data.length),...word(name.length),0,0];
+    const header=new Uint8Array([80,75,3,4,...fields,...name]);
+    const dir=new Uint8Array([80,75,1,2,20,0,...fields,...Array(10).fill(0),...long(offset),...name]);
+    body.push(header,data);central.push(dir);offset+=header.length+data.length;dirSize+=dir.length
+  }
+  const end=new Uint8Array([80,75,5,6,0,0,0,0,...word(central.length),...word(central.length),...long(dirSize),...long(offset),0,0]);
+  return new Blob([...body,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+}
+function secReport(rows,title,back){
+  const items=rows.map(r=>r.x),n=advStats(items),teams=new Map(),date=advToday();
+  for(const x of items){const t=x.team||'未填單位';if(!teams.has(t))teams.set(t,[]);teams.get(t).push(x)}
+  const summary=[['修補進度',title,date],['範圍','目前篩選結果'],['總項目',n.total],['待辦',n.active],['待複驗',n.verify],['逾期',n.late],['未指派待辦',items.filter(x=>advActive(x)&&!x.owner).length],['未配對',n.unmatched],['已複驗',n.done],['接受風險',n.accepted],['排除',n.excluded],['排除率',n.excludeRate],['複驗修補率',n.rate],
+    ['單位','待辦','逾期','已複驗','複驗修補率'],...[...teams].map(([k,v])=>{const g=advStats(v);return [k,g.active,g.late,g.done,g.rate]}),
+    ['嚴重度','待辦'],...Object.entries(ADV_SEV).map(([k,[t]])=>[t,items.filter(x=>advSev(x.sev)===k&&advActive(x)).length])];
+  const table=data=>'<table>'+data.map((r,i)=>'<tr>'+r.map(v=>i?`<td>${esc(v??'')}</td>`:`<th>${esc(v??'')}</th>`).join('')+'</tr>').join('')+'</table>';
+  secPanel('主管報表',`<div class="actions">${secBtn('excel','下載 Excel','primary')}${secBtn('print','列印／另存 PDF')}</div>
+    <section id="secPrint"><h2>${esc(title)} · 修補進度</h2><p>${date} · 目前篩選結果，共 ${n.total} 項</p>
+    <div class="sec-summary">${summary.slice(2,13).map(([k,v])=>`<span>${k} <b>${v}</b></span>`).join('')}</div>
+    <p>複驗修補率以已複驗通過項目除以扣除誤報及不受影響的總項目。接受風險仍計入分母。待辦含待複驗。</p>
+    ${table(summary.slice(13,14+teams.size))}${table(summary.slice(14+teams.size))}
+    <h3>處理明細</h3>${table([['設備／項目','風險','狀態','負責人','期限'],...rows.map(({a,x,d})=>[[d?.name||x.raw,a.title,advItemLabel(x)].join(' · '),ADV_SEV[advSev(x.sev)][0],ADV_ST[advState(x)],x.owner||'未指派',(x.due||'—')+(advLate(x)?' 逾期':'')])])}</section>`,back,{
+    print:()=>window.print(),excel:()=>{try{download('修補進度-'+date+'.xlsx','',secWorkbook(summary,secRows(rows)))}catch(e){secError(e.message)}}
+  })
+}
+
 document.addEventListener('click',e=>{
   const ab=e.target.closest('[data-advbadge]');if(ab){e.stopPropagation();openAdvisory(null,ab.dataset.advbadge);return}
   const ao=e.target.closest('[data-advopen]');if(ao){openAdvisory(ao.dataset.advopen,ao.dataset.advdev||null);return}
@@ -13924,14 +14280,15 @@ document.addEventListener('click',e=>{
     const act=bar.dataset.advbar;
     if(act==='open')openAdvisory(ui.advFocus);
     else if(act==='close'){ui.advFocus=null;renderAll();toast('已關閉拓樸亮顯')}
-    else if(act==='sel'){const adv=(S.advisories||[]).find(a=>a.id===ui.advFocus);if(!adv)return;const ids=(adv.items||[]).filter(x=>(x.status==='open'||x.status==='work')&&x.devId&&S.devices.some(d=>d.id===x.devId&&onPage(d))).map(x=>x.devId);if(ids.length)selectGroup(ids,null,`已選取 ${ids.length} 台未修補設備`);else toast('目前頁面沒有未修補設備')}
+    else if(act==='sel'){const adv=(S.advisories||[]).find(a=>a.id===ui.advFocus);if(!adv)return;const ids=[...new Set((adv.items||[]).filter(x=>advActive(x)&&x.devId&&S.devices.some(d=>d.id===x.devId&&onPage(d))).map(x=>x.devId))];if(ids.length)selectGroup(ids,null,`已選取 ${ids.length} 台待辦設備`);else toast('目前頁面沒有未修補設備')}
   }
 });
 document.addEventListener('change',e=>{
   const sel=e.target.closest('[data-advst]');if(!sel||!canEdit()||ui.ro)return;
   const[aid,iid]=sel.dataset.advst.split(':');
   const adv=(S.advisories||[]).find(a=>a.id===aid);const it=adv&&(adv.items||[]).find(x=>x.id===iid);
-  if(!it)return;snap();it.status=sel.value;it.updated=new Date().toISOString();save();renderAll();toast(`已更新修補狀態：${ADV_ST[it.status]||it.status}`,true);
+  if(!it||!triCanEdit())return;
+  const requested=sel.value;sel.value=advState(it);secEdit(adv,it,closeModal,requested)
 });
 function dnsMark(lv){return{ok:'<span class="mk ok" title="對得上">✓</span>',bad:'<span class="mk bad" title="對不上">✕</span>',warn:'<span class="mk warn" title="需要注意">!</span>',info:'<span class="mk" title="沒回應">–</span>'}[lv]||''}
 function dnsIps(r){const L=(r.dns||[]);if(!r.name)return'<span class="hint">—</span>';if(!L.length)return'<span class="ipc warn">沒有記錄</span>';return L.map(x=>`<span class="ipc ${x===r.ip&&r.status!=='ghost'?'ok':'bad'}">${esc(x)}</span>`).join('')}

@@ -9,6 +9,7 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   try{await require('./welcome')(b)}catch(e){ok(false,e.stack)}
   try{await require('./triage')(b)}catch(e){ok(false,e.stack)}
   try{await require('./monitor')(b)}catch(e){ok(false,e.stack)}
+  try{await require('./advisory')(b)}catch(e){ok(false,e.stack)}
   console.log('電腦（線上版）');
   let p=await page(b,{viewport:{width:1440,height:900}});await p.goto(FILE);await p.waitForTimeout(1500);
   await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
@@ -490,12 +491,16 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const rackOk=!!document.querySelector(`#rackView .rdev[data-rdev="${srv.id}"].adv-hit .advpill`);
     ui.planId=S.plans[0].id;setView('plan');
     const planOk=!!document.querySelector(`#planView .plcard[data-pdev="${pc2.id}"].adv-hit .pladv`);
-    /* 在設備屬性面板直接把 WEB-IIS-01 改成「已修補」→ 徽章消失、CSV 可匯出 */
+    /* 待複驗時仍須亮顯，通過後才移除徽章 */
     setView('map');ui.sel={dev:srv.id};ui.detail=srv.id;renderAll();
     const stSel=document.querySelector('#insp [data-advst]');
     const inspOk=!!stSel;
-    if(stSel){stSel.value='done';stSel.dispatchEvent(new Event('change',{bubbles:true}))}
-    const patchedOk=!document.querySelector(`#devs .dev[data-dev="${srv.id}"].adv-crit`)&&advCSV(adv).includes('已修補');
+    const update=el=>el.dispatchEvent(new Event('change',{bubbles:true}));
+    stSel.value='verify';update(stSel);$('secCommit').click();
+    const pending=!!document.querySelector(`[data-advbadge="${srv.id}"]`);
+    const nextSel=document.querySelector('#insp [data-advst]');
+    nextSel.value='done';update(nextSel);$('secActor').value='Test';$('secReason').value='確認通過';$('secCommit').click();
+    const patchedOk=pending&&!!adv.items[0].verifiedAt&&!document.querySelector(`#devs .dev[data-dev="${srv.id}"].adv-crit`)&&advCSV(adv).includes('已修補');
     ui.advFocus=null;S=JSON.parse(keep);I=idx();ui.sel=null;ui.detail=null;setView('map');renderAll();
     return prevOk&&barOk&&topoOk&&savedOk&&rackOk&&planOk&&inspOk&&patchedOk}),'弱掃／修補清單匯入對應 IP、同步亮顯拓樸／機櫃／平面圖、屬性卡更新修補進度與匯出 CSV');
   ok(await p.evaluate(()=>{
