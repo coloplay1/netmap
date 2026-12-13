@@ -354,7 +354,12 @@ module.exports=async browser=>{
       ui.live=j;ui.liveErr=false;stormIndex(j);openStorm();
       const txt=()=>$('stormResults').innerText;
       const noSnmp=localStormState(j).active&&!stormFlags()&&txt().includes('本機網卡')&&txt().includes('取樣不完整')&&
-        txt().includes('83.5%')&&txt().includes('SNMP 風暴監控已關閉')&&!$('stormResults').querySelector('[data-st-go]');
+        txt().includes('83.5%')&&txt().includes('SNMP 風暴監控已關閉')&&!$('stormResults').querySelector('.ls-panel [data-st-go]')&&
+        !!$('stormResults').querySelector('article.st-warn [data-st-go]')&&!ui.stormFlags.ports.size;
+      ui.live={...saved,pid:'test',ts,localStorm:l};stormIndex(ui.live);
+      const dual=localStormState(ui.live).active&&stormFlags().ports.size===1&&
+        txt().includes('另有 SNMP 埠位告警')&&!!$('stormResults').querySelector('article.st-danger:not(.ls-panel) [data-st-go]');
+      ui.live=j;stormIndex(j);
       const escaped=txt().includes('<b>test</b>')&&!$('stormResults').querySelector('.ls-metric b');
       const settings=$('lsDetail').checked&&!$('lsDetail').disabled&&$('lsNic').value===id&&$('stScan').textContent==='立即檢查';
       $('lsSettings').open=true;
@@ -370,9 +375,9 @@ module.exports=async browser=>{
       ui.liveErr=false;ui.live=saved;j.admin=false;delete l.config;ui.live=j;openStorm();
       const viewer=!$('lsSettings');
       closeModal();ui.live=saved;window.NETMAP_SERVER=boot;stormIndex(saved);
-      return {noSnmp,escaped,settings,mobile,guard,fallback,stale,lost,viewer}
+      return {noSnmp,dual,escaped,settings,mobile,guard,fallback,stale,lost,viewer}
     });
-    assert.deepEqual(local,{noSnmp:true,escaped:true,settings:true,mobile:true,guard:true,fallback:true,stale:true,lost:true,viewer:true});
+    assert.deepEqual(local,{noSnmp:true,dual:true,escaped:true,settings:true,mobile:true,guard:true,fallback:true,stale:true,lost:true,viewer:true});
     assert.deepEqual(errors,[]);
     console.log('  ✓ 本機網卡、停用 SNMP、ARP 與相似表頭、取樣遺失、管理員設定、資料逾時及手機版')
   }finally{await ctx.close()}
