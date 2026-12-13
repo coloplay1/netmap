@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.64.0 · netmap.exe v1.20.31</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.65.0 · netmap.exe v1.20.32</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.64.0</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.65.0</a>
   </div>
 </div>
 
@@ -851,6 +851,15 @@ code,td,li,p{overflow-wrap:anywhere}
 <li><b>比對線索</b>　視設備支援讀取 STP 埠狀態與拓樸變更次數。SNMP v2c／v3 每輪最多取 512 筆 MAC 轉送表，同一筆 MAC 在同一對埠間五分鐘內移動至少三次會提示，可能與漫遊或備援切換有關。MAC 取樣僅顯示觀察到的移動，不是完整事件總數。SNMP v1 僅嘗試讀取 32 位廣播計數。</li>
 <li><b>事件與通知</b>　在「事件紀錄 → 迴路與風暴」查看告警與恢復。外部通知預設關閉，需另在告警通知設定勾選「廣播風暴及 MAC 反覆移動」。服務不會自動停用埠位，也不會發送測試廣播。請勿在正式網路故意製造迴路。</li>
 </ol>
+<h4>沒有 SNMP 時，用 Windows 網卡監測廣播</h4>
+<p>從內網 Windows 主機上的 netmap.exe v1.20.32 開啟監控網頁，進入「排障 → 迴路與廣播風暴」。公開網頁只能檢查圖面。網卡觀察範圍限於服務主機收到的廣播，其他 VLAN 或被交換器隔離的流量可能看不到。</p>
+<ol>
+<li><b>基本監測</b>　管理員在「本機網卡設定」勾選「啟用入站廣播監測」並儲存。預設關閉，啟用後約每 10 秒讀取 Windows 已連線網卡的廣播計數，兩次有效讀值後才有速率。無需額外驅動。若沒有讀值，檢查網卡連線、NetAdapter 模組及服務權限。關閉 SNMP 監控不影響本機監測。</li>
+<li><b>進階分析</b>　選用功能。請先依組織規範在服務主機安裝 <a href="https://npcap.com/">Npcap</a> 並確認授權與讀取權限。等基本監測列出網卡後，在服務主機本身開啟網頁，選一張網卡，勾選進階分析並儲存。若驅動缺少、權限不足或介面不支援，基本計數仍可運作。</li>
+<li><b>判讀</b>　基本廣播預設門檻 1,000 pps（每秒封包數）。進階分析約每 5 秒統計一次，ARP 廣播預設 200 pps。相似表頭占比達 50% 且每秒達 100 個時列為可疑。各指標連續兩輪達標或單輪達十倍才告警，連續兩輪回落至門檻七成以下才記錄恢復。資料中斷不代表已恢復。請依平日流量調整門檻。</li>
+<li><b>定位與隱私</b>　進階分析採非混雜模式，每個廣播框最多讀取前 50 位元組，在記憶體短暫比對長度和表頭摘要，不保存封包檔。管理員可看到當期最常見來源 MAC（至少 10 次）。重複可能來自合法重送，來源 MAC 也可能屬於受影響的設備。請搭配 SNMP 埠位告警、時間及配線紀錄交叉核對，無法單靠網卡判定誤接的牆孔。</li>
+<li><b>背景與通知</b>　只要 Windows 服務保持執行，關閉網頁也會繼續監測。設定適用此服務的所有專案，切換專案或重新儲存時重新建立基準。「事件紀錄 → 迴路與風暴」保留告警與恢復。對外傳送預設關閉，需要時另在「告警通知」勾選「本機網卡廣播異常」。</li>
+</ol>
 <h3 id="e-alert">告警通知（Telegram、Discord、Slack、Teams、LINE、Email）</h3>
 <p>netmap.exe「監控服務」分頁按 <b>告警、密碼與檢視連結</b>（或在監控網頁按 <b>檔案 ▸ 告警、心跳與權限設定</b>），切到 <b>告警通知</b>。</p>
 <figure><img src="manual/alert.jpg" alt="告警通知設定" loading="lazy"></figure>
@@ -1312,7 +1321,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.64.0　網路迴路與廣播風暴偵測中心</b><span class="tag new">最新 · 2026-12-13</span><span class="tag">netmap.exe 1.20.31</span></div><ul><li>從檢查或排障開啟迴路與廣播風暴。網頁版可追蹤已登記配線，包括配線架、同台互接與多台環路。</li><li>監控服務唯讀比對入站廣播、MAC 移動及 STP 狀態，支援立即檢查、背景告警、恢復紀錄與自訂門檻。</li><li>從告警埠追查線號、資訊座、機櫃和戰情室。示範設備不會送出監控請求。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.65.0　雙模式網路風暴偵測 · Windows 網卡與 SNMP</b><span class="tag new">最新 · 2026-12-13</span><span class="tag">netmap.exe 1.20.32</span></div><ul><li>無需 SNMP 即可在 Windows 服務啟用本機網卡入站廣播監測。交換器與本機分開取樣及告警。</li><li>可指定一張網卡，搭配已安裝的 Npcap 分析 ARP、相似廣播表頭及常見來源。進階分析需在主機端啟用，原始封包不落地。</li><li>整合風暴中心、戰情室提示、事件歷史和可選通知。網卡告警不會自動指認交換器埠。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.64.0　網路迴路與廣播風暴偵測中心</b><span class="tag">2026-12-13</span><span class="tag">netmap.exe 1.20.31</span></div><ul><li>從檢查或排障開啟迴路與廣播風暴。網頁版可追蹤已登記配線，包括配線架、同台互接與多台環路。</li><li>監控服務唯讀比對入站廣播、MAC 移動及 STP 狀態，支援立即檢查、背景告警、恢復紀錄與自訂門檻。</li><li>從告警埠追查線號、資訊座、機櫃和戰情室。示範設備不會送出監控請求。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.63.0　2.5D 戰情室機櫃與線路視覺優化</b><span class="tag">2026-12-12</span></div><ul><li>機櫃依容量、起始 U 位與設備高度呈現，顯示各台狀態燈。未定位設備可從機櫃管理卡查看。</li><li>依設備類型調整比例，保留手動倍率。玻璃牆、實牆及矮隔間遮住設備時自動淡化。</li><li>有線路徑優先繞開設備及分散重疊線段，追線時凸顯選取路徑。無線連線以虛線弧呈現。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.62.0　2.5D 戰情室場景統計與離線定位</b><span class="tag">2026-12-12</span></div><ul><li>依目前場景統計在線、離線及無資料設備，沒有監控資料時不顯示在線率。</li><li>多孔座位與機櫃可逐台定位離線設備，手機也能使用狀態列。</li><li>設備名稱與流量依優先順序避開重疊，開啟設備卡時保留可見空間。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.61.0　平面圖座位卡片與設備詳情</b><span class="tag">2026-12-12</span></div><ul><li>平面圖提供精簡、標準、詳細三種卡片，空間有限時自動減少文字。</li><li>離線設備改用警示符號與紅色側線，降低牆壁和隔板亮度。</li><li>點選座位查看各孔的設備與上游埠位，可直接定位到拓樸圖。</li></ul></div>
@@ -1607,7 +1617,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.64.0 · netmap.exe v1.20.31 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.65.0 · netmap.exe v1.20.32 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

@@ -382,6 +382,8 @@ LEVEL = {"down": "bad", "port_down": "bad", "snmp_down": "warn", "slow": "warn",
 
 KIND_TEXT.update(storm=("🔴", "入站廣播風暴警報"), mac_flap=("🟠", "MAC 反覆移動"), storm_clear=("🟢", "風暴監控恢復"))
 LEVEL.update(storm="bad", mac_flap="warn", storm_clear="ok")
+KIND_TEXT.update(local_storm=("🔴", "本機網卡廣播異常"), local_clear=("🟢", "本機網卡指標恢復"))
+LEVEL.update(local_storm="bad", local_clear="ok")
 
 def dur(sec):
     sec = int(sec or 0)
@@ -498,7 +500,8 @@ class Notifier:
         on = a.get("on") or {}
         key = {"up": "down", "fast": "slow", "port_up": "port", "port_down": "port", "snmp_up": "snmp", "snmp_down": "snmp", "ipchange": "newdev", "back": "gone", "snmp_found": "snmp", "drift": "drift", "dns": "drift", "ipconflict": "ipconflict"}.get(kind, kind)
         if kind in ("mac_flap", "storm_clear"): key = "storm"
-        if kind in ("up", "fast", "port_up", "snmp_up", "back", "storm_clear") and not on.get("recover", True): return False
+        if kind == "local_clear": key = "local_storm"
+        if kind in ("up", "fast", "port_up", "snmp_up", "back", "storm_clear", "local_clear") and not on.get("recover", True): return False
         return bool(on.get(key, key in ("down", "port", "ipconflict")))
 
     def push(s, ev):

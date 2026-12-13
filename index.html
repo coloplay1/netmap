@@ -2433,6 +2433,23 @@ body:not(.light) #planView #plCv:not(.editing),#planView:is(.pl-smart,.pmwide) #
 @media(prefers-reduced-motion:no-preference){#wires .cab.storm-hit .vis{animation:stormGlow 2s ease-in-out infinite}}
 @media(max-width:540px){#stormCenter{font-size:13px}.st-summary{gap:4px}.st-summary>div{padding:7px 3px}.st-summary b{font-size:20px}.evseg{flex-wrap:wrap}}
 </style>
+<style>
+#stormCenter .ls-panel{display:grid;gap:7px;padding:14px;border-top:3px solid var(--accent);min-width:0}
+#stormCenter .ls-panel.st-danger{border-top-color:#e45b59}
+.ls-heading,.ls-metric{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0}
+.ls-heading{justify-content:space-between}.ls-heading b{font-size:16px}
+.ls-heading>span,.ls-label{font-size:12px;font-weight:700;color:var(--accent)}
+.st-danger .ls-heading>span{color:var(--bad)}
+.ls-metric{border-block-start:1px solid var(--line);padding-block-start:7px;font-size:13px}
+.ls-metric>span:first-child{flex:1 1 140px}.ls-metric strong{font-variant-numeric:tabular-nums}
+.ls-badge{font-size:12px;border-radius:5px;padding:2px 7px;background:var(--soft);font-weight:700}
+.ls-bad{background:#fee2e2;color:#991b1b}.ls-wait{background:#fff1c7;color:#854d0e}
+.ls-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:10px 0;align-items:center}
+.ls-form label{min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ls-form select,.ls-form input[type=number]{min-width:75px;max-width:100%;width:108px;flex:1;padding:6px;border:1px solid var(--line);border-radius:6px;color:inherit;background:var(--soft)}
+#lsSettings .hint{margin:7px 0}
+@media(max-width:600px){.ls-form{grid-template-columns:1fr}#stormCenter .ls-panel{padding:9px}.ls-metric>span:first-child{flex-basis:100%}}
+</style>
 </head>
 <body>
 
@@ -2909,8 +2926,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.64.0',MIN_EXE='1.20.31';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.31';
+const APP_VERSION='3.65.0',MIN_EXE='1.20.32';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.32';
 const CHANGELOG=[
+ {v:'3.65.0',exe:'1.20.32',d:'2026-12-13',t:'雙模式網路風暴偵測 · Windows 網卡與 SNMP',i:['無需 SNMP 即可在 Windows 服務啟用本機網卡入站廣播監測。交換器與本機分開取樣及告警。','可指定一張網卡，搭配已安裝的 Npcap 分析 ARP、相似廣播表頭及常見來源。進階分析需在主機端啟用，原始封包不落地。','整合風暴中心、戰情室提示、事件歷史和可選通知。網卡告警不會自動指認交換器埠。']},
  {v:'3.64.0',exe:'1.20.31',d:'2026-12-13',t:'網路迴路與廣播風暴偵測中心',i:['從檢查或排障開啟迴路與廣播風暴。網頁版可追蹤已登記配線，包括配線架、同台互接與多台環路。','監控服務唯讀比對入站廣播、MAC 移動及 STP 狀態，支援立即檢查、背景告警、恢復紀錄與自訂門檻。','從告警埠追查線號、資訊座、機櫃和戰情室。示範設備不會送出監控請求。']},
  {v:'3.63.0',d:'2026-12-12',t:'2.5D 戰情室機櫃與線路視覺優化',i:['機櫃依容量、起始 U 位與設備高度呈現，顯示各台狀態燈。未定位設備可從機櫃管理卡查看。','依設備類型調整比例，保留手動倍率。玻璃牆、實牆及矮隔間遮住設備時自動淡化。','有線路徑優先繞開設備及分散重疊線段，追線時凸顯選取路徑。無線連線以虛線弧呈現。']},
  {v:'3.62.0',d:'2026-12-12',t:'2.5D 戰情室場景統計與離線定位',i:['依目前場景統計在線、離線及無資料設備，沒有監控資料時不顯示在線率。','多孔座位與機櫃可逐台定位離線設備，手機也能使用狀態列。','設備名稱與流量依優先順序避開重疊，開啟設備卡時保留可見空間。']},
@@ -6052,8 +6070,9 @@ function isoStatusBar(){
     return `<button type="button" data-ip="${k}" class="isopill ${k==='bad'?'bad':'warn'}${on?' on':''}" ${n?'':'disabled'} title="${next?'下一個':'定位'}${name}">${name} <b>${next?i+1+'/':''}${n}</b>${n?' ›':''}</button>`
   };
   const affected=stormFlags()?.devs;
+  const localAlarm=localStormState(ui.live).active;
   const alarm=affected?.size?scene.nodes.filter(n=>n.members?.some(x=>affected.has(x.id))).length:0;
-  const summary=`${alarm?`<button type="button" data-chk="storm" class="isopill bad on">風暴風險 ${alarm} 處 ›</button>`:''}<button type="button" data-ip="all" class="isopill" title="清除篩選並顯示全景"><span>${scope}</span> 全部 <b>${s.total}</b></button>
+  const summary=`${localAlarm?'<button type="button" data-chk="storm" class="isopill bad on">本機廣播異常 ›</button>':''}${alarm?`<button type="button" data-chk="storm" class="isopill bad on">風暴風險 ${alarm} 處 ›</button>`:''}<button type="button" data-ip="all" class="isopill" title="清除篩選並顯示全景"><span>${scope}</span> 全部 <b>${s.total}</b></button>
     <span class="iok">在線 <b>${s.okN}</b></span>${button('bad',s.badN,'離線')}
     <span class="inone">無資料 <b>${s.noneN}</b></span>${button('empty',s.emptyN,ISO.style==='home'?'預留':'空孔')}`;
   if(pills._last!==summary){
@@ -12272,7 +12291,7 @@ async function evCheck(j){if(!SRV||!j)return;updateTriBadge();if(ui.view==='tria
   if(j.ev>ui.evLast){try{const r=await api('/api/events?since='+ui.evLast+'&limit=50');ui.evLast=j.ev;const bad=r.events.filter(e=>e.level==='bad');if(bad.length&&!$('modalRoot').innerHTML)toast(bad.length===1?bad[0].text:`${bad.length} 則異常：${bad[0].text}…`)}catch(e){}}
   const b=$('bEvents');if(b){b.hidden=false;const n=j.ev-(prefs.evSeen||0);b.classList.toggle('has',n>0);$('evBadge').textContent=n>0?(n>99?'99+':n):''}}
 async function openEvents(){let f=ui.evf||'all';let list=[];
-  const draw=()=>{const L=list.filter(e=>f==='all'||(f==='storm'&&['storm','mac_flap','storm_clear'].includes(e.kind))||(f==='bad'&&(e.level==='bad'||e.level==='warn'))||(f==='ok'&&e.level==='ok')||(f==='new'&&['newdev','ipchange','gone','back'].includes(e.kind)));
+  const draw=()=>{const L=list.filter(e=>f==='all'||(f==='storm'&&['storm','mac_flap','storm_clear','local_storm','local_clear'].includes(e.kind))||(f==='bad'&&(e.level==='bad'||e.level==='warn'))||(f==='ok'&&e.level==='ok')||(f==='new'&&['newdev','ipchange','gone','back'].includes(e.kind)));
     $('evList').innerHTML=L.length?L.map(evRow).join(''):'<p class="hint">沒有事件。斷線、恢復、主幹埠離線、新設備加入都會記在這裡（保留 180 天）。</p>';
     document.querySelectorAll('[data-evf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.evf===f)))};
   modal(`<h2>事件紀錄</h2><div class="seg mtabs" role="tablist"><button aria-pressed="true">事件紀錄</button><button data-mtab="seen">網路上的設備</button></div><div class="seg evseg" role="group"><button data-evf="all">全部</button><button data-evf="bad">異常</button><button data-evf="ok">恢復</button><button data-evf="new">設備異動</button><button data-evf="storm">迴路與風暴</button></div>
@@ -12284,7 +12303,7 @@ async function openEvents(){let f=ui.evf||'all';let list=[];
   try{list=(await api('/api/events?limit=1000')).events;if(list.length){prefs.evSeen=Math.max(prefs.evSeen||0,list[0].id);savePrefs();ui.evLast=Math.max(ui.evLast||0,list[0].id);evCheck(ui.live)}draw()}catch(e){$('evList').innerHTML=`<p class="hint">讀不到事件：${esc(e.message)}</p>`}}
 
 /* ---------- 告警、心跳與權限設定（管理員） ---------- */
-const EV_TOG=[['storm','廣播風暴及 MAC 反覆移動',0],['down','設備斷線（Ping 不通）',1],['recover','恢復也通知',1],['port','主幹埠離線（接到 Switch、AP、伺服器的埠）',1],['snmp','SNMP／SSH 沒有回應、自動開始 SNMP 監控',0],['slow','延遲變高',0],['ipconflict','IP 衝突（同一個 IP 兩台設備在用）',1],['drift','圖面比對發現新的差異',0],['newdev','新設備加入網路、IP 變更',0],['gone','圖上的設備很久沒出現',0]];
+const EV_TOG=[['local_storm','本機網卡廣播異常',0],['storm','廣播風暴及 MAC 反覆移動',0],['down','設備斷線（Ping 不通）',1],['recover','恢復也通知',1],['port','主幹埠離線（接到 Switch、AP、伺服器的埠）',1],['snmp','SNMP／SSH 沒有回應、自動開始 SNMP 監控',0],['slow','延遲變高',0],['ipconflict','IP 衝突（同一個 IP 兩台設備在用）',1],['drift','圖面比對發現新的差異',0],['newdev','新設備加入網路、IP 變更',0],['gone','圖上的設備很久沒出現',0]];
 async function openSettings(tab){if(!SRV)return;if(!SRV.admin){openLogin();return}
   let C;try{C=await api('/api/settings')}catch(e){toast('讀不到設定：'+e.message);return}
   tab=tab||ui.setTab||'alert';
@@ -14552,6 +14571,109 @@ function openDnsFix(J){const o=dnsFixScript(J);if(!o.n){toast('目前沒有腳�
   $('psBack').onclick=()=>openDnsCheck()}
 /* ---------- 檢查（資料檢查、圖面比對、DNS 對帳、弱掃／修補清單） ---------- */
 /* 圖面分析只追蹤已登記的實體配線。監控讀值只來自同一專案的服務快照。 */
+/* 本機網卡與 SNMP 有獨立的取樣時間。網卡告警不推定任何交換器埠。 */
+function localStormState(j){
+  const l=j?.localStorm;
+  const now=Date.now()/1000+(j?.localClock??j?.clockDelta??0);
+  const usable=!!(l?.enabled&&l.supported&&!j.demoOnly&&!ui.liveErr&&
+    (!j.pid||!window.NETMAP_SERVER?.pid||j.pid===window.NETMAP_SERVER.pid));
+  const fresh=usable&&l.ts>0&&now-l.ts<=35&&!l.error;
+  const detail=usable&&l.detail?.ts>0&&now-l.detail.ts<=15&&!l.detail.error;
+  const active=!!((fresh&&l.rows.some(r=>r.risk==='alert'))||
+    (detail&&[l.detail.arpRisk,l.detail.repeatRisk].includes('alert')));
+  return {fresh,detail,active}
+}
+function localStormHTML(j,portAlerts){
+  const l=j?.localStorm;
+  if(!l)return '';
+  const section=(text,tag='',kind='')=>`<article class="ls-panel ${kind}"><div class="ls-heading"><b>本機網卡</b><span>${tag}</span></div>${text}</article>`;
+  if(!l.supported)return section('<p>請在 Windows 服務主機上使用本機廣播監測。</p>','未支援');
+  if(!l.enabled)return section(`<p>無需 SNMP。${l.config?'展開下方「本機網卡設定」啟用 Windows 入站廣播計數。':'可由管理員啟用 Windows 入站廣播計數。'}</p>`,'未啟用');
+  const {fresh,detail,active}=localStormState(j),d=l.detail||{};
+  const rate=n=>n==null?'—':Number(n).toLocaleString('zh-TW',{maximumFractionDigits:1});
+  const time=ts=>new Date(ts*1000).toLocaleTimeString('zh-TW',{hour12:false});
+  const badge=k=>`<span class="ls-badge ${k==='alert'?'ls-bad':k==='watch'||k==='cooling'?'ls-wait':''}">${({alert:'超標告警',watch:'待複測',cooling:'恢復觀察',ok:'未超標',unknown:'資料不足'})[k]||'資料不足'}</span>`;
+  const status=ui.liveErr?'服務中斷，暫無讀值。':l.error||(!l.ts?'正在讀取已連線網卡…':'樣本逾時，等候新的計數。');
+  const lines=fresh?l.rows.map(r=>`<div class="ls-metric"><span>${esc(r.name)}</span><strong>${rate(r.pps)} pps</strong>${r.pps==null?`<span>${r.counter?'等候第二筆讀值':'缺少廣播計數'}</span>`:badge(r.risk)}</div>`).join(''):`<p>${esc(status)}</p>`;
+  const extra=detail?`<div class="ls-label">進階分析 · ${esc(d.name)} · ${time(d.ts)}</div>
+    <div class="ls-metric"><span>ARP 廣播</span><strong>${rate(d.arp)} pps</strong>${badge(d.arpRisk)}</div>
+    <div class="ls-metric"><span>相似表頭 · ${rate(d.ratio)}%</span><strong>${rate(d.repeat)} pps</strong>${badge(d.repeatRisk)}</div>
+    ${d.top?`<p>本期最常見來源 MAC　<code>${esc(d.top)}</code> · 僅供比對</p>`:''}
+    ${d.partial?'<p class="c-warn">取樣不完整，實際速率可能更高。本次不判定已恢復。</p>':''}`:
+    d.error||l.config?.detail||d.ts?`<p>${esc(d.error||(d.ts?'進階樣本逾時':'等候 Npcap 廣播樣本…'))}</p>`:'';
+  return section(`<p class="hint">入站廣播 · 門檻 ${rate(l.threshold)} pps${fresh?' · '+time(l.ts):''}</p>${lines}${extra}
+    <p class="hint">${active&&portAlerts?'另有 SNMP 埠位告警，請核對時間與配線。':''}僅反映這台主機收到的廣播，無法單獨判定誤接位置。</p>`,
+    active?'廣播異常':fresh?'Windows · 唯讀':'等候資料',active?'st-danger':'')
+}
+function localStormChoices(l){
+  const select=$('lsNic');if(!select||!l?.config)return;
+  const value=select.dataset.ready?select.value:l.config.nic;
+  const choices=[...(l.choices||[])];
+  if(value&&!choices.some(x=>x.id===value))choices.push({id:value,name:'原指定網卡（未連線）'});
+  const content=`<option value="">所有已連線網卡</option>`+choices.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  if(select._choices!==content){
+    select.innerHTML=content;select.value=value;select._choices=content;select.dataset.ready='1'
+  }
+}
+function localStormSettings(l){
+  if(!l?.supported||!l.config)return '';
+  const c=l.config;
+  return `<details id="lsSettings" ${c.enabled?'':'open'}><summary>本機網卡設定 · 無需 SNMP</summary>
+    <div class="ls-form">
+      <label><input type="checkbox" id="lsOn" ${c.enabled?'checked':''}> 啟用入站廣播監測</label>
+      <label>廣播門檻（pps）<input id="lsPps" type="number" min="10" max="10000000" required value="${Number(c.pps)}"></label>
+      <label>網卡<select id="lsNic"></select></label>
+      <label>ARP 門檻（pps）<input id="lsArp" type="number" min="10" max="10000000" required value="${Number(c.arp)}"></label>
+    </div>
+    <label><input type="checkbox" id="lsDetail" ${c.detail?'checked':''}> 進階分析 · ARP 與相似廣播表頭</label>
+    <p class="hint">第一次先啟用並儲存，待網卡清單出現。進階分析需在服務主機安裝 Npcap 並指定一張網卡。僅分析廣播，原始封包不寫入檔案。設定適用此服務的所有專案。</p>
+    <div class="st-actions"><button id="lsSave" class="btn sm">儲存本機設定</button><span id="lsStatus" role="status"></span></div></details>`
+}
+function localStormBind(){
+  const root=$('stormCenter'),save=$('lsSave');
+  localStormChoices(ui.live?.localStorm);
+  if(save){
+    const sync=()=>{
+      const on=$('lsOn').checked;
+      $('lsDetail').disabled=!on||!$('lsNic').value||!window.NETMAP_SERVER?.local;
+      if(!on||!$('lsNic').value)$('lsDetail').checked=false;
+      $('lsArp').disabled=!$('lsDetail').checked;
+      $('lsNic').disabled=!on
+    };
+    $('lsSettings').onchange=sync;sync();
+    save.onclick=async()=>{
+      sync();
+      if(!$('lsPps').reportValidity()||!$('lsArp').reportValidity())return;
+      save.disabled=true;
+      try{
+        const body={enabled:$('lsOn').checked,nic:$('lsNic').value,detail:$('lsDetail').checked,pps:+$('lsPps').value,arp:+$('lsArp').value};
+        const r=await api('/api/storm/local',{body});
+        if(!root.isConnected)return;
+        ui.live.localStorm=r.localStorm;
+        openStorm();$('lsSettings').open=true;
+        $('lsStatus').textContent=body.enabled?'已儲存，正在取樣。':'已停用本機監測。';
+        updateCheckBadge();livePoll()
+      }catch(e){if(root.isConnected)$('lsStatus').textContent=e.message}
+      finally{save.disabled=false}
+    }
+  }
+  if(!window.NETMAP_SERVER||!ui.live?.localStorm?.supported)return;
+  async function refresh(){
+    if(!root.isConnected)return;
+    if(!document.hidden&&ui.live?.localStorm?.enabled){
+      try{
+        const current=ui.live,r=await api('/api/storm/local');
+        if(!root.isConnected||r.pid!==current.pid)return;
+        if(current!==ui.live){setTimeout(refresh,5000);return}
+        current.localStorm=r.localStorm;current.localClock=r.serverTime-Date.now()/1000;
+        localStormChoices(current.localStorm);stormDraw();updateCheckBadge();if(ISO.on)isoStatusBar()
+      }catch(e){if(root.isConnected)stormDraw()}
+    }
+    if(root.isConnected)setTimeout(refresh,5000)
+  }
+  setTimeout(refresh,5000)
+}
+
 function stormFresh(j){
   return !!(j?.storm?.enabled&&!j.storm.pending&&!j.demoOnly&&!ui.liveErr&&j.ts&&
     (!j.pid||!window.NETMAP_SERVER?.pid||j.pid===window.NETMAP_SERVER.pid)&&
@@ -14576,9 +14698,10 @@ function stormIndex(j){
     if(flags.ports.size)for(const d of S.devices)if(d.type==='seat'&&d.plan&&seatRows(d).some(r=>
       flags.ports.has(r.up?.p?.id)||flags.ports.has(r.res?.p?.id)||flags.wires.has(r.c?.id)))flags.seats.add(d.id)
   }
+  flags.local=localStormState(j).active;
   const prior=ui.stormFlags;
   ui.stormFlags=flags;
-  if((prior?.ports.size||0)!==flags.ports.size)updateCheckBadge();
+  if((prior?.ports.size||0)!==flags.ports.size||!!prior?.local!==flags.local)updateCheckBadge();
   if(prior?.ports.size||flags.ports.size){
     if(ui.liveErr&&ui.view==='map'&&!busy())renderCanvas();
     if(ui.view==='rack'&&!busy())renderRack();
@@ -14676,8 +14799,8 @@ function stormPort(pid){
     <div class="st-actions">${go('map','拓樸')}${mapped.map(x=>go('plan','平面圖 · '+x.label,x.d.id)).join('')}${d.rack&&d.u?go('rack','機櫃'):''}${go('iso','戰情室')}</div></div>`
 }
 function stormCard(){
-  const n=stormFlags()?.ports.size||0;
-  return `<button class="chkcard" data-chk="storm"><span><b>迴路與廣播風暴</b><small>檢查配線、交換器埠位與廣播速率</small></span><em class="${n?'bad':''}">${n?n+' 埠':'查看'}</em></button>`
+  const n=stormFlags()?.ports.size||0,local=localStormState(ui.live).active;
+  return `<button class="chkcard" data-chk="storm"><span><b>迴路與廣播風暴</b><small>圖面檢查 · Windows 網卡 · SNMP 埠位</small></span><em class="${n||local?'bad':''}">${[local?'本機異常':'',n?n+' 埠':''].filter(Boolean).join(' · ')||'查看'}</em></button>`
 }
 function stormDraw(){
   const root=$('stormResults');if(!root)return;
@@ -14699,9 +14822,9 @@ function stormDraw(){
   }
   const measured=rows.filter(r=>r.s.pps!=null),risks=rows.filter(r=>r.s.risk&&levels[r.s.risk]);
   const critical=risks.filter(r=>['storm','flap'].includes(r.s.risk)).length;
-  const msg=!online?'網頁版可檢查圖上配線。即時讀值需要在內網執行 netmap.exe v1.20.31 以上。':
+  const msg=!online?'網頁版可檢查圖上配線。無 SNMP 時，可在內網執行 Windows 版 netmap.exe v1.20.32，啟用本機網卡監測。':
     ui.liveErr?'監控服務連線中斷，無法判定目前狀態。':!j?.storm?'請確認監控服務已更新到 v1.20.31 以上。':
-    !enabled?'背景監控已關閉。':!ok?'等候最新輪詢，舊資料不列入判斷。':
+    !enabled?'SNMP 風暴監控已關閉。':!ok?'等候最新輪詢，舊資料不列入判斷。':
     !switches.length?'沒有已登記的實體交換器。示範設備不會接受輪詢。':
     !measured.length?'尚無有效廣播速率。需要兩次有效讀值，請確認 SNMP 及介面對應。':
     `最近輪詢 ${new Date(j.ts*1000).toLocaleTimeString('zh-TW',{hour12:false})} · 門檻 ${j.storm.threshold.toLocaleString()} pps · 僅涵蓋已回報的埠位`;
@@ -14715,7 +14838,9 @@ function stormDraw(){
   const byRate=(a,b)=>(b.s.pps||0)-(a.s.pps||0);
   const details=(id,label,html)=>`<details id="${id}" ${$(id)?.open?'open':''}><summary>${label}</summary>${html}</details>`;
   root.innerHTML=`<div class="st-summary"><div><b>${loops.filter(l=>!l.stopped).length}</b>圖面待查環路</div><div><b>${ok?measured.length:'—'}</b>有速率的埠</div><div class="${critical?'st-danger':''}"><b>${ok&&(measured.length||critical)?critical:'—'}</b>告警埠位</div></div>
-    <p class="hint">${esc(msg)}</p>
+    ${localStormHTML(j,critical)}
+    ${online&&!j?.localStorm?'<p class="hint">請更新 Windows 服務至 v1.20.32 以使用本機網卡監測。</p>':''}
+    <p class="hint">${online?'<b>SNMP 埠位</b>　':''}${esc(msg)}</p>
     ${risks.sort(byRate).map(r=>`<article class="st-${levels[r.s.risk][1]}"><b>${levels[r.s.risk][0]}</b><p>${evidence(r)}</p>${stormPort(r.pid)}</article>`).join('')}
     ${loops.map(l=>`<article class="${l.stopped?'':'st-warn'}"><b>${l.self?'同台設備兩埠相接':'多條路徑形成環路'}</b><p>${l.stopped?'有埠未轉送或已離線，可能為備援路徑。':'請核對跳線、VLAN、鏈路聚合及 STP。圖面環路本身無法證明風暴。'}</p>${l.ids.map(stormPort).join('')}</article>`).join('')}
     ${!loops.length?'<p>圖上已登記的交換器與 Hub 配線未發現閉合路徑。</p>':''}
@@ -14723,18 +14848,21 @@ function stormDraw(){
     ${measured.length?details('stRates','入站廣播最高的 10 個埠',measured.sort(byRate).slice(0,10).map(r=>`<div class="st-line"><b>${esc(pname(r.pid))}</b><span>${evidence(r)}</span></div>`).join('')):''}`
 }
 function openStorm(){
-  const admin=!!ui.live?.admin,online=!!window.NETMAP_SERVER,config=ui.live?.storm;
+  const admin=!!ui.live?.admin,online=!!window.NETMAP_SERVER,config=ui.live?.storm,local=ui.live?.localStorm;
+  const canSample=online&&(config?.enabled||local?.enabled)&&ui.live?.edit!==false&&!ui.ro;
   modal(`<section id="stormCenter"><header><h2>迴路與廣播風暴</h2><button class="btn sm" data-close>關閉</button></header>
-    <div class="st-actions"><button id="stScan" class="btn primary">${online&&config?.enabled&&canEdit()&&!ui.ro?'立即檢查':'重新檢查圖面'}</button>
+    <div class="st-actions"><button id="stScan" class="btn primary">${canSample?'立即檢查':'重新檢查圖面'}</button>
     ${online?'<button id="stHistory" class="btn">事件紀錄</button>':''}
     <span class="hint" role="status" id="stMsg"></span></div>
     <div id="stormResults"></div>
-    ${admin&&config?`<details><summary>背景監控設定</summary><div class="st-actions">
+    ${admin?localStormSettings(local):''}
+    ${admin&&config?`<details><summary>SNMP 背景監控設定</summary><div class="st-actions">
       <label><input type="checkbox" id="stEnabled" ${config.enabled?'checked':''}> 唯讀監控</label>
       <label>入站廣播門檻 <input type="number" min="10" max="10000000" id="stLimit" value="${Number(config.threshold)}"> pps</label>
       <button class="btn sm" id="stSave">儲存設定</button></div><p class="hint">套用至此服務的所有專案。儲存後重新累積樣本。外部通知需另在告警設定啟用。</p></details>`:''}
     <p class="hint">連續兩次達門檻或一次達十倍會告警。同一 MAC 在兩埠間五分鐘內反覆移動三次也會提示。無管理功能的 Hub 通常只能定位到上游埠。系統不會自動停用埠位。</p></section>`,true);
   stormDraw();
+  localStormBind();
   const msg=$('stMsg'),button=$('stScan');
   if($('stHistory'))$('stHistory').onclick=()=>{ui.evf='storm';openEvents()};
   if($('stSave'))$('stSave').onclick=async()=>{
@@ -14747,15 +14875,15 @@ function openStorm(){
   };
   button.onclick=async()=>{
     stormDraw();msg.textContent='圖面檢查完成';
-    if(!online||!config?.enabled||!canEdit()||ui.ro)return;
+    if(!canSample)return;
     button.disabled=true;
     try{
       const req=await api('/api/storm/check',{body:{}});
-      msg.textContent='已要求重新輪詢，正在等候交換器回報…';
+      msg.textContent='等候已啟用的監測來源回報…';
       for(let i=0;i<35&&button.isConnected;i++){
         await new Promise(r=>setTimeout(r,2000));
         if(!button.isConnected)return;
-        if(ui.live?.storm?.start>=req.requested&&!ui.liveErr){msg.textContent='輪詢完成';return}
+        if((!req.requested||ui.live?.storm?.start>=req.requested)&&(!req.localRequested||ui.live?.localStorm?.start>=req.localRequested)&&!ui.liveErr){msg.textContent='輪詢完成';return}
         if(!lpBusy)await livePoll()
       }
       msg.textContent='仍在等候回報，請稍後查看最新輪詢時間。'
@@ -14769,7 +14897,7 @@ function openStorm(){
 
 function checkCounts(){let d=[];try{d=dataIssues()}catch(e){}const db=d.filter(x=>x.lvl==='bad').length,dw=d.length-db;
   const au=SRV?(ui.audit&&Array.isArray(ui.audit.findings)?auditOpenFor(()=>true).length:(ui.audN||0)):0,dn=SRV?(ui.dnsBad||0):0,pending=secGroups(secAll()).primary.filter(({x})=>advActive(x)),adv=pending.length;
-  const storm=stormFlags()?.ports.size||0;
+  const storm=(stormFlags()?.ports.size||0)+Number(localStormState(ui.live).active);
   return {db,dw,au,dn,adv,storm,total:d.length+au+dn+adv+storm,bad:db+au+dn+storm+pending.filter(({x})=>advLate(x)||advState(x)!=='review'&&x.sev==='crit').length}}
 let chkT=0;function updateCheckBadge(){clearTimeout(chkT);chkT=setTimeout(()=>{const b=$('chkBadge');if(!b)return;const c=checkCounts();b.textContent=c.total||'';
   const btn=$('bCheck');btn.classList.toggle('has',c.total>0);btn.classList.toggle('warnonly',c.total>0&&!c.bad);btn.title=c.total?`檢查：${c.total} 個項目需要處理`:'檢查：目前沒有問題';updateTriBadge();if(ui.view==='triage')renderTriage()},300)}
