@@ -32,6 +32,19 @@ try:
     raise AssertionError("disabled storm monitoring")
 except urllib.error.HTTPError as e:
     assert e.code == 409
+assert not call("/api/status")["localStorm"]["enabled"]
+assert call("/api/storm/local")["localStorm"]["config"]["pps"] == 1000
+from unittest.mock import patch
+import netmap_localstorm as nl
+with patch.object(sv.localstorm,"supported",True), patch.object(sv.localstorm,"read",return_value={}):
+    assert call("/api/storm/local",{"enabled":True})["localStorm"]["enabled"]
+    local_check=call("/api/storm/check",{})
+    assert local_check["requested"]==0 and local_check["localRequested"]>0
+    try:
+        call("/api/storm/local",{"enabled":True,"detail":True})
+        raise AssertionError("missing adapter")
+    except urllib.error.HTTPError as e: assert e.code==400
+    assert not call("/api/storm/local",{"enabled":False})["localStorm"]["enabled"]
 sv.pinger.cycle(); time.sleep(0.2)
 s = call("/api/status"); print("ping", s["ping"]); assert s["ping"]["d1"]["rtt"] is not None
 r = call("/api/settings", {"password": {"new": "abcdef12"}, "view_required": True}, "PUT"); assert r["auth"]["has_password"] and r["auth"]["view_links"]
@@ -594,3 +607,137 @@ def test_storm():
     print("Storm monitoring / counters / FDB / STP / recovery / notifications OK")
 
 test_storm()
+
+def test_local_storm():
+    import os
+    import threading
+    import netmap_localstorm as lm
+    from unittest.mock import patch
+
+    ident = "20261213-0000-1111-2222-123456789abc"
+    mac = "02:00:00:00:00:11"
+    for invalid in ({"nic":"invalid"}, {"pps":1}, {"arp":True}, {"detail":True}, {"enabled":"true"}):
+        try:
+            lm.options(invalid)
+        except ValueError:
+            continue
+        raise AssertionError("invalid monitor config")
+    cfg = lm.options(dict(enabled=True, nic=ident, detail=True))
+    assert not lm.DEFAULT["enabled"] and cfg["arp"] == 200
+    raw = [{"id":"{"+ident.upper()+"}", "name":"測試網卡", "mac":mac.replace(":","-"), "count":2**40}]
+    adapters = lm.normalize(raw)
+    assert adapters[ident]["count"] == 2**40 and adapters[ident]["mac"] == mac
+    rows = lambda count: {ident:dict(adapters[ident], count=count)}
+    events = []
+    mon = lm.Monitor(events.append, supported=True)
+    mon.cfg = cfg
+    mon.sample(rows(9000), 100)
+    assert mon.rows[0]["pps"] is None
+    mon.sample(rows(20000), 110)
+    assert mon.rows[0]["risk"] == "watch"
+    mon.sample(rows(31000), 120)
+    mon.sample(rows(42000), 130)
+    assert [x["kind"] for x in events] == ["local_storm"]
+    mon.sample(rows(0), 140)
+    assert mon.rows[0]["pps"] is None
+    mon.sample({}, 150)
+    assert not mon.rows and mon.error
+    mon.sample(rows(123), 160)
+    mon.sample(rows(124), 170)
+    assert mon.rows[0]["risk"] == "cooling" and len(events)==1
+    mon.sample(rows(125), 180)
+    assert events[-1]["kind"] == "local_clear" and mon.rows[0]["risk"] == "ok"
+    mon.sample(rows(1000125), 280)
+    assert mon.rows[0]["pps"] is None
+    mon.sample(rows(None), 290)
+    assert not mon.rows[0]["counter"]
+    mon.sample(rows(0), 300)
+    mon.sample(rows(120000), 310)
+    assert events[-1]["kind"] == "local_storm" and len(events)==3
+
+    frame = b"\xff"*6+bytes.fromhex("020000000055")
+    arp = b"\x08\x06"+bytes(28)
+    win = lm.Sample()
+    for ignored in (b"", b"\xff"*10, bytes(42), b"\x01"+bytes(41)):
+        win.add(ignored,64)
+    assert not win.total
+    for header in (arp,b"\x81\x00\x00\x64"+arp,b"\x88\xa8\x00\x01\x81\x00\x00\x02"+arp):
+        for _ in range(500):
+            win.add(frame+header,64)
+    metrics=win.rates(5)
+    assert metrics["arp"]==300 and metrics["repeat"]==299.4 and metrics["top"]=="02:00:00:00:00:55"
+    win.add(frame+b"\x08\x00"+bytes(28),64)
+    assert win.arp==1500
+    events.clear()
+    mon.detail_sample("test",metrics)
+    mon.detail_sample("test",metrics)
+    assert len(events)==2 and not any(metrics["top"] in str(row) for row in events)
+    assert "top" not in mon.snapshot()["detail"] and "choices" not in mon.snapshot()
+    assert mon.snapshot(True)["detail"]["top"] == metrics["top"]
+    for _ in range(3):
+        mon.detail_sample("test",dict(lm.Sample().rates(5),partial=True))
+    assert len(events)==2  # never clear on a dropped window
+    for _ in range(2):
+        mon.detail_sample("test",lm.Sample().rates(5))
+    assert [ev["kind"] for ev in events]==["local_storm"]*2+["local_clear"]*2
+    for i in range(5000):
+        win.add(frame+b"\x08\x00"+i.to_bytes(4,"big")+bytes(24),64)
+    assert win.partial and len(win.seen)==4096
+
+    # Synthetic Npcap interface exercises the same C ABI bindings without opening a NIC.
+    class Fn:
+        def __init__(self, fn): self.fn = fn
+        def __call__(self,*args): return self.fn(*args)
+    class Stub:
+        def __init__(self):
+            self.closed=False
+            self.pcap_close=Fn(lambda h:setattr(self,"closed",True))
+            self.pcap_next_ex=Fn(lambda *args:0)
+            self.pcap_stats=Fn(lambda *args:0)
+            self.pcap_open_live=Fn(self.open)
+            self.pcap_datalink=Fn(lambda h:1)
+            self.pcap_freecode=Fn(lambda *args:None)
+            self.pcap_compile=Fn(self.compile)
+            self.pcap_setfilter=Fn(lambda *args:0)
+            self.pcap_setnonblock=Fn(lambda *args:0)
+        def open(self, device, length, promisc, timeout, error):
+            assert device==("\\Device\\NPF_{"+ident.upper()+"}").encode() and length==50 and not promisc
+            return 1
+        def compile(self, h, prog, expr, *args):
+            assert expr==("ether broadcast and not ether src "+mac).encode()
+            return 0
+    stub=Stub()
+    with patch.object(lm,"npcap_path",return_value="test"), patch.object(lm.C,"CDLL",return_value=stub):
+        reader=lm.Reader(ident,mac)
+        assert not reader.batch(lm.Sample()) and reader.drops()==0
+        reader.close()
+        assert stub.closed
+        stub.closed=False
+        stub.pcap_setfilter=Fn(lambda *args:-1)
+        try:
+            lm.Reader(ident,mac)
+            raise AssertionError("must stop on filter failure")
+        except OSError:
+            assert stub.closed
+    failed=threading.Event()
+    def missing(*args):
+        failed.set()
+        raise OSError("unavailable")
+    runner=lm.Monitor(events.append, read=lambda:rows(1), reader=missing, supported=True)
+    runner.configure(cfg)
+    assert failed.wait(3)
+    for _ in range(80):
+        if runner.snapshot()["detail"].get("error"): break
+        time.sleep(.01)
+    assert runner.snapshot()["detail"]["error"] and runner.rows[0]["counter"]
+    assert runner.request()==runner.request()
+    runner.configure(lm.DEFAULT)
+    assert not runner.rows and not runner.snapshot()["enabled"] and runner.request()==0
+    runner.close()
+    if os.name=="nt" and os.getenv("GITHUB_ACTIONS"):
+        real=lm.read_counters()
+        assert any(a["count"] is not None for a in real.values()), "Windows broadcast counters not readable"
+        print("Windows native adapter counters OK")
+    print("Local storm counters / ARP / VLAN / header matching / capture failure / privacy / recovery OK")
+
+test_local_storm()

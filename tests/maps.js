@@ -342,5 +342,43 @@ module.exports=async browser=>{
     assert.ok(await p.evaluate(()=>$('stMsg').textContent.includes('圖面檢查完成')&&$('stormCenter').getBoundingClientRect().right<=innerWidth+1));
     assert.deepEqual(errors,[]);
     console.log('  ✓ 風暴中心、配線架誤接、多台環路、LAG、STP、告警、四視圖定位、過期資料與手機')
+    const local=await p.evaluate(()=>{
+      closeModal();
+      const saved=ui.live,boot=window.NETMAP_SERVER;
+      const id='20261213-0000-1111-2222-123456789abc',ts=Math.floor(Date.now()/1000);
+      const l={supported:true,enabled:true,threshold:1000,ts,rows:[{name:'乙太網路 <b>test</b>',pps:3600,risk:'alert',counter:true}],
+        detail:{ts,arp:235,repeat:580,ratio:83.5,top:'02:00:00:00:00:55',name:'乙太網路',arpRisk:'alert',repeatRisk:'watch',partial:true},
+        config:{enabled:true,nic:id,pps:1000,arp:200,detail:true},choices:[{id,name:'乙太網路'}]};
+      const j={pid:'test',ts:0,storm:{enabled:false},localStorm:l,admin:true,devices:{},ports:{},ping:{}};
+      window.NETMAP_SERVER={local:true,pid:'test'};
+      ui.live=j;ui.liveErr=false;stormIndex(j);openStorm();
+      const txt=()=>$('stormResults').innerText;
+      const noSnmp=localStormState(j).active&&!stormFlags()&&txt().includes('本機網卡')&&txt().includes('取樣不完整')&&
+        txt().includes('83.5%')&&txt().includes('SNMP 風暴監控已關閉')&&!$('stormResults').querySelector('.ls-panel [data-st-go]')&&
+        !!$('stormResults').querySelector('article.st-warn [data-st-go]')&&!ui.stormFlags.ports.size;
+      ui.live={...saved,pid:'test',ts,localStorm:l};stormIndex(ui.live);
+      const dual=localStormState(ui.live).active&&stormFlags().ports.size===1&&
+        txt().includes('另有 SNMP 埠位告警')&&!!$('stormResults').querySelector('article.st-danger:not(.ls-panel) [data-st-go]');
+      ui.live=j;stormIndex(j);
+      const escaped=txt().includes('<b>test</b>')&&!$('stormResults').querySelector('.ls-metric b');
+      const settings=$('lsDetail').checked&&!$('lsDetail').disabled&&$('lsNic').value===id&&$('stScan').textContent==='立即檢查';
+      $('lsSettings').open=true;
+      const mobile=$('stormCenter').scrollWidth<=$('stormCenter').clientWidth+1;
+      $('lsNic').value='';$('lsNic').dispatchEvent(new Event('change',{bubbles:true}));
+      const guard=$('lsDetail').disabled&&!$('lsDetail').checked;
+      l.detail={error:'Npcap 不可用'};stormDraw();
+      const fallback=txt().includes('Npcap 不可用')&&txt().includes('超標告警')&&!txt().includes('83.5%');
+      l.ts=ts-120;stormDraw();
+      const stale=!localStormState(j).active&&txt().includes('樣本逾時')&&!txt().includes('超標告警');
+      l.ts=ts;ui.liveErr=true;stormDraw();
+      const lost=!localStormState(j).active&&txt().includes('服務中斷');
+      ui.liveErr=false;ui.live=saved;j.admin=false;delete l.config;ui.live=j;openStorm();
+      const viewer=!$('lsSettings');
+      closeModal();ui.live=saved;window.NETMAP_SERVER=boot;stormIndex(saved);
+      return {noSnmp,dual,escaped,settings,mobile,guard,fallback,stale,lost,viewer}
+    });
+    assert.deepEqual(local,{noSnmp:true,dual:true,escaped:true,settings:true,mobile:true,guard:true,fallback:true,stale:true,lost:true,viewer:true});
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 本機網卡、停用 SNMP、ARP 與相似表頭、取樣遺失、管理員設定、資料逾時及手機版')
   }finally{await ctx.close()}
 };

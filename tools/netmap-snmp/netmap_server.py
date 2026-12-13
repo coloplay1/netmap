@@ -25,6 +25,7 @@ import netmap_sshmon as sm
 import netmap_flow as nf
 import netmap_alert as na
 import netmap_storm as storms
+import netmap_localstorm as localstorm
 import netmap_audit as nau
 import netmap_dnscheck as ndc
 
@@ -34,7 +35,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.31"
+VERSION = "1.20.32"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -2411,11 +2412,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/project":
             with st.lock: return s._send(200, {"rev": st.rev, "pid": st.pid, "project": st.project})
         if u.path == "/api/projects": return s._send(200, st.projects())
+        if u.path == "/api/storm/local" and sv:
+            return s._send(200, {"localStorm": sv.localstorm.snapshot(s.is_admin()), "serverTime": int(time.time()), "pid": st.pid})
         if u.path == "/api/status":
             stat = po.status
             last_ev = st.events(0, 1)
             return s._send(200, {"rev": st.rev, "pid": st.pid, "ts": stat.get("ts", 0), "interval": st.settings.get("interval", 60), "running": po.running,
                                  "devices": stat.get("devices", {}), "ports": stat.get("ports", {}), "edit": s.can_edit(), "admin": s.is_admin(),
+                                 "localStorm": sv.localstorm.snapshot(s.is_admin()) if sv else None,
                                  "storm": {"enabled": st.settings.get("storm_enabled", True), "threshold": st.settings.get("storm_pps", 1000),
                                            "start": stat.get("sampleStart", 0), "pending": po.storm_pending},
                                  "monitor": sv.monitor.decisions if sv else {}, "serverTime": int(time.time()),
@@ -2561,17 +2565,32 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 try: st.settings["dns_hours"] = max(0, min(168, float(body["dns_hours"] or 0)))
                 except (TypeError, ValueError): pass
             st.save_settings(); po.dns_force = True; po.wake.set(); return s._send(200, {"ok": True})
+        if path == "/api/storm/local":
+            if not s.is_admin(): return s._send(403, {"error": "需要管理員權限"})
+            if not sv or not sv.localstorm.supported: return s._send(409, {"error": "本機監測需要 Windows 服務"})
+            try: cfg = localstorm.options(body)
+            except ValueError as e: return s._send(400, {"error": str(e)})
+            if cfg["detail"] and not s._local():
+                return s._send(403, {"error": "進階分析請在服務主機上啟用"})
+            with st.lock:
+                st.settings["local_storm"] = cfg
+                st.save_settings()
+            sv.localstorm.configure(cfg)
+            return s._send(200, {"localStorm": sv.localstorm.snapshot(True)})
         if path == "/api/storm/check":
             if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
             po = s.server.poller
+            local_request = sv.localstorm.request() if sv else 0
             if not st.settings.get("storm_enabled", True):
-                return s._send(409, {"error": "請先啟用交換器監控"})
+                if local_request:
+                    return s._send(200, {"requested": 0, "localRequested": local_request, "pid": st.pid})
+                return s._send(409, {"error": "請先啟用本機或交換器監控"})
             with st.lock:
                 now = time.time()
                 if now-po.storm_request >= 10:
                     po.storm_request = now
                     po.wake.set()
-                return s._send(200, {"requested": po.storm_request, "pid": st.pid})
+                return s._send(200, {"requested": po.storm_request, "localRequested": local_request, "pid": st.pid})
         if path == "/api/audit/run":
             if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
             s.server.poller.audit_force = True; s.server.poller.wake.set(); return s._send(200, {"ok": True})
@@ -2838,6 +2857,7 @@ class Service:
         s.monitor = na.Monitor()
         s.pinger.on_cycle = s.poller.on_cycle = s.monitor_cycle
         s.linkwatch = LinkWatch()
+        s.localstorm = localstorm.Monitor(s.emit)
         s._macip = (0, {}); s._dnsc = {}
 
     # ---------- 事件與告警 ----------
@@ -2846,6 +2866,7 @@ class Service:
         if ok:
             s.linkwatch.stop()
             s.monitor = na.Monitor()
+            s.restart_localstorm()
             s.poller.reset(); s.pinger.reset(); s._macip = (0, {}); s._dnsc = {}
             try: s.poller.poke()
             except Exception: pass
@@ -2952,6 +2973,11 @@ class Service:
                 "auth": {"has_password": bool(st.get("admin_hash")), "view_required": bool(st.get("view_required")), "lan_edit": bool(st.get("lan_edit")),
                          "view_links": [f"http://{h}:{port}/?t={tok}" for h in dict.fromkeys(hosts)] if tok else []}}
 
+    def restart_localstorm(s):
+        try: cfg = localstorm.options(s.store.settings.get("local_storm", {}))
+        except ValueError: cfg = dict(localstorm.DEFAULT)
+        s.localstorm.configure(cfg)
+
     def update_settings(s, b):
         st = s.store.settings
         num = lambda v, lo, hi, d: max(lo, min(hi, int(float(v)))) if str(v).strip() not in ("", "None") else d
@@ -3051,6 +3077,7 @@ class Service:
         httpd.daemon_threads = True; httpd.store = s.store; httpd.poller = s.poller; httpd.auth = s.auth
         httpd.service = s
         s.httpd = httpd; s.thread = threading.Thread(target=httpd.serve_forever, daemon=True, name="http"); s.thread.start()
+        s.restart_localstorm()
         s.poller.start(); s.pinger.start()
         s.log(f"服務已啟動：http://{local_ips()[0]}:{port}/")
         if s.store.settings.get("flow_enabled") and not (s._flow and s._flow.running): s.start_flow()
@@ -3188,6 +3215,7 @@ class Service:
         return msg, ""
 
     def stop(s):
+        s.localstorm.close()
         s.linkwatch.stop(); s.poller.stop(); s.pinger.stop(); s.stop_flow()
         if s.httpd:
             s.httpd.shutdown(); s.httpd.server_close(); s.httpd = None

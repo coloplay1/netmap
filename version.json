@@ -1,8 +1,8 @@
 {
- "web": "3.64.0",
- "exe": "1.20.31",
+ "web": "3.65.0",
+ "exe": "1.20.32",
  "date": "2026-12-13",
- "title": "網路迴路與廣播風暴偵測中心",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.31.exe",
+ "title": "雙模式網路風暴偵測 · Windows 網卡與 SNMP",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.32.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
