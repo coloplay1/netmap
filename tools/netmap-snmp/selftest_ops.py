@@ -22,6 +22,16 @@ def call(path, body=None, method=None):
     return json.load(urllib.request.urlopen(r))
 revs = call("/api/revs")["revs"]; print([(r["rev"], r["summary"]) for r in revs]); assert len(revs) == 2 and "AP" in revs[0]["summary"]
 assert call("/api/revs/restore", {"rev": 1})["rev"] == 3
+assert call("/api/status")["storm"]["threshold"] == 1000
+assert call("/api/settings", {"storm_pps": 2500}, "PUT")["storm_pps"] == 2500
+check = call("/api/storm/check", {})
+assert check["requested"] == call("/api/storm/check", {})["requested"]
+assert not call("/api/settings", {"storm_enabled":False}, "PUT")["storm_enabled"]
+try:
+    call("/api/storm/check", {})
+    raise AssertionError("disabled storm monitoring")
+except urllib.error.HTTPError as e:
+    assert e.code == 409
 sv.pinger.cycle(); time.sleep(0.2)
 s = call("/api/status"); print("ping", s["ping"]); assert s["ping"]["d1"]["rtt"] is not None
 r = call("/api/settings", {"password": {"new": "abcdef12"}, "view_required": True}, "PUT"); assert r["auth"]["has_password"] and r["auth"]["view_links"]
@@ -508,3 +518,79 @@ def test_monitor_policy():
 
 test_monitor_policy()
 
+def test_storm():
+    import netmap_storm as mod
+    from unittest.mock import patch
+    from types import SimpleNamespace
+    d = dict(id="d", name="SW", type="sw", ports=[dict(id="a", label="18", ifIndex=7), dict(id="b", label="19", ifIndex=8)])
+    idx = {"a":"7", "b":"8"}
+    events, model = [], mod.Detector()
+    def tick(t, count, bridge="7", changes=0, uptime=None, reset=0, state=5, fdb="1"):
+        snap = dict(t=t, uptime=t if uptime is None else uptime, limited=False, changes=changes,
+                    states={"7":state}, mac={fdb+".0.1.2.3.4.5":bridge} if bridge else {},
+                    counts={"7": (count, mod.HC, reset)} if count is not None else {})
+        readings = {"a":dict(up=True, speed=10**9, **{"in":990000000}), "b":dict(up=True)}
+        summary = model.analyse(d,"sw",idx,readings,snap,60,1000,events.append)
+        return readings["a"]["storm"], summary
+    assert tick(10,0)[0]["pps"] is None
+    assert tick(20,100)[0]["risk"] == ""  # fast download, low broadcast rate
+    assert tick(30,10100)[0]["risk"] == "watch" and not events
+    assert tick(40,20100,changes=2)[1]["changes"] == 2
+    tick(50,40100)
+    assert [e["kind"] for e in events] == ["storm"]
+    assert tick(60,None)[0]["risk"] == "unknown"
+    tick(70,0)
+    assert tick(80,100)[0]["risk"] == "cooling"
+    tick(90,200)
+    assert [e["kind"] for e in events] == ["storm","storm_clear"]
+    assert tick(100,9999999,uptime=1)[0]["pps"] is None
+    assert tick(110,100)[0]["pps"] is None
+    assert tick(120,999999,reset=2)[0]["pps"] is None
+    assert tick(1000,9999999)[0]["pps"] is None
+    assert tick(1010,10100000)[0]["risk"] == "storm"
+    model, events = mod.Detector(), []
+    for i,port in enumerate("7878"):
+        info, _ = tick(1+i*30,20,port)
+    assert info["moves"] == 3 and info["peer"] == "b"
+    assert len(events) == 2 and all(e["kind"] == "mac_flap" for e in events)
+    for i in range(1,9):
+        tick(91+i*60,30,"8")
+    assert [e["kind"] for e in events].count("storm_clear") == 2
+    for lag in (False,True):
+        model, events = mod.Detector(), []
+        for p in d["ports"]: p["lag"] = "Po1" if lag else ""
+        for i,port in enumerate("787878"):
+            tick(i*30,20,port,fdb="1" if lag else port)
+        assert not events
+    class Fake:
+        def get(self, oids):
+            data = {mod.BASIC+".7":15, mod.HC+".7":25,mod.BASIC+".8":55,mod.STP_CHANGES:12,
+                    S.UPTIME:10000,S.OPER+".7":1,S.HC_IN+".7":500,S.HC_OUT+".7":600}
+            return {k:data[k] for k in oids if k in data}
+        def walk(self, base, max_rows):
+            return {ns.BASE_PORT_IF:{base+".1":7},ns.QFDB_PORT:{base+".1.0.1.2.3.4.5":1},mod.STP_STATE:{base+".1":2}}.get(base,{})
+        def close(self): pass
+    raw = mod.read(Fake(),{"7","8"},10000)
+    assert raw["counts"]["7"][0]==25 and raw["counts"]["8"][0]==55 and raw["states"]["7"]==2
+    assert list(raw["mac"].values()) == ["7"]
+    po = S.Poller(SimpleNamespace(settings={"inv_enabled":False}))
+    with patch.object(ns,"make_client",return_value=Fake()):
+        report = po.poll_device(d,"sw",None)
+        assert report["dev"]["up"] and report["storm_raw"][1]["changes"]==12
+        with patch.object(mod,"read",side_effect=RuntimeError("optional counters missing")):
+            result = po.poll_device(d,"sw",None)
+            assert result["dev"]["up"] and "a" in result["ports"] and not result["dev"]["err"]
+        po.store.settings["storm_enabled"]=False
+        assert "storm_raw" not in po.poll_device(d,"sw",None)
+    po.reset()
+    assert not po.detector.ports
+    cfg = {"enabled":True,"on":{}}
+    notifier = na.Notifier(lambda:cfg,lambda x:x)
+    assert not notifier.wants("storm")
+    cfg["on"]["storm"]=True
+    assert all(notifier.wants(k) for k in ("storm","mac_flap","storm_clear"))
+    cfg["on"]["recover"]=False
+    assert not notifier.wants("storm_clear")
+    print("Storm monitoring / counters / FDB / STP / recovery / notifications OK")
+
+test_storm()

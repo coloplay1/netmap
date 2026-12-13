@@ -37,11 +37,13 @@ module.exports=async function testWelcome(browser){
     await shown('#wGuide .big');
     assert.match(await page.innerText('#wDet'),/未偵測/);
     const releaseLabel=page.locator('#wGuide [data-exe-version]');
-    assert.equal(await releaseLabel.innerText(), '1.20.30');
-    await page.evaluate(async()=>{sessionStorage.releaseVersion='1.20.31';await loadVer()});
-    assert.equal(await releaseLabel.innerText(), '1.20.31');
-    await page.evaluate(async()=>{sessionStorage.releaseVersion='1.20.29';await loadVer();delete sessionStorage.releaseVersion});
-    assert.equal(await releaseLabel.innerText(), '1.20.31');
+    const current=require('../version.json').exe;
+    const next=current.replace(/\d+$/,n=>String(Number(n)+1));
+    assert.equal(await releaseLabel.innerText(), current);
+    await page.evaluate(async v=>{sessionStorage.releaseVersion=v;await loadVer()},next);
+    assert.equal(await releaseLabel.innerText(), next);
+    await page.evaluate(async v=>{sessionStorage.releaseVersion=v;await loadVer();delete sessionStorage.releaseVersion},current);
+    assert.equal(await releaseLabel.innerText(), next);
     console.log('  ✓ 首頁下載版本首次載入、即時更新及防止回退');
     await ports([8080]);
     await page.click('#wDetRe');

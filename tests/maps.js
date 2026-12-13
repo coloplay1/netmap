@@ -296,5 +296,51 @@ module.exports=async browser=>{
     assert.deepEqual(visuals,{units:true,hits:true,scale:true,covers:true,detour:true,spread:true,cached:true,moved:true,unchanged:true});
     assert.deepEqual(errors,[]);
     console.log('  ✓ 2.5D 機櫃 U 位、四向點選、比例、牆面遮擋、繞線、分流、快取與拖曳更新')
+    await p.setViewportSize({width:1363,height:936});
+    const storm=await p.evaluate(()=>{
+      S={devices:[],cables:[],racks:[{name:'Rack-A',size:24}],plans:[{id:'office',name:'Office',w:1000,h:800,shapes:[]}]};
+      const sw=addDev('sw',{name:'SW-Test',n:8,sfp:0,rack:'Rack-A',u:4,x:40,y:60});
+      const b=addDev('sw',{name:'SW-B',n:8,sfp:0,x:570,y:60});
+      const c=addDev('hub',{name:'Hub',n:5,x:300,y:460});
+      const patch=addDev('patch',{name:'Panel',n:2,x:20,y:340});
+      patch.ports=pairPorts(0);
+      const seat=addDev('seat',{name:'Seat 18',x:650,y:400});
+      seat.ports=pairPorts(0);seat.ports[1].wire='C18';seat.plan={id:'office',x:160,y:220};
+      const link=(a,b,label)=>S.cables.push({id:uid('c'),a:a.id,b:b.id,label,type:'Cat6',dir:'none',wps:[]});
+      link(sw.ports[0],patch.ports[0],'C18');link(patch.ports[1],sw.ports[1],'C19');
+      link(sw.ports[2],b.ports[0],'AB');link(sw.ports[3],b.ports[1],'AB2');
+      for(const p of [sw.ports[2],sw.ports[3],b.ports[0],b.ports[1]])p.lag='Po1';
+      normalize(S);I=idx();ui.live=null;ui.liveErr=false;ui.sel=null;ui.detail=null;
+      const simple=stormLoops(null);
+      const self=simple.length===1&&simple[0].self&&simple[0].ids.includes(sw.ports[0].id);
+      link(b.ports[2],c.ports[0],'BC');link(c.ports[1],sw.ports[4],'CA');
+      I=idx();setView('map');openStorm();
+      const multiple=stormLoops(null).length===2&&$('stormResults').innerText.includes('多條路徑');
+      const offline=$('stormResults').innerText.includes('網頁版')&&!$('stormResults').innerText.includes('廣播風暴警報');
+      const pid=sw.ports[0].id,prior=JSON.stringify(S.cables);
+      const j={ts:Date.now()/1000,storm:{enabled:true,threshold:1000},devices:{[sw.id]:{up:true,storm:{changes:3,states:1,fdb:3,measured:1}}},
+        ports:{[pid]:{up:true,storm:{pps:36500,risk:'storm',moves:4,peer:sw.ports[1].id,stp:5}},[c.ports[1].id]:{storm:{stp:2}}},ping:{}};
+      ui.live=j;stormIndex(j);
+      const live=$('stormResults').innerText.includes('廣播風暴警報')&&$('stormResults').innerText.includes('C18')&&
+        stormLoops(j).filter(l=>l.stopped).length===1&&stormFlags().ports.has(pid);
+      const go=where=>{openStorm();$('stormResults').querySelector('[data-st-go="'+where+'"]').click()};
+      go('map');
+      const topo=ui.sel.port===pid&&!!document.querySelector('#devs .storm-hit');
+      go('rack');
+      const rack=ui.view==='rack'&&!!document.querySelector('#rackView .rp.storm-hit');
+      go('plan');
+      const plan=ui.view==='plan'&&ui.planId==='office'&&ui.plSel===seat.id&&!!document.querySelector('#plCv .plcard.storm-hit');
+      go('iso');
+      const war=ISO.on&&ISO.selId===sw.id&&$('isoPills').innerText.includes('風暴風險');
+      setIsoMode(false);j.ts-=600;stormIndex(j);openStorm();
+      const stale=!stormFlags()&&!$('stormResults').innerText.includes('廣播風暴警報');
+      return {self,multiple,offline,live,topo,rack,plan,war,stale,unchanged:JSON.stringify(S.cables)===prior}
+    });
+    assert.deepEqual(storm,{self:true,multiple:true,offline:true,live:true,topo:true,rack:true,plan:true,war:true,stale:true,unchanged:true});
+    await p.setViewportSize({width:375,height:812});
+    await p.click('#stScan');
+    assert.ok(await p.evaluate(()=>$('stMsg').textContent.includes('圖面檢查完成')&&$('stormCenter').getBoundingClientRect().right<=innerWidth+1));
+    assert.deepEqual(errors,[]);
+    console.log('  ✓ 風暴中心、配線架誤接、多台環路、LAG、STP、告警、四視圖定位、過期資料與手機')
   }finally{await ctx.close()}
 };
