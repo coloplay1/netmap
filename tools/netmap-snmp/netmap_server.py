@@ -24,6 +24,7 @@ import netmap_snmp as ns
 import netmap_sshmon as sm
 import netmap_flow as nf
 import netmap_alert as na
+import netmap_storm as storms
 import netmap_audit as nau
 import netmap_dnscheck as ndc
 
@@ -33,7 +34,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.30"
+VERSION = "1.20.31"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -1681,6 +1682,9 @@ class Poller:
         try: s.dns_last = _read_json(os.path.join(s.store.dir, "dnscheck.json"))
         except Exception: s.dns_last = {}
         s.status = {"ts": 0, "devices": {}, "ports": {}}
+        s.detector = storms.Detector()
+        s.storm_request = 0
+        s.storm_pending = True
         s.prev = {}          # (host, ifIndex) → (t, in, out, ierr, oerr)
         s.ifmaps = {}        # host → (time, {label → ifIndex})
         s.links = {}         # "ip:port" → sm.SshLink（保持連線）
@@ -1690,6 +1694,9 @@ class Poller:
 
     def reset(s):
         """換專案：丟掉上一個專案的即時狀態（埠流量基準、探索進度…），重新開始。"""
+        s.detector = storms.Detector()
+        s.storm_request = 0
+        s.storm_pending = True
         s.ptr_tried = {}; s.arp = {}; s.inv_t = 0; s.status = {"ts": 0, "devices": {}, "ports": {}}; s.prev = {}; s.ifmaps = {}; s.clients = {}
         s.probe_force = False; s.probe_t = time.time() - PROBE_EVERY + 90; s.probe_last = {"ts": 0, "tried": 0, "found": []}
         s.audit_t = time.time() - 3600 * 6 + 180; s.dns_t = time.time() - 3600 * 6 + 240; s.dns_prog = {}
@@ -1842,6 +1849,13 @@ class Poller:
                 res["ports"][pid] = st
                 if st["in"] is not None or st["up"] is not None:
                     res["rows"].append((int(t), pid, st["in"], st["out"], 1 if st["up"] else 0, st["ie"], st["oe"]))
+            # Optional read-only switch counters. Keep raw MAC addresses out of the status API.
+            if (d.get("type") in ("sw", "hub") and not d.get("off") and ixs and
+                    s.store.settings.get("storm_enabled", True)):
+                try:
+                    res["storm_raw"] = (pidx, storms.read(cli, set(ixs), up.get(UPTIME)))
+                except Exception as e:
+                    _log_err("storm_read", e)
             # 路由器／防火牆／L3 Switch 的 ARP 表：每 10 分鐘讀一次，用來發現新加入、很久沒出現的設備
             if s.store.settings.get("inv_enabled", True) and d.get("type") in ("router", "fw", "sw") and time.time() - s.arp.get(host, 0) > 600:
                 s.arp[host] = time.time()
@@ -1868,16 +1882,30 @@ class Poller:
         return res
 
     def cycle(s):
+        detector, project_id = s.detector, s.store.pid
         t0 = time.time(); opts = s.store.snmp_opts(); tg = s.targets()
+        storm_events = []
+        enabled = s.store.settings.get("storm_enabled", True)
+        threshold = int(s.store.settings.get("storm_pps", 1000))
         devs, ports, rows, inv = {}, {}, [], []
         if tg:
             with ThreadPoolExecutor(max_workers=min(16, len(tg))) as ex:
                 for (d, host), r in zip(tg, ex.map(lambda x: s.poll_ssh(x[0], x[1]) if x[1].startswith("ssh://") else s.poll_local(x[0], x[1]) if x[1].startswith("local://") else s.poll_device(x[0], x[1], opts), tg)):
+                    if enabled and r.get("storm_raw"):
+                        try:
+                            pidx, sample = r.pop("storm_raw")
+                            r["dev"]["storm"] = detector.analyse(d, host, pidx, r["ports"], sample,
+                                int(s.store.settings.get("interval", 60)), threshold, storm_events.append)
+                        except Exception as e:
+                            _log_err("storm_analyse", e)
                     devs[d["id"]] = {**r["dev"], "host": host}; ports.update(r["ports"]); rows += r["rows"]
                     if r.get("inv"): inv.append((d.get("name") or host, r["inv"]))
                     if host.startswith("ssh://") and r["dev"].get("clients") and r["dev"].get("clients_at", 0) > s.arp.get(host, 0):
                         s.arp[host] = r["dev"]["clients_at"]
                         inv.append((d.get("name") or host, [{"mac": c["mac"], "ip": c["ip"], "name": c.get("name"), "wireless": bool(c.get("wireless")), "via": c.get("band") or c.get("iface")} for c in r["dev"]["clients"]]))
+        if s.detector is not detector or project_id != s.store.pid:
+            return
+        detector.prune({(d["id"], host) for d, host in tg if enabled and not d.get("off")})
         s.store.add_samples(rows, {pid: p.get("speed") for pid, p in ports.items()})
         old = s.status
         now = int(time.time())
@@ -1886,7 +1914,13 @@ class Poller:
                 last = old.get("devices", {}).get(did, {})
                 item["downSince"] = last.get("downSince", now)
                 item["misses"] = last.get("misses", 0) + 1
-        s.status = {"ts": now, "devices": devs, "ports": ports}
+        with s.store.lock:
+            if s.detector is not detector or project_id != s.store.pid:
+                return
+            s.storm_pending = False
+            s.status = {"ts": now, "devices": devs, "ports": ports, "sampleStart": t0}
+            for ev in storm_events:
+                s.emit(ev)
         if getattr(s, "on_cycle", None): s.on_cycle("snmp")
         try: s.transitions(old, s.status)
         except Exception as e: s.log(f"事件判斷錯誤：{e}")
@@ -2382,6 +2416,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             last_ev = st.events(0, 1)
             return s._send(200, {"rev": st.rev, "pid": st.pid, "ts": stat.get("ts", 0), "interval": st.settings.get("interval", 60), "running": po.running,
                                  "devices": stat.get("devices", {}), "ports": stat.get("ports", {}), "edit": s.can_edit(), "admin": s.is_admin(),
+                                 "storm": {"enabled": st.settings.get("storm_enabled", True), "threshold": st.settings.get("storm_pps", 1000),
+                                           "start": stat.get("sampleStart", 0), "pending": po.storm_pending},
                                  "monitor": sv.monitor.decisions if sv else {}, "serverTime": int(time.time()),
                                  "ping": sv.pinger.snapshot() if sv and st.settings.get("ping_enabled", True) else {}, "ping_on": bool(st.settings.get("ping_enabled", True)),
                                  "ev": last_ev[0]["id"] if last_ev else 0, "audit_open": st.audit_open(),
@@ -2525,6 +2561,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 try: st.settings["dns_hours"] = max(0, min(168, float(body["dns_hours"] or 0)))
                 except (TypeError, ValueError): pass
             st.save_settings(); po.dns_force = True; po.wake.set(); return s._send(200, {"ok": True})
+        if path == "/api/storm/check":
+            if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
+            po = s.server.poller
+            if not st.settings.get("storm_enabled", True):
+                return s._send(409, {"error": "請先啟用交換器監控"})
+            with st.lock:
+                now = time.time()
+                if now-po.storm_request >= 10:
+                    po.storm_request = now
+                    po.wake.set()
+                return s._send(200, {"requested": po.storm_request, "pid": st.pid})
         if path == "/api/audit/run":
             if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
             s.server.poller.audit_force = True; s.server.poller.wake.set(); return s._send(200, {"ok": True})
@@ -2875,6 +2922,9 @@ class Service:
         try: s.store.add_event(ev)
         except Exception as e: s.log(f"事件寫入失敗：{e}")
         if ev["kind"] in ("down", "port_down", "newdev", "gone", "snmp_down"): s.log("事件：" + na.event_line(ev).split(" ", 1)[-1])
+        if ev["kind"] in ("storm", "mac_flap", "storm_clear"):
+            device = next((d for d in s.store.project.get("devices", []) if d["id"] == ev.get("dev")), None)
+            if not device or na.policy_reason(device, time.time()): return
         if ev["kind"] not in ("offline", "online"): s.notifier.push(ev)
 
     def resolve_channel(s, ch):
@@ -2892,7 +2942,8 @@ class Service:
             chans.append(c)
         port = int(st.get("port", 8080)); tok = st.get("view_token") or ""
         hosts = [h for h in [((host or "").split(":")[0])] if h and not h.startswith("127.") and h != "localhost"] + [ip for ip in local_ips()]
-        return {"ping_enabled": st.get("ping_enabled", True), "ping_interval": st.get("ping_interval", 30), "ping_fails": st.get("ping_fails", 2),
+        return {"storm_enabled": st.get("storm_enabled", True), "storm_pps": st.get("storm_pps", 1000),
+                "ping_enabled": st.get("ping_enabled", True), "ping_interval": st.get("ping_interval", 30), "ping_fails": st.get("ping_fails", 2),
                 "ping_slow_ms": st.get("ping_slow_ms", 200), "ping_method": na.ping_method(),
                 "inv_enabled": st.get("inv_enabled", True), "inv_gone_hours": st.get("inv_gone_hours", 24),
                 "snmp_autoprobe": st.get("snmp_autoprobe", True), "web_auto": bool(st.get("web_auto", True)), "web_ver": served_web_ver(), "audit_hours": st.get("audit_hours", 6), "snmp_probe": dict(s.poller.probe_last, candidates=len(probe_candidates(s.store.project, self_ips())), next=int(s.poller.probe_t + PROBE_EVERY)),
@@ -2905,6 +2956,11 @@ class Service:
         st = s.store.settings
         num = lambda v, lo, hi, d: max(lo, min(hi, int(float(v)))) if str(v).strip() not in ("", "None") else d
         try:
+            if "storm_pps" in b:
+                val = int(b["storm_pps"])
+                if not 10 <= val <= 10000000: return "廣播門檻須介於 10 至 10,000,000 pps"
+                st["storm_pps"] = val
+            if "storm_enabled" in b: st["storm_enabled"] = bool(b["storm_enabled"])
             if "ping_enabled" in b: st["ping_enabled"] = bool(b["ping_enabled"])
             if "ping_interval" in b: st["ping_interval"] = num(b["ping_interval"], 5, 3600, 30)
             if "ping_fails" in b: st["ping_fails"] = num(b["ping_fails"], 1, 20, 2)
@@ -2946,6 +3002,12 @@ class Service:
                     out.append(o)
                 cur["channels"] = out
         s.store.save_settings()
+        if "storm_enabled" in b or "storm_pps" in b:
+            with s.store.lock:
+                s.poller.detector = storms.Detector()
+                s.poller.storm_request = 0
+                s.poller.storm_pending = True
+                s.poller.wake.set()
         s.pinger.wake.set()
         return None
 

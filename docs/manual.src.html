@@ -118,7 +118,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <li><a href="#trace">4. 查線與檢視</a>
   <ol><li><a href="#t-trace">查線路</a></li><li><a href="#v-rack">機櫃視圖</a></li><li><a href="#v-table">線路表</a></li><li><a href="#v-plan">平面圖</a></li><li><a href="#v-iso">2.5D 戰情室</a></li><li><a href="#v-layer">圖層與線色</a></li><li><a href="#v-panel">面板與主題</a></li><li><a href="#s-labels">線標列印</a></li></ol></li>
 <li><a href="#monitor">5. 監控</a>
-  <ol><li><a href="#e-srv">監控服務與即時流量</a></li><li><a href="#e-detect">從線上版切換</a></li><li><a href="#e-ping">心跳與事件</a></li><li><a href="#e-mrtg">MRTG 流量圖</a></li><li><a href="#e-ssh">SSH 流量監控</a></li><li><a href="#e-flow">誰在用流量</a></li><li><a href="#e-seen">網路上的設備</a></li><li><a href="#e-alert">告警通知</a></li></ol></li>
+  <ol><li><a href="#e-srv">監控服務與即時流量</a></li><li><a href="#e-detect">從線上版切換</a></li><li><a href="#e-ping">心跳與事件</a></li><li><a href="#e-mrtg">MRTG 流量圖</a></li><li><a href="#e-ssh">SSH 流量監控</a></li><li><a href="#e-flow">誰在用流量</a></li><li><a href="#e-seen">網路上的設備</a></li><li><a href="#e-storm">迴路與廣播風暴</a></li><li><a href="#e-alert">告警通知</a></li></ol></li>
 <li><a href="#fault">6. 出問題時</a>
   <ol><li><a href="#f-trace">故障查線</a></li><li><a href="#f-repair">維修記錄</a></li><li><a href="#e-audit">圖面比對</a></li><li><a href="#s-check">資料檢查</a></li></ol></li>
 <li><a href="#mobile">7. 手機與平板</a>
@@ -842,6 +842,15 @@ code,td,li,p{overflow-wrap:anywhere}
 </ul>
 <figure><img src="manual/app-svc.jpg" alt="netmap.exe 監控服務分頁" loading="lazy"><figcaption>netmap.exe 監控服務分頁：網址旁的按鈕打開告警設定與事件紀錄；設備清單的狀態欄會顯示 Ping 延遲。</figcaption></figure>
 
+<h3 id="e-storm">網路迴路與廣播風暴</h3>
+<p>開啟「檢查 → 迴路與廣播風暴」，或從「排障」進入。先看異常埠的交換器名稱、線號和資訊座，再點「拓樸」「平面圖」「機櫃」或「戰情室」定位。平面圖需先建立座位和線號對應，機櫃需登記 U 位。若只有上游交換器可管理，請依配線紀錄核對下游 Hub 的實體接線。</p>
+<ol>
+<li><b>檢查圖面</b>　網頁版依已登記的交換器、Hub 和配線架找出同台兩埠互接與多路徑環路。兩端均有記錄的同組聚合線合併計算。備援路徑、VLAN 與未登記配線仍須現場核對。畫出環路不代表正在發生風暴。</li>
+<li><b>檢查現況</b>　在內網執行 netmap.exe v1.20.31 以上，為受管交換器設定唯讀 SNMP 及正確的介面對應。具編輯權限者可按「立即檢查」要求服務提前輪詢，同一服務十秒內的請求會合併。首次需要兩筆有效計數才能換算每秒封包數（pps）。沒有讀值、連線中斷、尚未建立基準時，無法判定是否正常。</li>
+<li><b>背景監控</b>　服務預設隨原有輪詢讀取交換器與 Hub 的入站廣播。管理員可停用或依環境調整門檻，設定適用此服務的所有專案。預設每埠 1,000 pps，連續兩輪達標或單輪達十倍時告警。若同時有 MAC 反覆移動，當輪達標即告警。低於門檻七成連續兩輪才記錄廣播恢復。取樣間隔內的短暫事件有可能漏掉。</li>
+<li><b>比對線索</b>　視設備支援讀取 STP 埠狀態與拓樸變更次數。SNMP v2c／v3 每輪最多取 512 筆 MAC 轉送表，同一筆 MAC 在同一對埠間五分鐘內移動至少三次會提示，可能與漫遊或備援切換有關。MAC 取樣僅顯示觀察到的移動，不是完整事件總數。SNMP v1 僅嘗試讀取 32 位廣播計數。</li>
+<li><b>事件與通知</b>　在「事件紀錄 → 迴路與風暴」查看告警與恢復。外部通知預設關閉，需另在告警通知設定勾選「廣播風暴及 MAC 反覆移動」。服務不會自動停用埠位，也不會發送測試廣播。請勿在正式網路故意製造迴路。</li>
+</ol>
 <h3 id="e-alert">告警通知（Telegram、Discord、Slack、Teams、LINE、Email）</h3>
 <p>netmap.exe「監控服務」分頁按 <b>告警、密碼與檢視連結</b>（或在監控網頁按 <b>檔案 ▸ 告警、心跳與權限設定</b>），切到 <b>告警通知</b>。</p>
 <figure><img src="manual/alert.jpg" alt="告警通知設定" loading="lazy"></figure>
