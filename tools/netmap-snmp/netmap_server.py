@@ -26,6 +26,7 @@ import netmap_flow as nf
 import netmap_alert as na
 import netmap_storm as storms
 import netmap_localstorm as localstorm
+import netmap_incidents as incidents
 import netmap_audit as nau
 import netmap_dnscheck as ndc
 
@@ -35,7 +36,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.34"
+VERSION = "1.20.35"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -824,6 +825,9 @@ class Store:
         s.db.execute("CREATE TABLE IF NOT EXISTS verify(cable TEXT PRIMARY KEY, ts INTEGER, how TEXT)")
         s.db.execute("CREATE TABLE IF NOT EXISTS seen(mac TEXT PRIMARY KEY, ip TEXT, name TEXT, vendor TEXT, first INTEGER, last INTEGER, src TEXT, via TEXT, wireless INTEGER, gone INTEGER DEFAULT 0, ips TEXT)")
         s.db.commit()
+        s.journal = incidents.Journal(s.db)
+        s.db.commit()
+        s.sync_incidents(legacy=True)
         if not s.db.execute("SELECT 1 FROM revs LIMIT 1").fetchone() and s.project.get("devices"):
             s._add_rev(s.rev, s.project, None, "升級前的版本", int(time.time())); s.db.commit()
         if not s.db.execute("SELECT 1 FROM rollup LIMIT 1").fetchone() and s.db.execute("SELECT 1 FROM samples LIMIT 1").fetchone():
@@ -1060,13 +1064,28 @@ class Store:
         return s.set_project(proj, None, who, f"還原到 #{rev}（{time.strftime('%m/%d %H:%M', time.localtime(ts))} 的版本）")
 
     # ---------- 事件 ----------
+    def sync_incidents(s, legacy=False):
+        # A journal failure must not discard original events or block notifications.
+        try:
+            with s.db:
+                s.journal.sync(s.project, monitor_parents, legacy)
+        except Exception as e:
+            _log_err("incident_sync", e)
+
+    def incident_summary(s):
+        with s.lock:
+            return s.journal.summary(int(time.time()))
+
     def add_event(s, ev):
         text = na.event_line(ev)
         with s.lock:
             cur = s.db.execute("INSERT INTO events(ts, kind, level, dev, port, text, data) VALUES (?,?,?,?,?,?,?)",
                                (int(ev.get("ts") or time.time()), ev["kind"], na.LEVEL.get(ev["kind"], "info"), ev.get("dev") or "", ev.get("port") or "", text,
                                 json.dumps(ev, ensure_ascii=False)))
-            s.db.commit(); return cur.lastrowid
+            s.db.commit()
+            if ev.get("kind") in incidents.KINDS:
+                s.sync_incidents()
+            return cur.lastrowid
 
     def events(s, since_id=0, limit=200, dev=None):
         q, a = "SELECT id, ts, kind, level, dev, port, text FROM events WHERE id > ?", [int(since_id or 0)]
@@ -1554,6 +1573,7 @@ class Store:
     def purge(s):
         with s.lock:
             now = int(time.time())
+            s.journal.purge(now - 180 * 86400)
             s.db.execute("DELETE FROM events WHERE ts < ?", (now - 180 * 86400,))
             s.db.execute("DELETE FROM samples WHERE ts < ?", (now - int(s.settings.get("retention_days", 7)) * 86400,))
             for res, keep in ROLLUPS: s.db.execute("DELETE FROM rollup WHERE res=? AND ts < ?", (res, now - keep))
@@ -1923,7 +1943,14 @@ class Poller:
             for ev in storm_events:
                 s.emit(ev)
         if getattr(s, "on_cycle", None): s.on_cycle("snmp")
-        try: s.transitions(old, s.status)
+        try:
+            with s.store.lock:
+                if s.detector is not detector or project_id != s.store.pid:
+                    return
+                s.transitions(old, s.status)
+                with s.store.db:
+                    s.store.journal.reconcile("port", ports, now)
+                    s.store.journal.sample(s.store.project, monitor_parents, ports, now)
         except Exception as e: s.log(f"事件判斷錯誤：{e}")
         try: s.inventory(inv)
         except Exception as e: s.log(f"設備清單錯誤：{e}")
@@ -2422,6 +2449,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                  "localStorm": sv.localstorm.snapshot(s.is_admin()) if sv else None,
                                  "storm": {"enabled": st.settings.get("storm_enabled", True), "threshold": st.settings.get("storm_pps", 1000),
                                            "start": stat.get("sampleStart", 0), "pending": po.storm_pending},
+                                 "incidents": st.incident_summary(),
                                  "monitor": sv.monitor.decisions if sv else {}, "serverTime": int(time.time()),
                                  "ping": sv.pinger.snapshot() if sv and st.settings.get("ping_enabled", True) else {}, "ping_on": bool(st.settings.get("ping_enabled", True)),
                                  "ev": last_ev[0]["id"] if last_ev else 0, "audit_open": st.audit_open(),
@@ -2436,6 +2464,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/pinghist":
             snap = sv.pinger.snapshot(hist=True) if sv else {}
             return s._send(200, snap.get(arg("id")) or {})
+        if u.path == "/api/incidents":
+            try:
+                days = int(arg("days", "7"))
+                cid = int(arg("id", "0"))
+                if days not in (1,7,30,180) or not 0 <= cid < 2**63: raise ValueError()
+            except ValueError: return s._send(400, {"error":"日期或編號無效"})
+            with st.lock:
+                if arg("pid") != st.pid: return s._send(409, {"error":"專案已切換，請重新載入"})
+                result = st.journal.report(int(time.time()), days, cid, arg("cable"))
+                result.update(pid=st.pid, summary=st.incident_summary())
+            return s._send(200, result)
         if u.path == "/api/events":
             return s._send(200, {"events": st.events(arg("since", "0"), min(1000, int(arg("limit", "200") or 200)), arg("dev") or None)})
         if u.path == "/api/cooutage":
@@ -2518,6 +2557,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             s.server.auth.drop(s._cookie("nm_a"))
             return s._send(200, {"ok": True}, extra={"Set-Cookie": "nm_a=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"})
         if not s.view_ok(): return s._send(401, {"error": "需要登入"})
+        if path == "/api/incidents":
+            if not s.can_edit(): return s._send(403, {"error":"需要編輯權限"})
+            if not isinstance(body,dict): return s._send(400, {"error":"資料格式錯誤"})
+            try:
+                with st.lock, st.db:
+                    if body.get("pid") != st.pid: raise ValueError("專案已切換，請重新載入")
+                    st.journal.edit(body)
+            except ValueError as e: return s._send(409, {"error":str(e)})
+            return s._send(200, {"ok":True})
         if path == "/api/projects":
             if not s.can_edit(): return s._send(403, {"error": "需要編輯權限"})
             act = body.get("action"); pid = str(body.get("id") or "")
@@ -2933,6 +2981,13 @@ class Service:
         snmp = s.poller.status.get("devices", {})
         s.monitor.update(source, devices, pg, snmp, monitor_parents(project), int(time.time()),
                          max(1, int(cfg.get("ping_fails") or 2)), s.emit)
+
+        try:
+            with s.store.lock, s.store.db:
+                if project is s.store.project:
+                    s.store.journal.reconcile(source, pg if source == "ping" else snmp, int(time.time()))
+        except Exception as e:
+            _log_err("incident_restore", e)
 
     def emit(s, ev):
         if ev["kind"] in ("gone", "back") and ev.get("mac"):

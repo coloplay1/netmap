@@ -23,6 +23,20 @@ def call(path, body=None, method=None):
 revs = call("/api/revs")["revs"]; print([(r["rev"], r["summary"]) for r in revs]); assert len(revs) == 2 and "AP" in revs[0]["summary"]
 assert call("/api/revs/restore", {"rev": 1})["rev"] == 3
 assert call("/api/status")["storm"]["threshold"] == 1000
+assert "incidents" in call("/api/status")
+assert "stats" in call("/api/incidents?pid=default&days=1")
+for uri, req, code in [("/api/incidents?pid=wrong",None,409),("/api/incidents?pid=default&days=2",None,400),
+                       ("/api/incidents",{"pid":"wrong","id":1,"rev":0},409)]:
+    try:
+        call(uri,req)
+        raise AssertionError(uri)
+    except urllib.error.HTTPError as e: assert e.code==code
+from unittest.mock import patch
+with patch.object(S.Handler, "can_edit", return_value=False):
+    try:
+        call("/api/incidents",{"pid":"default","id":1,"rev":0})
+        raise AssertionError("read-only incident edit")
+    except urllib.error.HTTPError as e: assert e.code==403
 assert call("/api/settings", {"storm_pps": 2500}, "PUT")["storm_pps"] == 2500
 check = call("/api/storm/check", {})
 assert check["requested"] == call("/api/storm/check", {})["requested"]
@@ -552,6 +566,113 @@ def test_monitor_policy():
     print("Monitor policy / history / confirmation / delay / schedule / upstream OK")
 
 test_monitor_policy()
+
+def test_incident_journal():
+    import tempfile, time, json
+    import netmap_server as server
+
+    root = tempfile.mkdtemp()
+    st = server.Store(root)
+    def dev(kind, ident, *ports):
+        return {"id":ident, "name":ident.upper(), "type":kind, "ports":[{"id":p,"label":p} for p in ports]}
+    fw = dev("fw","fw","f1","f2")
+    sw = dev("sw","sw","s1","s2")
+    pc = dev("end","pc","pc1")
+    pp = dev("patch","pp","a","b")
+    pp["ports"][0]["pair"]="b"
+    pp["ports"][1]["pair"]="a"
+    cables = [dict(id=a+b,label=label,a=a,b=b) for a,b,label in [("f1","a","UP-01"),("b","s1","P-01"),("s2","pc1","DESK")]]
+    st.set_project({"devices":[fw,sw,pc,pp],"cables":cables})
+    now = int(time.time())
+    start = now-600
+    def event(kind,sec,d="sw",p=None,**opts):
+        return st.add_event(dict(kind=kind,ts=start+sec,dev=d,name=d.upper(),port=p,**opts))
+    def report():
+        return st.journal.report(now,7)
+    event("offline",0,"pc",source="ping")
+    event("online",1,"pc",source="ping")
+    event("port_up",2,"sw","s1")
+    assert not report()["items"]
+    event("down",5,"sw")
+    event("offline",6,"pc",source="ping",root="sw")
+    alarm = event("port_down",10,"sw","s1")
+    event("port_down",11,"sw","s1")
+    event("port_down",12,"fw","f1")
+    assert len(report()["items"])==1,report()
+    assert st.incident_summary()["wires"]["f1a"]["id"]==alarm
+    assert len(report()["items"][0]["signals"])==4
+    assert not report()["items"][0]["finish"]
+    body=dict(id=alarm,who="IT",cause="線路調整",action="接回",close=True,rev=0)
+    try:
+        st.journal.edit(body)
+        raise AssertionError("open alarm closed")
+    except ValueError: pass
+    event("port_up",35,"sw","s1")
+    event("port_up",36,"fw","f1")
+    event("up",37)
+    event("online",38,"pc",source="ping")
+    st.journal.sample(st.project, server.monitor_parents, {"s1":{"up":False},"f1":{"up":True},"s2":{"up":False}},now-15)
+    r=report()
+    assert r["stats"]["availability"]==50 and r["stats"]["samples"]==2
+    assert r["items"][0]["duration"]==30 and r["stats"]["mttr"]==30
+    assert r["items"][0]["info"]["lines"][1]["label"]=="UP-01"
+    assert st.incident_summary()["pending"]==1
+    with st.db: st.journal.edit(dict(body,close=False))
+    try:
+        st.journal.edit(body)
+        raise AssertionError("lost edit")
+    except ValueError: pass
+    with st.db: st.journal.edit(dict(body,rev=1))
+    assert not st.incident_summary()["wires"]
+    event("port_down",50,"sw","s1")
+    event("port_up",60,"sw","s1")
+    event("down",55,"fw")
+    event("up",65,"fw")
+    assert report()["stats"]["seconds"]==45
+    event("snmp_down",70)
+    event("up",74)
+    assert report()["items"][0]["finish"] is None
+    event("snmp_up",75)
+    # Simulate upgrading an older journal whose final two raw records were never indexed.
+    with st.db:
+        for kind,sec in [("port_down",100),("port_up",120),("port_down",130)]:
+            ev=dict(kind=kind,dev="sw",port="s1",name="SW",ts=start+sec)
+            st.db.execute("INSERT INTO events(ts,kind,dev,port,data) VALUES(?,?,?,?,?)",
+                          (ev["ts"],kind,"sw","s1",json.dumps(ev)))
+    st.db.close()
+    st = server.Store(root)
+    assert report()["items"][1]["legacy"] and report()["items"][1]["duration"]==20
+    assert report()["items"][0]["finish"] is None
+    with st.db:
+        st.journal.reconcile("port", {},now)
+        assert report()["items"][0]["finish"] is None
+        st.journal.reconcile("port", {"s1":{"up":True}},now)
+    assert report()["items"][0]["approx"] and report()["items"][0]["duration"] is None
+    assert report()["items"][-1]["notes"]["cause"]=="線路調整" and report()["items"][-1]["closed"]
+    size=len(report()["items"])
+    st.sync_incidents(True)
+    assert len(report()["items"])==size
+    pid, err = st.project_new("Other")
+    assert not err and st.project_switch(pid)
+    assert not report()["items"]
+    assert st.project_switch("default") and len(report()["items"])==size
+    # Real port transition path, including a disabled alert and an unrelated endpoint.
+    po = server.Poller(st, log=lambda m:None, emit=st.add_event)
+    def snap(t,up):
+        return dict(ts=t,devices={},ports={"f1":{"up":up},"s2":{"up":up}})
+    po.transitions(snap(now-18,True), snap(now-15,False))
+    po.transitions(snap(now-15,False), snap(now-12,True))
+    assert len(report()["items"])==size+1 and report()["items"][0]["duration"]==3
+    assert report()["items"][0]["info"]["infra"]
+    st.project["devices"][0]["ports"][0]["alert"]=False
+    po.transitions(snap(now-12,True),snap(now-10,False))
+    assert len(report()["items"])==size+1
+    with st.db: st.journal.purge(now+1)
+    assert not report()["items"] and not st.incident_summary()["pending"]
+    st.db.close()
+    print("Incident journal / grouping / recovery / history / restart / project isolation OK")
+
+test_incident_journal()
 
 def test_storm():
     import netmap_storm as mod

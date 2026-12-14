@@ -1,8 +1,8 @@
 {
- "web": "3.66.1",
- "exe": "1.20.34",
+ "web": "3.67.0",
+ "exe": "1.20.35",
  "date": "2026-12-14",
- "title": "修正工具列最右側的檔案按鈕與選單超出畫面",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.34.exe",
+ "title": "網路事故時間軸、恢復追蹤與結案",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.35.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
