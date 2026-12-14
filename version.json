@@ -1,8 +1,8 @@
 {
- "web": "3.65.0",
- "exe": "1.20.32",
- "date": "2026-12-13",
- "title": "雙模式網路風暴偵測 · Windows 網卡與 SNMP",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.32.exe",
+ "web": "3.66.0",
+ "exe": "1.20.33",
+ "date": "2026-12-14",
+ "title": "拓樸資訊常駐與辦公電腦離線告警",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.33.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

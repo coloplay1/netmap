@@ -41,6 +41,35 @@ module.exports=async browser=>{
       assert.deepEqual(data.bad,[]);
       if(zoom>=.75)for(const label of ['WAN-01','UP-01','POE-24'])assert.ok(data.tags.some(t=>t.includes(label)),JSON.stringify({zoom,label,data}));
     }
+    await p.mouse.move(1,1);
+    const fields=await p.evaluate(()=>{
+      const d=S.devices.find(x=>x.name==='王小明');
+      const old={user:d.user,ip:d.ip},wire=prefs.wireMode,z=ui.zoom;
+      d.user='測試人員';d.ip='192.0.2.10';prefs.wireMode='main';
+      renderCanvas();setZoom(.56);renderViewPop();
+      const visible=()=>{
+        const node=document.querySelector('#devs [data-dev="'+d.id+'"]');
+        return ['.dlabel>b','.duser','.foot','.ctags .ctag'].map(k=>{
+          const el=node.querySelector(k);
+          return el&&getComputedStyle(el).visibility==='visible'?el.textContent:''
+        })
+      };
+      const shown=visible();
+      $('mapSimplify').click();
+      const simple=visible(),saved=JSON.parse(localStorage.getItem(PREFKEY)).mapSimplify;
+      $('mapSimplify').click();
+      const back=visible();
+      const layers=prefs.layers;
+      prefs.layers={...layers,user:0,ip:0,loc:0};renderCanvas();
+      const hidden=visible();
+      prefs.layers=layers;Object.assign(d,old);prefs.wireMode=wire;renderCanvas();setZoom(z);
+      return {shown,simple,saved,back,hidden}
+    });
+    assert.equal(fields.shown[0],'王小明');assert.match(fields.shown[1],/測試人員/);
+    assert.match(fields.shown[2],/192[.]0[.]2[.]10/);assert.ok(fields.shown[3]);
+    assert.deepEqual(fields.simple,['王小明','','','']);assert.ok(fields.saved);
+    assert.deepEqual(fields.back,fields.shown);assert.deepEqual(fields.hidden.slice(1,3),['','']);
+    console.log('  ✓ 56% 拓樸設備欄位與終端線號常駐、精簡偏好及圖層開關');
     const match=await p.evaluate(()=>{
       ui.q='p-01';renderCanvas();
       const c=S.cables.find(c=>c.label==='P-01');

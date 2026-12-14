@@ -28,10 +28,30 @@ module.exports=async browser=>{
       await p.fill('#mpSearch','TEST-LAPTOP');
       await p.click('#mpList [data-mp="'+id+'"]');
     };
-    assert.equal(await count(),2);
+    assert.equal(await count(),1);
+    assert.deepEqual(await p.evaluate(()=>{
+      const d={id:'legacy',type:'end',kind:'PC 桌機',demo:true};
+      const clock=mpClock;
+      try{
+        const result=[];
+        ui.live.ping[d.id]={st:'down'};
+        for(const [day,h,m] of [[7,8,23],[7,9,0],[7,17,59],[7,18,0],[12,11,0]]){
+          mpClock=()=>+new Date(2026,11,day,h,m)/1000;
+          result.push([mpAlert(d),devState(d)])
+        }
+        d.monitorPolicy={mode:'always'};
+        result.push([mpAlert(d),devState(d)]);
+        return result
+      }finally{mpClock=clock;delete ui.live.ping[d.id]}
+    }),[[false,'none'],[true,'bad'],[true,'bad'],[false,'none'],[false,'none'],[true,'bad']]);
     assert.equal(await p.locator('.mp-quiet[open]').count(),0);
     await p.click('.mp-quiet summary');
     assert.match(await p.innerText('.mp-quiet'),/TEST-LAPTOP-1/);
+    await open(ids[1]);
+    assert.ok(await p.isChecked('[name=mpMode][value=record]'));
+    await p.check('[name=mpMode][value=always]');
+    await p.click('#mpSave');
+    assert.equal(await count(),2);
     await open(ids[1]);
     assert.ok(await p.isChecked('[name=mpMode][value=always]'));
     await p.check('[name=mpMode][value=record]');

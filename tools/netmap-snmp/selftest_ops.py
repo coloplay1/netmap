@@ -460,7 +460,29 @@ def test_monitor_policy():
         return int(time.mktime((2026, 12, day, hour, 0, 0, 0, 0, -1)))
     nb = end("筆電")
     old = dict(nb); del old["monitorPolicy"]
-    assert na.policy_reason(old, 100) == ""
+    assert na.policy_reason(old, 100) == "record"
+    legacy_pc = dict(old, kind="PC 桌機")
+    morning = when(7, 9)
+    assert na.policy_reason(legacy_pc, morning-1) == "schedule"
+    assert not na.policy_reason(legacy_pc, morning)
+    assert not na.policy_reason(legacy_pc, when(7, 18)-1)
+    assert na.policy_reason(legacy_pc, when(7, 18)) == "schedule"
+    assert na.policy_reason(legacy_pc, when(12, 10)) == "schedule"
+    assert na.policy_reason(dict(legacy_pc, ping=False), morning) == "disabled"
+    for item in (legacy_pc, old):
+        assert not na.policy_reason(dict(item, monitorPolicy={"mode":"always"}), morning-1)
+        assert na.policy_reason(dict(item, maintenance=True), morning) == "maintenance"
+    for item in (dict(old, type="sw"), dict(old, kind="伺服器"), dict(old, kind="NAS"), dict(old, kind="其他")):
+        assert not na.policy_reason(item, morning-1, morning-2)
+    assert server.policy_gate({"type":"sw"}, legacy_pc, morning-1)
+    assert not server.policy_gate({"type":"sw"}, legacy_pc, morning)
+    office = na.Monitor()
+    events = []
+    for ts in [morning-1, morning, morning+60, when(7, 18)]:
+        office.update("ping", {"nb":legacy_pc}, {"nb":{"st":"down"}}, {}, {}, ts, 2, events.append)
+        assert office.decisions["nb"]["reason"] == ("schedule" if ts < morning or ts >= when(7,18) else "")
+    assert [(x["kind"],x["ts"]) for x in events] == [("offline",morning-1), ("down",morning)]
+    assert "monitorPolicy" not in legacy_pc
     assert na.policy_reason(nb, 100) == na.policy_reason(end("平板 / HMI"), 100) == "record"
     assert na.policy_reason(end("NAS"), 399, 100) == "delay" and not na.policy_reason(end("NAS"), 400, 100)
     assert na.policy_reason(end("印表機"), 1899, 100) == "delay"
