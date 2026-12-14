@@ -235,6 +235,41 @@ class Journal:
         self._summary = (today, result)
         return result
 
+    def link_coincident(self, items, detail):
+        """Time hints only. Keep the original cases, signals and totals independent."""
+        by_id = {x["id"]: x for x in items}
+
+        def category(info):
+            if info["source"] == "ping":
+                return "ping"
+            if info["source"] == "port" and info["infra"] and len(info["ports"]) == 2:
+                return "trunk"
+
+        def hint(item, other_id, info):
+            links = item.setdefault("coincident", [])
+            if len(links) < 5:
+                links.append(dict(id=other_id, title=info["title"], lines=info["lines"]))
+            item["coincidentCount"] = item.get("coincidentCount", 0) + 1
+
+        # In the list, only query from trunks and add the reverse hint in memory.
+        # A device detail opened directly also needs to find its matching trunks.
+        for item in items:
+            kind = category(item["info"])
+            if not kind or (kind == "ping" and not detail) or not item["duration"]:
+                continue
+            start, finish = item["start"], item["finish"]
+            for ident, raw in self.db.execute("""
+                    SELECT id,info FROM incidents WHERE start BETWEEN ? AND ?
+                    AND finish BETWEEN ? AND ? AND start < ? AND finish > ?
+                    AND uncertain=0 AND finish>start ORDER BY start DESC,id DESC""",
+                    (start-5, start+5, finish-5, finish+5, finish, start)):
+                info = json.loads(raw)
+                if info.get("dependent") or category(info) != ("ping" if kind=="trunk" else "trunk"):
+                    continue
+                hint(item, ident, info)
+                if ident in by_id:
+                    hint(by_id[ident], item["id"], item["info"])
+
     def report(self, now, days, cid=None, cable=None):
         since = midnight(now) if days == 1 else now-days*86400
         where, params = ("id=?", (cid,)) if cid else ("(start>=? OR finish IS NULL OR closed IS NULL)", (since,))
@@ -261,6 +296,7 @@ class Journal:
             items.append(dict(id=ident,start=start,finish=finish,approx=approx,legacy=legacy,
                               info=info,notes=json.loads(notes),closed=closed,rev=rev,duration=length,
                               signals=signals,inPeriod=inside))
+        self.link_coincident(items, cid)
         total = end = 0
         for a,b in sorted(outages):
             total += max(0,b-max(a,end))
