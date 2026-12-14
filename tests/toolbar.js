@@ -25,19 +25,19 @@ module.exports=async browser=>{
         if(w!==1920)$('liveChip').innerHTML+='<span>含示範資料</span>';
       },width);
       await file.click();
-      const state=await p.evaluate(()=>{
+      const {state,geometry}=await p.evaluate(()=>{
         const rect=el=>el.getBoundingClientRect();
         const h=rect(document.querySelector('header.top')),m=rect($('popFile'));
         const f=rect(document.querySelector('[data-popbtn="popFile"]')),q=rect($('q'));
         const within=(a,b)=>a.width>0&&a.height>0&&a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
         const screen={left:0,right:innerWidth,top:0,bottom:innerHeight};
         const keys=[...document.querySelectorAll('header.top .tright>*')].filter(el=>el.offsetWidth);
-        return {file:within(f,h)&&within(f,screen),menu:within(m,screen)&&m.top>=h.bottom-1,
+        return {geometry:[h.bottom,m.x,m.y,m.right,m.bottom,innerWidth,innerHeight],state:{file:within(f,h)&&within(f,screen),menu:within(m,screen)&&m.top>=h.bottom-1,
           tools:keys.every(el=>within(rect(el),h)),search:within(q,h)&&q.width>=100,
           noScrollX:$('popFile').scrollWidth<=$('popFile').clientWidth+1,
-          sameRow:innerWidth!==1920||Math.abs(f.top-q.top)<8}
+          sameRow:innerWidth!==1920||Math.abs(f.top-q.top)<8}}
       });
-      assert.ok(Object.values(state).every(Boolean),JSON.stringify({width,height,state}));
+      assert.ok(Object.values(state).every(Boolean),JSON.stringify({width,height,state,geometry}));
       const last=p.locator('#popFile button:visible').last();
       await last.scrollIntoViewIfNeeded();
       assert.ok(await last.evaluate(el=>{
