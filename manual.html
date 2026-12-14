@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.67.1 · netmap.exe v1.20.36</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.67.2 · netmap.exe v1.20.37</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.67.1</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.67.2</a>
   </div>
 </div>
 
@@ -545,7 +545,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <li><b>找離線設備</b>　點「離線」移到第一台異常設備，再點「下一台」可逐一查看。定位列顯示可用的座位、IP、線號、上游設備與埠位。按「✕」收起定位列。</li>
 <li><b>卡片資訊量</b>　「精簡」顯示座位編號或線號、設備名稱及狀態。「標準」加上使用人和 IP。「詳細」再列出線號、上游設備及埠位。重複的資訊只顯示一次。監控模式可另外隱藏卡片上的使用人與 IP。</li>
 <li><b>狀態圖例</b>　綠點表示在線，紅色三角形和側線表示離線，灰點表示無資料，虛線框表示空位。多台設備共用一個座位時，優先顯示離線設備，右上角的加號和數字表示其他設備數量。</li>
-<li><b>密集區域</b>　縮小或遇到牆線、房名及附近卡片時會逐級減少文字，必要時只顯示狀態圖示。放大或點選即可查閱更多資訊。切換卡片不會移動座位，也不會改變原有編輯比例。</li>
+<li><b>密集區域</b>　從 v3.67.2 起，「標準」和「詳細」在任何縮放比例都保留所選欄位，卡片會配合內容及座位間距調整大小。資料很密集時字會變小，點選卡片可查看完整內容。只有「精簡」會依空間收合成編號或狀態點。若看不到使用人或 IP，請確認已填寫資料，並檢查監控模式的「顯示使用人與 IP」按鈕。切換卡片不會移動座位，也不會改變原有編輯比例。</li>
 <li><b>全螢幕</b>　隱藏編輯工具並符合畫面。在一般平面圖點卡片可查詳情，在監控模式點座位或機櫃可輪看其中設備。按「退出全螢幕」或 <kbd>Esc</kbd> 返回。不支援全螢幕時會改用視窗滿版。</li>
 <li><b>家具</b>：桌子有木紋和俯視的螢幕、鍵盤，機櫃是深灰機身加發光 LED 條。</li>
 <li><b>底圖</b>：有室內設計的 3D 俯視渲染圖的話，上傳成底圖後地板會自動變透明，只留厚牆與狀態條，不會蓋住渲染圖。沒有的話，可以把「匯出平面圖 PNG」交給會畫圖的 AI 畫成 3D 俯視圖再上傳。公司內部的圖只上傳到自己的服務或瀏覽器。</li>
@@ -1335,7 +1335,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.67.1　印表機延遲告警、短暫離線折疊與同時段事故提示</b><span class="tag new">最新 · 2026-12-14</span><span class="tag">netmap.exe 1.20.36</span></div><ul><li>印表機未指定策略時，連續離線滿 5 分鐘才告警。保留個別設定與上下線紀錄。</li><li>同一終端一小時內多次短暫失聯可展開檢視，統計與 CSV 仍逐筆計算。</li><li>同時段主幹埠與設備事故可互相查看，請核對實際配線。請更新 Windows 服務至 v1.20.36。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.67.2　平面圖依所選模式固定顯示卡片資訊</b><span class="tag new">最新 · 2026-12-14</span><span class="tag">netmap.exe 1.20.37</span></div><ul><li>標準卡片常駐使用人與 IP，詳細卡片再顯示線號及上游埠位。縮小平面圖時保留所選欄位。</li><li>依卡片內容和座位間距調整大小，精簡模式仍可自動收合。保留隱藏使用人與 IP 的設定。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.67.1　印表機延遲告警、短暫離線折疊與同時段事故提示</b><span class="tag">2026-12-14</span><span class="tag">netmap.exe 1.20.36</span></div><ul><li>印表機未指定策略時，連續離線滿 5 分鐘才告警。保留個別設定與上下線紀錄。</li><li>同一終端一小時內多次短暫失聯可展開檢視，統計與 CSV 仍逐筆計算。</li><li>同時段主幹埠與設備事故可互相查看，請核對實際配線。請更新 Windows 服務至 v1.20.36。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.67.0　網路事故時間軸、恢復追蹤與結案</b><span class="tag">2026-12-14</span><span class="tag">netmap.exe 1.20.35</span></div><ul><li>從排障或總覽開啟網路事故，查看中斷、恢復與上下游時間軸。升級會回溯服務保留的歷史事件。</li><li>恢復後在拓樸線號上保留提示。可填寫原因、處理方式與處理人，建立維修單並確認結案。</li><li>提供近期中斷統計、主幹埠可用率與 CSV 匯出。需要 Windows 監控服務 v1.20.35。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.66.1　修正工具列最右側的檔案按鈕與選單超出畫面</b><span class="tag">2026-12-14</span><span class="tag">netmap.exe 1.20.34</span></div><ul><li>工具列會依可用寬度縮短分頁名稱、調整間距或換行。監控資訊變長時仍能看見「檔案」並使用搜尋。</li><li>檔案選單靠工具列右側展開。窄螢幕使用單欄，清單可上下捲動。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.66.0　拓樸資訊常駐與辦公電腦離線告警</b><span class="tag">2026-12-14</span><span class="tag">netmap.exe 1.20.33</span></div><ul><li>拓樸縮小時保留使用人、IP 與終端線號。可在「顯示圖層」勾選「縮小時精簡設備資訊」切回精簡顯示。</li><li>未指定策略的舊桌機改為週一至週五 09:00 至 18:00 告警，舊筆電僅記錄上下線。請同步更新 Windows 服務。</li><li>如有需要全天告警的電腦，請到「排障 → 監控策略」選擇「持續監控」。已指定的策略不變。</li></ul></div>
@@ -1635,7 +1636,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.67.1 · netmap.exe v1.20.36 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.67.2 · netmap.exe v1.20.37 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
