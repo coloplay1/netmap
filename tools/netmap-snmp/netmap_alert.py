@@ -156,14 +156,15 @@ def ping_method():
 # ───────────────────────── 心跳 ─────────────────────────
 NO_PING_TYPES = {"patch", "seat"}
 
-# 排障與告警使用同一個判定。沒有 monitorPolicy 的舊專案不套用新類型預設。
+# 舊專案只讓未指定策略的辦公電腦沿用同類新設備的預設。與網頁 mpPolicy 同步。
 def monitor_policy(d):
     p = d.get("monitorPolicy")
     p = p if isinstance(p, dict) else {}
     mode = p.get("mode")
     kind = d.get("kind") if d.get("type") == "end" else None
     if not mode:
-        mode = "record" if kind == "手機" else "always"
+        if kind in ("PC 桌機", "筆電"): mode = "auto"
+        else: mode = "record" if kind == "手機" else "always"
     if mode == "auto":
         if kind in ("筆電", "手機", "平板 / HMI", "平板"): mode = "record"
         elif kind == "PC 桌機": mode = "schedule"
