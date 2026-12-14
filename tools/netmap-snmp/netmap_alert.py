@@ -156,14 +156,14 @@ def ping_method():
 # ───────────────────────── 心跳 ─────────────────────────
 NO_PING_TYPES = {"patch", "seat"}
 
-# 舊專案只讓未指定策略的辦公電腦沿用同類新設備的預設。與網頁 mpPolicy 同步。
+# 舊專案讓未指定策略的辦公電腦和印表機沿用同類新設備的預設。與網頁 mpPolicy 同步。
 def monitor_policy(d):
     p = d.get("monitorPolicy")
     p = p if isinstance(p, dict) else {}
     mode = p.get("mode")
     kind = d.get("kind") if d.get("type") == "end" else None
     if not mode:
-        if kind in ("PC 桌機", "筆電"): mode = "auto"
+        if kind in ("PC 桌機", "筆電", "印表機"): mode = "auto"
         else: mode = "record" if kind == "手機" else "always"
     if mode == "auto":
         if kind in ("筆電", "手機", "平板 / HMI", "平板"): mode = "record"
@@ -182,7 +182,7 @@ def policy_reason(d, now, since=None):
     if isinstance(d.get("muteUntil"), (int, float)) and d["muteUntil"] > now: return "paused"
     if mode == "record": return "record"
     if mode == "delay" and since is not None:
-        minutes = p.get("minutes", 30 if d.get("kind") == "印表機" else 5)
+        minutes = p.get("minutes", 5)
         if isinstance(minutes, int) and 1 <= minutes <= 10080 and now - since < minutes * 60: return "delay"
     if mode == "schedule":
         # 依服務主機當地時間，跨午夜班次歸屬於開始日。無效設定採持續監控。

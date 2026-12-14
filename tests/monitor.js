@@ -44,6 +44,23 @@ module.exports=async browser=>{
         return result
       }finally{mpClock=clock;delete ui.live.ping[d.id]}
     }),[[false,'none'],[true,'bad'],[true,'bad'],[false,'none'],[false,'none'],[true,'bad']]);
+    assert.deepEqual(await p.evaluate(()=>{
+      const d={id:'printer-test',type:'end',kind:'印表機',demo:true};
+      const clock=mpClock;
+      try{
+        const values=[];
+        ui.live.ping[d.id]={st:'down',firstFail:100,since:130};
+        for(const policy of [undefined,{mode:'auto'},{mode:'delay',minutes:30},{mode:'always'}]){
+          d.monitorPolicy=policy;
+          mpClock=()=>399;
+          values.push([mpLabel(d),mpAlert(d),devState(d)]);
+          mpClock=()=>400;
+          values.push(mpAlert(d))
+        }
+        return values
+      }finally{mpClock=clock;delete ui.live.ping[d.id]}
+    }),[['延遲告警 · 5 分鐘',false,'none'],true,['延遲告警 · 5 分鐘',false,'none'],true,
+        ['延遲告警 · 30 分鐘',false,'none'],false,['持續監控',true,'bad'],true]);
     assert.equal(await p.locator('.mp-quiet[open]').count(),0);
     await p.click('.mp-quiet summary');
     assert.match(await p.innerText('.mp-quiet'),/TEST-LAPTOP-1/);

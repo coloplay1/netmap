@@ -499,7 +499,37 @@ def test_monitor_policy():
     assert "monitorPolicy" not in legacy_pc
     assert na.policy_reason(nb, 100) == na.policy_reason(end("平板 / HMI"), 100) == "record"
     assert na.policy_reason(end("NAS"), 399, 100) == "delay" and not na.policy_reason(end("NAS"), 400, 100)
-    assert na.policy_reason(end("印表機"), 1899, 100) == "delay"
+    printer = dict(old, kind="印表機")
+    for device in (printer, end("印表機")):
+        assert na.policy_reason(device, 399, 100) == "delay"
+        assert not na.policy_reason(device, 400, 100)
+        for src in ("ping", "snmp"):
+            monitor, history = na.Monitor(), []
+            def sample(ts, start=None):
+                ping = {"nb":{"st":"down" if start else "up","firstFail":start}}
+                snmp = {"nb":{"up":not start,"downSince":start,"misses":3}}
+                monitor.update(src, {"nb":device}, ping if src=="ping" else {},
+                               snmp if src=="snmp" else {}, {}, ts, 2, history.append)
+            sample(90)
+            sample(130,100)
+            sample(166)
+            sample(230,200)
+            sample(499,200)
+            assert monitor.decisions["nb"]["reason"] == "delay"
+            assert [e["kind"] for e in history] == ["offline","online","offline"]
+            sample(500,200)
+            sample(560,200)
+            sample(600)
+            sample(650,620)
+            sample(920,620)
+            prefix = "snmp_" if src=="snmp" else ""
+            assert [(e["ts"],e["kind"]) for e in history[3:]] == [
+                (500,prefix+"down"), (600,prefix+"up"), (650,"offline"), (920,prefix+"down")]
+    assert "monitorPolicy" not in printer
+    custom = dict(printer, monitorPolicy=dict(mode="delay", minutes=30))
+    assert na.policy_reason(custom,1899,100) == "delay" and not na.policy_reason(custom,1900,100)
+    assert not na.policy_reason(dict(printer, monitorPolicy=dict(mode="always")),101,100)
+    assert na.policy_reason(dict(printer, monitorPolicy=dict(mode="record")),2000,100) == "record"
     pc = end("PC 桌機")
     assert not na.policy_reason(pc, when(7, 9)) and na.policy_reason(pc, when(7, 18)) == "schedule"
     assert na.policy_reason(pc, when(12, 10)) == "schedule"
@@ -629,6 +659,17 @@ def test_incident_journal():
     event("down",55,"fw")
     event("up",65,"fw")
     assert report()["stats"]["seconds"]==45
+    device, trunk = report()["items"][:2]
+    for a, b in [(device,trunk),(trunk,device)]:
+        assert a["coincidentCount"] == 1 and a["coincident"][0]["id"] == b["id"]
+        assert st.journal.report(now,7,a["id"])["items"][0]["coincident"] == a["coincident"]
+    assert not report()["items"][-1].get("coincident")
+    event("down",56,"independent")
+    event("up",65,"independent")
+    assert not report()["items"][0].get("coincident")  # start differs by 6 seconds
+    event("down",54,"other")
+    event("up",66,"other")
+    assert st.journal.report(now,7,trunk["id"])["items"][0]["coincidentCount"] == 1
     event("snmp_down",70)
     event("up",74)
     assert report()["items"][0]["finish"] is None

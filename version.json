@@ -1,8 +1,8 @@
 {
- "web": "3.67.0",
- "exe": "1.20.35",
+ "web": "3.67.1",
+ "exe": "1.20.36",
  "date": "2026-12-14",
- "title": "網路事故時間軸、恢復追蹤與結案",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.35.exe",
+ "title": "印表機延遲告警、短暫離線折疊與同時段事故提示",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.36.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

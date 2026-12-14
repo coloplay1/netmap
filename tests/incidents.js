@@ -11,6 +11,52 @@ module.exports=async p=>{
     return {id:x.id,duration:x.duration}
   });
   assert.equal(data.duration,153);
+  // Independent fixtures exercise the view without writing test cases to the service.
+  assert.deepEqual(await p.evaluate(async()=>{
+    const original=api, saveDownload=download;
+    let csvText='';
+    try{
+      const r=await api('/api/incidents?days=7&pid='+encodeURIComponent(SRV.pid));
+      const example=r.items.find(x=>x.info.ports.includes('p1'));
+      const make=(id,start,dev='printer',source='ping',duration=36)=>({
+        id,start,finish:start+duration,duration,inPeriod:true,notes:{},
+        info:{dev,source,title:'Test <printer>',infra:false,lines:[],ports:[]},
+        signals:[{dev,source,label:'printer',start,finish:start+duration}]
+      });
+      const rows=[make(31,9000),make(30,8800),make(29,7000)];
+      const checks=[make(28,5399),make(28,6800,'other'),make(28,6800,'printer','snmp'),
+        make(28,6700,'printer','ping',121),{...make(28,6800),closed:6999},
+        {...make(28,6800),finish:null,duration:null},{...make(28,6800),approx:1},
+        {...make(28,6800),info:{...rows[0].info,infra:true}}];
+      const separate=checks.every(x=>incGroups([...rows,x]).length===2);
+      const trunk={...example,id:40,coincidentCount:1,coincident:[{id:31,...rows[0].info}]};
+      rows[0].coincident=[{id:40,...trunk.info}];rows[0].coincidentCount=1;
+      const items=[trunk,...rows];
+      api=async(path,opt)=>{
+        if(!path.startsWith('/api/incidents?'))return original(path,opt);
+        const id=Number(new URL(path,location.href).searchParams.get('id'));
+        return {...r,items:id?items.filter(x=>x.id===id):items}
+      };
+      await openIncidents();
+      const summary=document.querySelector('.inc-group summary');
+      const collapsed=!summary.parentNode.open&&summary.textContent.includes('短暫離線 3 次')&&
+        summary.textContent.includes('1 分 48 秒')&&!summary.querySelector('printer');
+      summary.click();
+      const expanded=summary.parentNode.open&&summary.parentNode.querySelectorAll('[data-case]').length===3;
+      download=(name,type,content)=>{csvText=content};
+      $('incCsv').click();
+      $('incSearch').value='INC-000031';$('incSearch').dispatchEvent(new Event('input'));
+      const filtered=$('incList').querySelectorAll('[data-case]').length===1&&!$('incList').querySelector('.inc-group');
+      $('incList').querySelector('[data-case]').click();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const related=document.querySelector('[data-coincident="40"]');
+      related.click();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const reverse=!!document.querySelector('[data-coincident="31"]')&&!document.querySelector('.inc-center printer');
+      return [separate,collapsed,expanded,(csvText.match(/INC-/g)||[]).length,filtered,reverse]
+    }finally{api=original;download=saveDownload;closeModal()}
+  }),[true,true,true,4,true,true]);
+
   const open=async()=>{
     await p.click('#triageView [data-inc-open]',{timeout:5000});
     await p.click('[data-case="'+data.id+'"]',{timeout:5000});
