@@ -13,6 +13,10 @@ res = S.push_projects_to(w, url); print("push", res); assert any("視窗版" in 
 c, pl = S._svc_call(url, "/api/projects"); assert len(pl["list"]) == 2 and pl["current"] == st.pid
 msg = S.svc_apply_scan(url, {"source": "netmap-discover", "devices": [{"id": "n", "type": "end", "name": "NEW", "ip": "192.0.2.99", "mac": "02:00:00:00:00:99", "ports": []}], "cables": []}, "merge"); print(msg)
 assert any(d["name"] == "NEW" for d in st.project["devices"])
+# The temporary service presents a recovered alarm to the browser tests.
+now = int(time.time())
+for kind, ts in [("port_down", now-180), ("port_up", now-27)]:
+    st.add_event(dict(kind=kind, dev="d1", port="p1", name="SW-01", port_name="埠 1", ts=ts))
 print("server ready", flush=True)
 if "--serve" in sys.argv:
     while True: time.sleep(60)

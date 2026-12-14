@@ -251,6 +251,8 @@ class Monitor:
                 if not kind: continue
                 ev = {"kind": kind, "dev": did, "name": d.get("name") or d.get("ip"),
                       "ip": sample.get("ip") or d.get("ip"), "ts": now, "source": source}
+                if reason == "upstream":
+                    ev["root"] = state[did]["root"]
                 if kind in ("online", "offline"):
                     ev["detail"] = "Ping" if source == "ping" else "SNMP／SSH"
                 elif kind == "snmp_down": ev["detail"] = sample.get("err") or "沒有回應"

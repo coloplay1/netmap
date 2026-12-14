@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.66.1 · netmap.exe v1.20.34</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.67.0 · netmap.exe v1.20.35</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.66.1</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.67.0</a>
   </div>
 </div>
 
@@ -750,7 +750,17 @@ code,td,li,p{overflow-wrap:anywhere}
 <li>設備擋 ICMP 時，會改試幾個常用的 TCP 埠（對方回「拒絕連線」也代表它在線）。</li>
 <li>筆電、手機、平板可選「僅記錄狀態」，保留連線紀錄，離線不列為故障。</li>
 </ul></div>
-<p>右上角的<b>鈴鐺</b>是事件紀錄：設備斷線與恢復（附斷了多久）、主幹埠離線、SNMP 沒回應、新設備加入、IP 變更都會記下來，保留 180 天，可以下載 CSV。有新事件時鈴鐺會顯示數字，發生異常時畫面上也會跳提示。</p>
+<p>「排障 → 事件紀錄」可查看原始事件：設備斷線與恢復（附斷了多久）、主幹埠離線、SNMP 沒回應、新設備加入、IP 變更都會記下來，保留 180 天，可以下載 CSV。有新事件時鈴鐺會顯示數字，發生異常時畫面上也會跳提示。</p>
+<h3 id="e-incidents">網路事故與結案</h3>
+<p>請在 Windows 監控服務 v1.20.35 以上開啟「排障 → 網路事故」或「總覽 → 網路事故」。即使沒有開著瀏覽器，服務執行期間仍會整理中斷紀錄。「今日」按服務主機當地日期計算，另可查近 7、30、180 天。搜尋線號、設備、處理人或原因，按「匯出 CSV」下載篩選結果。</p>
+<ol>
+<li><b>偵測中斷</b>　主幹埠離線、達告警條件的 Ping 或管理通訊失敗會開始記錄。管理通訊失敗本身無法證明網路不通。只記錄狀態的筆電、排程外的桌機及維護中的設備不會因一般離線開事故。</li>
+<li><b>查時間軸</b>　系統依相同監測來源和埠位或設備配對。兩分鐘內開始、時間重疊且圖面路徑相符的上下游訊號可合併，主幹埠優先。時間從第一個相關訊號起算，以主要訊號恢復為準，其他設備的恢復時間列於時間軸。台數只計實際觀測到的不同 Ping 無回應設備。推估的關聯需現場確認。</li>
+<li><b>恢復後追蹤</b>　恢復後 15 分鐘內，拓樸上的線號顯示橘框「剛恢復」，之後以黃框提示「待確認」。點標籤可查看事故。從線材詳細的「線路事故紀錄」可找到已結案的紀錄。選「拓樸定位」回到目前圖面。監控中斷或舊資料缺少恢復事件時標示「恢復待查」，下次觀測到正常只記錄確認時間，不推算中斷秒數。</li>
+<li><b>處理與結案</b>　編輯者可先儲存處理進度。舉例來說，經現場確認後可填「維護時誤拔主幹線」和「接回原埠，確認下游恢復」。可帶入時間軸建立維修單，儲存後由事故重新開啟。確認恢復且填妥處理人、原因與處理方式後按「確認結案」。維修單狀態獨立管理。唯讀使用者只能查閱或匯出。</li>
+</ol>
+<p>平均恢復時間按可配對的 Ping 與埠位事故計算。累計時間不重複計入重疊時段。主幹埠可用率以升級後監測到的有效埠狀態樣本計算，無樣本顯示「—」。此指標不代表全公司網際網路可用率。</p>
+<p>事故分專案保存在監控服務的 metrics.db，專案 JSON 不含事故資料庫。升級會回溯本機仍保留的事件，舊線號與連接關係按升級時的配線推定。未觀測到的短暫中斷無法補回。恢復後保留 180 天，請定期匯出留存。</p>
 <figure><img src="manual/events.jpg" alt="事件紀錄" loading="lazy"></figure>
 <p><b>主幹埠</b>是指透過 SNMP／SSH 讀得到狀態、而且線（穿過配線架）另一端是 Switch、AP、路由器、防火牆、伺服器、NAS、NVR 的埠。接電腦的埠下班關機就會離線，所以不會算進來。個別的埠可以在「埠設定 ▸ 離線告警」改成一定通知或不通知。</p>
 
@@ -1323,7 +1333,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.66.1　修正工具列最右側的檔案按鈕與選單超出畫面</b><span class="tag new">最新 · 2026-12-14</span><span class="tag">netmap.exe 1.20.34</span></div><ul><li>工具列會依可用寬度縮短分頁名稱、調整間距或換行。監控資訊變長時仍能看見「檔案」並使用搜尋。</li><li>檔案選單靠工具列右側展開。窄螢幕使用單欄，清單可上下捲動。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.67.0　網路事故時間軸、恢復追蹤與結案</b><span class="tag new">最新 · 2026-12-14</span><span class="tag">netmap.exe 1.20.35</span></div><ul><li>從排障或總覽開啟網路事故，查看中斷、恢復與上下游時間軸。升級會回溯服務保留的歷史事件。</li><li>恢復後在拓樸線號上保留提示。可填寫原因、處理方式與處理人，建立維修單並確認結案。</li><li>提供近期中斷統計、主幹埠可用率與 CSV 匯出。需要 Windows 監控服務 v1.20.35。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.66.1　修正工具列最右側的檔案按鈕與選單超出畫面</b><span class="tag">2026-12-14</span><span class="tag">netmap.exe 1.20.34</span></div><ul><li>工具列會依可用寬度縮短分頁名稱、調整間距或換行。監控資訊變長時仍能看見「檔案」並使用搜尋。</li><li>檔案選單靠工具列右側展開。窄螢幕使用單欄，清單可上下捲動。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.66.0　拓樸資訊常駐與辦公電腦離線告警</b><span class="tag">2026-12-14</span><span class="tag">netmap.exe 1.20.33</span></div><ul><li>拓樸縮小時保留使用人、IP 與終端線號。可在「顯示圖層」勾選「縮小時精簡設備資訊」切回精簡顯示。</li><li>未指定策略的舊桌機改為週一至週五 09:00 至 18:00 告警，舊筆電僅記錄上下線。請同步更新 Windows 服務。</li><li>如有需要全天告警的電腦，請到「排障 → 監控策略」選擇「持續監控」。已指定的策略不變。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.65.0　雙模式網路風暴偵測 · Windows 網卡與 SNMP</b><span class="tag">2026-12-13</span><span class="tag">netmap.exe 1.20.32</span></div><ul><li>無需 SNMP 即可在 Windows 服務啟用本機網卡入站廣播監測。交換器與本機分開取樣及告警。</li><li>可指定一張網卡，搭配已安裝的 Npcap 分析 ARP、相似廣播表頭及常見來源。進階分析需在主機端啟用，原始封包不落地。</li><li>整合風暴中心、戰情室提示、事件歷史和可選通知。網卡告警不會自動指認交換器埠。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.64.0　網路迴路與廣播風暴偵測中心</b><span class="tag">2026-12-13</span><span class="tag">netmap.exe 1.20.31</span></div><ul><li>從檢查或排障開啟迴路與廣播風暴。網頁版可追蹤已登記配線，包括配線架、同台互接與多台環路。</li><li>監控服務唯讀比對入站廣播、MAC 移動及 STP 狀態，支援立即檢查、背景告警、恢復紀錄與自訂門檻。</li><li>從告警埠追查線號、資訊座、機櫃和戰情室。示範設備不會送出監控請求。</li></ul></div>
@@ -1621,7 +1632,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.66.1 · netmap.exe v1.20.34 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.67.0 · netmap.exe v1.20.35 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>
