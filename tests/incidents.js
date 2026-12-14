@@ -57,6 +57,39 @@ module.exports=async p=>{
     }finally{api=original;download=saveDownload;closeModal()}
   }),[true,true,true,4,true,true]);
 
+  assert.deepEqual(await p.evaluate(async()=>{
+    const original=api, oldConfirm=window.confirm, saveDownload=download;
+    let csvText='';
+    try{
+      const r=await api('/api/incidents?days=7&pid='+encodeURIComponent(SRV.pid));
+      const x={id:80,start:10000,finish:70000,duration:60000,inPeriod:true,notes:{},rev:0,routine:true,canClassify:true,
+        info:{dev:'testpc',source:'ping',title:'Office PC',lines:[],ports:[]},
+        signals:[{dev:'testpc',source:'ping',label:'Office PC',start:10000,finish:70000}]};
+      api=async(path,opt)=>{
+        if(path==='/api/incidents'&&opt?.body){
+          if(opt.body.id!==80||opt.body.rev!==x.rev||opt.body.pid!==SRV.pid)throw Error('invalid classification');
+          x.routine=opt.body.routine;x.notes.routine=x.routine;x.rev++;return {ok:true}
+        }
+        if(!path.startsWith('/api/incidents?'))return original(path,opt);
+        return {...r,items:[structuredClone(x)],stats:{...r.stats,routine:+x.routine}}
+      };
+      window.confirm=()=>true;
+      download=(name,type,data)=>{csvText=data};
+      await openIncidents();
+      const hidden=!$('incList').querySelector('[data-case]');
+      $('incRoutines').click();$('incCsv').click();
+      const listed=$('incList').innerText.includes('疑似例行關機')&&csvText.includes('疑似例行關機');
+      await openIncidents({id:80});
+      const clear=!$('incClose')&&!$('incRepair');
+      await $('incClassify').onclick({currentTarget:$('incClassify')});
+      const reviewed=!x.routine&&!!$('incClose')&&!!document.querySelector('.inc-pill.review');
+      await $('incClassify').onclick({currentTarget:$('incClassify')});
+      const reclassified=x.routine&&x.rev===2&&!!document.querySelector('.inc-pill.routine');
+      ui.ro=true;await openIncidents({id:80});
+      return [hidden,listed,clear,reviewed,reclassified,!$('incClassify')]
+    }finally{api=original;download=saveDownload;window.confirm=oldConfirm;ui.ro=false;closeModal();renderTriage()}
+  }),[true,true,true,true,true,true]);
+  console.log('  ✓ 例行關機篩選、匯出、唯讀與人工分類復原')
   const open=async()=>{
     await p.click('#triageView [data-inc-open]',{timeout:5000});
     await p.click('[data-case="'+data.id+'"]',{timeout:5000});

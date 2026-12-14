@@ -2,6 +2,7 @@
 import json
 import time
 from collections import Counter
+from netmap_alert import office_desktop, office_return
 
 WINDOW = 120
 INFRA = {"fw", "router", "sw", "ap", "hub"}
@@ -78,6 +79,8 @@ class Journal:
     def __init__(self, db):
         self.db = db
         self.cache = None
+        self.project = {}
+        db.execute("CREATE TABLE IF NOT EXISTS inc_office(dev TEXT PRIMARY KEY, eid INTEGER, since INTEGER, info TEXT)")
         self._summary = None
         db.execute("""CREATE TABLE IF NOT EXISTS incidents(
             id INTEGER PRIMARY KEY, anchor INTEGER, start INTEGER, finish INTEGER,
@@ -92,6 +95,40 @@ class Journal:
         db.execute("CREATE TABLE IF NOT EXISTS inc_cursor(id INTEGER PRIMARY KEY, last INTEGER)")
         db.execute("INSERT OR IGNORE INTO inc_cursor VALUES(1,0)")
 
+    def use_project(self, project):
+        if self.project is not project:
+            self.project = project
+            self._summary = None
+
+    def office_waits(self):
+        return dict(self.db.execute("SELECT dev,since FROM inc_office"))
+
+    def office_context(self):
+        devices = {d["id"] for d in self.project.get("devices", []) if office_desktop(d)}
+        repairs = {r.get("incidentId") for r in self.project.get("repairs") or []}
+        return devices, repairs
+
+    def classify(self, ctx, cid, start, finish, info, notes, closed, approx):
+        """A view over existing records. Never rewrite original signals or infer power state."""
+        devices, repairs = ctx
+        if (not finish or closed or approx or cid in repairs or info.get("dependent")
+                or info["source"] != "ping" or info["infra"] or info["dev"] not in devices
+                or info.get("officeEligible") is False or notes.get("updated")):
+            return False, False
+        if self.db.execute("SELECT 1 FROM inc_signals WHERE incident=? LIMIT 1 OFFSET 1", (cid,)).fetchone():
+            return False, False
+        if "routine" in notes:
+            return notes["routine"], True
+        if not office_return(start, finish):
+            return False, True
+        # A separate upstream alarm may have been kept because it was already annotated.
+        for raw, in self.db.execute("""SELECT info FROM incidents WHERE start BETWEEN ? AND ?
+                AND (finish IS NULL OR finish>?) AND id!=?""", (start-WINDOW,start+WINDOW,start,cid)):
+            upstream = json.loads(raw)
+            if (upstream["source"] == "port" or upstream["infra"]) and related(upstream, info):
+                return False, True
+        return True, True
+
     def layout(self, project, parents):
         if not self.cache or self.cache[0] is not project:
             self.cache = (project, Layout(project, parents(project)))
@@ -100,6 +137,7 @@ class Journal:
     def sync(self, project, parents, legacy=False):
         db = self.db
         self._summary = None
+        self.use_project(project)
         last = db.execute("SELECT last FROM inc_cursor WHERE id=1").fetchone()[0]
         for eid, ts, kind, raw in db.execute("SELECT id,ts,kind,data FROM events WHERE id>? ORDER BY id", (last,)):
             last = eid
@@ -115,6 +153,23 @@ class Journal:
             if src not in ("ping", "snmp", "port"):
                 continue
             key = encode([src, ev["dev"], ev.get("port") if src == "port" else None])
+            # Keep quiet desktop transitions separate until a real morning response arrives.
+            if src == "ping" and ev.get("detail") != "設備清單":
+                did = ev["dev"]
+                if kind == "offline" and ev.get("officeSince") and not ev.get("root"):
+                    info = self.layout(project, parents).describe(ev, src)
+                    db.execute("INSERT OR REPLACE INTO inc_office VALUES(?,?,?,?)",
+                               (did, eid, ev["officeSince"], encode(info)))
+                else:
+                    wait = db.execute("SELECT eid,since,info FROM inc_office WHERE dev=?", (did,)).fetchone()
+                    if wait:
+                        db.execute("DELETE FROM inc_office WHERE dev=?", (did,))
+                        # An early same-shift recovery is a real interruption to review.
+                        if (kind == "online" and (office_return(wait[1], ts) or
+                                (midnight(ts) == midnight(wait[1]) and time.localtime(wait[1]).tm_hour < 18))
+                                and office_desktop(self.layout(project, parents).devices.get(did, {}))
+                                and not db.execute("SELECT 1 FROM inc_signals WHERE key=? AND finish IS NULL", (key,)).fetchone()):
+                            self.start(wait[0], key, wait[1], json.loads(wait[2]), legacy, project)
             if kind in ("port_up", "up", "online", "snmp_up"):
                 self.restore(key, ts)
                 continue
@@ -131,6 +186,8 @@ class Journal:
                 else:
                     continue
             info = self.layout(project, parents).describe(ev, src)
+            if src == "ping" and not legacy:
+                info["officeEligible"] = office_desktop(self.layout(project, parents).devices.get(ev["dev"], {}))
             if kind == "offline":
                 info["dependent"] = True
             self.start(eid, key, ts, info, legacy, project)
@@ -187,6 +244,7 @@ class Journal:
     def purge(self, cutoff):
         self._summary = None
         self.db.execute("DELETE FROM inc_health WHERE bucket<?",(cutoff,))
+        self.db.execute("DELETE FROM inc_office WHERE since<?", (cutoff,))
         self.db.execute("DELETE FROM inc_signals WHERE incident IN (SELECT id FROM incidents WHERE finish<?)", (cutoff,))
         self.db.execute("DELETE FROM incidents WHERE finish<?", (cutoff,))
 
@@ -194,10 +252,20 @@ class Journal:
         cid = body.get("id")
         if type(cid) is not int or type(body.get("rev")) is not int:
             raise ValueError("事故編號或版本無效")
-        row = self.db.execute("SELECT rev,finish,notes,closed FROM incidents WHERE id=?", (cid,)).fetchone()
+        row = self.db.execute("SELECT rev,finish,notes,closed,start,info,uncertain FROM incidents WHERE id=?", (cid,)).fetchone()
         if not row or row[0] != body["rev"] or row[3] is not None:
             raise ValueError("紀錄已更新或結案，請重新開啟")
         notes = json.loads(row[2])
+        routine, editable = self.classify(self.office_context(), cid, row[4], row[1], json.loads(row[5]), notes, row[3], row[6])
+        if "routine" in body:
+            if not editable or type(body["routine"]) is not bool:
+                raise ValueError("這筆事故無法調整關機分類")
+            notes.update(routine=body["routine"], classifiedAt=int(time.time()))
+            self.db.execute("UPDATE incidents SET rev=rev+1,notes=? WHERE id=?", (encode(notes),cid))
+            self._summary = None
+            return
+        if routine:
+            raise ValueError("請先改列為異常事故")
         for key,limit in (("who",40),("cause",200),("action",500)):
             v = body.get(key,"")
             if not isinstance(v,str) or len(v)>limit:
@@ -219,11 +287,16 @@ class Journal:
             return self._summary[1]
         count = self.db.execute("SELECT count(*) FROM incidents WHERE start>=? AND info NOT LIKE ?", (today, '%"dependent":true%')).fetchone()[0]
         pending, wires, devices = 0, {}, {}
-        for cid,finish,raw in self.db.execute("SELECT id,finish,info FROM incidents WHERE closed IS NULL ORDER BY start"):
+        ctx = self.office_context()
+        for cid,finish,raw,start,notes,approx in self.db.execute(
+                "SELECT id,finish,info,start,notes,uncertain FROM incidents WHERE closed IS NULL ORDER BY start"):
             info = json.loads(raw)
             if info.get("dependent"):
                 continue
             if finish:
+                if self.classify(ctx, cid, start, finish, info, json.loads(notes), None, approx)[0]:
+                    count -= int(start >= today)
+                    continue
                 pending += 1
             tag = {"id":cid,"finish":finish}
             for line in info["lines"]:
@@ -274,6 +347,7 @@ class Journal:
         since = midnight(now) if days == 1 else now-days*86400
         where, params = ("id=?", (cid,)) if cid else ("(start>=? OR finish IS NULL OR closed IS NULL)", (since,))
         items, outages, lengths = [], [], []
+        ctx = self.office_context()
         targets, ports = Counter(), Counter()
         rows = self.db.execute("SELECT id,start,finish,uncertain,legacy,info,notes,rev,closed FROM incidents WHERE "+where+" ORDER BY start DESC,id DESC",params)
         for ident, start, finish, approx, legacy, raw, notes, rev, closed in rows:
@@ -282,7 +356,11 @@ class Journal:
                 continue
             length = finish-start if finish and not approx else None
             inside = bool(cid or start>=since)
-            if inside and info["source"] != "snmp":
+            notes = json.loads(notes)
+            routine, editable = self.classify(ctx, ident, start, finish, info, notes, closed, approx)
+            if routine and not inside:
+                continue
+            if inside and not routine and info["source"] != "snmp":
                 targets[info["title"]] += 1
                 if info["ports"]:
                     ports[info["name"]] += 1
@@ -294,7 +372,8 @@ class Journal:
                 m = json.loads(meta)
                 signals.append(dict(start=t,finish=f,approx=est,dev=m["dev"],label=m["title"],source=m["source"]))
             items.append(dict(id=ident,start=start,finish=finish,approx=approx,legacy=legacy,
-                              info=info,notes=json.loads(notes),closed=closed,rev=rev,duration=length,
+                              info=info,notes=notes,closed=closed,rev=rev,duration=length,
+                              routine=routine,canClassify=editable,
                               signals=signals,inPeriod=inside))
         self.link_coincident(items, cid)
         total = end = 0
@@ -304,7 +383,8 @@ class Journal:
         good, n = self.db.execute("SELECT sum(good),sum(n) FROM inc_health WHERE bucket>=?", (since,)).fetchone()
         return dict(now=now, since=since, items=items, stats=dict(
             availability=round(100*good/n,3) if n else None, samples=n or 0,
-            count=sum(x["inPeriod"] for x in items), completed=len(lengths), seconds=total,
+            count=sum(x["inPeriod"] and not x["routine"] for x in items),
+            routine=sum(x["routine"] for x in items), completed=len(lengths), seconds=total,
             mttr=round(sum(lengths)/len(lengths)) if lengths else None,
             repeated=targets.most_common(5), equipment=ports.most_common(5)))
 

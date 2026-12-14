@@ -12,6 +12,7 @@ LINE Notify 已於 2025-03-31 停止服務，LINE 要用官方帳號的 Messagin
 """
 import json, os, random, re, smtplib, socket, ssl, struct, subprocess, threading, time, urllib.error, urllib.request
 from collections import deque
+from datetime import datetime, time as clock, timedelta
 from concurrent.futures import ThreadPoolExecutor
 from email.mime.text import MIMEText
 from email.header import Header
@@ -174,6 +175,32 @@ def monitor_policy(d):
     return {**p, "mode": mode}
 
 
+def office_desktop(d):
+    """Manual schedules, always-on PCs and other device types keep their own rules."""
+    p = d.get("monitorPolicy") or {}
+    return (d.get("type") == "end" and d.get("kind") == "PC 桌機"
+            and isinstance(p, dict) and p.get("mode") in (None, "", "auto")
+            and not any(k in p for k in ("days", "start", "end"))
+            and not d.get("off") and d.get("ping") is not False)
+
+
+def office_window(start):
+    """Local calendar dates, so a weekend or daylight-saving change cannot shift the window."""
+    if not start:
+        return None
+    dt = datetime.fromtimestamp(start)
+    if dt.weekday() >= 5 or (dt.hour, dt.minute) < (16, 30):
+        return None
+    day = dt.date() + timedelta(days=3 if dt.weekday() == 4 else 1)
+    return (int(datetime.combine(day, clock(7, 30)).timestamp()),
+            int(datetime.combine(day, clock(10, 0)).timestamp()))
+
+
+def office_return(start, finish):
+    window = office_window(start)
+    return bool(window and finish and window[0] <= finish <= window[1])
+
+
 def policy_reason(d, now, since=None):
     p = monitor_policy(d)
     mode = p["mode"]
@@ -199,9 +226,10 @@ def policy_reason(d, now, since=None):
 
 class Monitor:
     """保留原始上下線紀錄，只有進入告警狀態才通知，且須配對才能通知恢復。"""
-    def __init__(self):
+    def __init__(self, office_waits=None):
         self.lock = threading.RLock()
-        self.previous = {"ping": {}, "snmp": {}}
+        self.office = dict(office_waits or {})
+        self.previous = {"ping": {did:(True,False) for did in self.office}, "snmp": {}}
         self.decisions = {}
 
     def update(self, source, devices, ping, snmp, parents, now, fails, emit):
@@ -211,7 +239,12 @@ class Monitor:
                 pg, ld = ping.get(did, {}), snmp.get(did, {})
                 reasons[did] = rr = {}
                 if pg.get("st") == "down":
-                    rr["ping"] = policy_reason(d, now, pg.get("firstFail") or pg.get("since") or now)
+                    since = pg.get("firstFail") or pg.get("since") or now
+                    rr["ping"] = policy_reason(d, now, since)
+                    if office_desktop(d) and rr["ping"] in ("", "schedule"):
+                        window = office_window(self.office.get(did) or pg.get("firstFail") or pg.get("since"))
+                        if window and now <= window[1]:
+                            rr["ping"] = "office"
                 if ld.get("up") is False and ld.get("via") != "local":
                     rr["snmp"] = policy_reason(d, now, ld.get("downSince") or now)
                     if not rr["snmp"] and d.get("monitorPolicy") and ld.get("misses", fails) < fails:
@@ -220,7 +253,7 @@ class Monitor:
                     state[did] = {"reason": "" if "" in rr.values() else next(iter(rr.values()))}
             # 僅合併有明確上游、確定無回應的終端。上游 Ping 正常但管理協定失敗時不合併。
             for did, parent in parents.items():
-                if did not in state or state[did]["reason"] or parent not in state or state[parent]["reason"]: continue
+                if did not in state or state[did]["reason"] not in ("", "office") or parent not in state or state[parent]["reason"]: continue
                 if ping.get(parent, {}).get("st") in ("up", "slow") or snmp.get(parent, {}).get("up"): continue
                 state[did] = {"reason": "upstream", "root": parent}
             self.decisions = state
@@ -229,7 +262,11 @@ class Monitor:
             samples = ping if source == "ping" else snmp
             for did, sample in samples.items():
                 d = devices.get(did)
-                if not d or sample.get("via") == "local" or sample.get("st") == "wait": continue
+                if not d or sample.get("via") == "local": continue
+                if sample.get("st") == "wait":
+                    if source == "ping" and did in self.office:
+                        current[did] = (True, False)
+                    continue
                 down = source in reasons[did]
                 reason = reasons[did].get(source) if down else policy_reason(d, now)
                 if state.get(did, {}).get("root"): reason = "upstream"
@@ -247,10 +284,17 @@ class Monitor:
                     if was_down:
                         kind = ("up" if source == "ping" else "snmp_up") if notified and not reason else "online"
                     notified = False
+                if source == "ping":
+                    if down and reason == "office" and not notified:
+                        self.office.setdefault(did, sample.get("firstFail") or sample.get("since") or now)
+                    else:
+                        self.office.pop(did, None)
                 current[did] = (down, notified)
                 if not kind: continue
                 ev = {"kind": kind, "dev": did, "name": d.get("name") or d.get("ip"),
                       "ip": sample.get("ip") or d.get("ip"), "ts": now, "source": source}
+                if source == "ping" and reason == "office" and did in self.office:
+                    ev["officeSince"] = self.office[did]
                 if reason == "upstream":
                     ev["root"] = state[did]["root"]
                 if kind in ("online", "offline"):

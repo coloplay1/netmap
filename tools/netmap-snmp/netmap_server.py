@@ -36,7 +36,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.37"
+VERSION = "1.20.38"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -1017,6 +1017,7 @@ class Store:
             project = _pack_project(project)
             before = s.project
             s.project = project; s.rev += 1
+            s.journal.use_project(project)
             _write_json_atomic(os.path.join(s.dir, "project.json"), {"rev": s.rev, "savedAt": time.strftime("%Y-%m-%dT%H:%M:%S"), "project": project})
             if s.rev % 20 == 0:  # 定期留一份備份並清理舊檔
                 bk = os.path.join(s.dir, "backup"); os.makedirs(bk, exist_ok=True)
@@ -2902,7 +2903,7 @@ class Service:
         s.auth = Auth()
         s.notifier = na.Notifier(lambda: s.store.settings.get("alerts"), s.resolve_channel, log)
         s.pinger = na.Pinger(lambda: [d for d in s.store.project.get("devices", []) if not d.get("demo")], lambda: s.store.settings, s.emit, log, alive=s.alive_hint, resolve=s.resolve_target)
-        s.monitor = na.Monitor()
+        s.monitor = na.Monitor(s.store.journal.office_waits())
         s.pinger.on_cycle = s.poller.on_cycle = s.monitor_cycle
         s.linkwatch = LinkWatch()
         s.localstorm = localstorm.Monitor(s.emit)
@@ -2913,7 +2914,7 @@ class Service:
         ok = s.store.project_switch(pid)
         if ok:
             s.linkwatch.stop()
-            s.monitor = na.Monitor()
+            s.monitor = na.Monitor(s.store.journal.office_waits())
             s.restart_localstorm()
             s.poller.reset(); s.pinger.reset(); s._macip = (0, {}); s._dnsc = {}
             try: s.poller.poke()

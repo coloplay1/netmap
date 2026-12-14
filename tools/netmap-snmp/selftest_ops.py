@@ -597,6 +597,93 @@ def test_monitor_policy():
 
 test_monitor_policy()
 
+def test_office_routine():
+    from datetime import datetime
+    import sqlite3, json
+    import netmap_alert as na
+    from netmap_incidents import Journal
+    def at(day,hour,minute=0,second=0):
+        return int(datetime(2026,12,day,hour,minute,second).timestamp())
+    fri, early, mon = at(11,16,30), at(14,7,30), at(14,10)
+    for start,finish,expected in [
+        (fri,early,True),(fri-1,early,False),(fri,early-1,False),
+        (fri,mon,True),(fri,mon+1,False),(fri,at(15,8),False),
+        (fri,at(11,17),False),(fri,at(12,9),False),(at(14,22),at(15,8),True),
+        (at(14,9),at(14,9,30),False)]:
+        assert na.office_return(start,finish) is expected
+    desk=dict(id="pc",type="end",kind="PC 桌機",name="Office demo")
+    for item in [dict(desk,kind="伺服器"),dict(desk,kind="筆電"),dict(desk,type="sw"),
+                 dict(desk,monitorPolicy=dict(mode="always")),dict(desk,monitorPolicy=dict(mode="schedule")),
+                 dict(desk,ping=False)]:
+        assert not na.office_desktop(item)
+    assert na.office_desktop(desk) and na.office_desktop(dict(desk,monitorPolicy=dict(mode="auto")))
+    db=sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,ts,kind,data)")
+    project={"devices":[desk],"cables":[]}
+    journal=Journal(db)
+    def sync(legacy=False):
+        journal.sync(project,lambda p:{},legacy)
+    def add(e):
+        db.execute("INSERT INTO events(ts,kind,data) VALUES(?,?,?)",(e["ts"],e["kind"],json.dumps(e)))
+    def raw(t,k):
+        add(dict(ts=t,kind=k,dev="pc",source="ping"))
+    def report():
+        return journal.report(mon,7)
+    raw(at(11,17,15),"down")
+    raw(at(14,9,15),"up")
+    sync(True)
+    item=report()["items"][0]
+    assert item["legacy"] and item["routine"] and item["duration"]==230400
+    assert report()["stats"]["count"]==report()["stats"]["seconds"]==0
+    assert not report()["stats"]["repeated"] and not journal.summary(mon)["devices"]
+    assert not journal.summary(mon)["pending"] and not journal.report(mon,1)["items"]
+    journal.edit(dict(id=1,rev=0,routine=False))
+    assert journal.summary(mon)["pending"]==1 and report()["stats"]["seconds"]==230400
+    journal.edit(dict(id=1,rev=1,routine=True))
+    assert not journal.summary(mon)["pending"] and db.execute("SELECT count(*) FROM events").fetchone()[0]==2
+    journal.use_project(dict(project,repairs=[dict(incidentId=1)]))
+    assert not report()["items"][0]["canClassify"] and journal.summary(mon)["pending"]==1
+    journal.use_project(project)
+    db.execute("DELETE FROM events")
+    db.execute("DELETE FROM inc_signals")
+    db.execute("DELETE FROM incidents")
+    db.execute("UPDATE inc_cursor SET last=0")
+    events=[]
+    def emit(ev):
+        add(ev);sync();events.append(ev["kind"])
+    def tick(t,since=None):
+        sample=dict(st="up") if not since else dict(st="down",firstFail=since)
+        monitor.update("ping",{"pc":desk},{"pc":sample},{},{},t,2,emit)
+    monitor=na.Monitor()
+    tick(fri+30,fri)
+    tick(at(12,12),fri)
+    assert not report()["items"] and events==["offline"]
+    monitor=na.Monitor(journal.office_waits())
+    tick(at(14,9,10),at(14,9))
+    tick(mon)
+    assert events==["offline","online"] and report()["items"][0]["routine"]
+    assert not journal.office_waits()
+    start=at(14,16,30)
+    tick(start+40,start)
+    tick(at(15,10),start)
+    tick(at(15,10,0,1),start)
+    tick(at(15,10,10),start)
+    tick(at(15,10,11))
+    assert events[-3:]==["offline","down","up"]
+    assert journal.summary(at(15,11))["pending"]==1
+    assert not report()["items"][0]["routine"]
+    tick(at(16,9,30),at(16,9,29))
+    assert events[-1]=="down"
+    tick(at(16,10))
+    tick(at(16,17,1),at(16,17))
+    tick(at(16,17,5))
+    assert report()["items"][0]["duration"]==300 and not report()["items"][0]["routine"]
+    assert journal.summary(at(16,18))["pending"]==3
+    db.close()
+    print("Office shutdown / weekend / history / override / late and new failures OK")
+
+test_office_routine()
+
 def test_incident_journal():
     import tempfile, time, json
     import netmap_server as server
