@@ -1,8 +1,8 @@
 {
- "web": "3.67.1",
- "exe": "1.20.36",
+ "web": "3.67.2",
+ "exe": "1.20.37",
  "date": "2026-12-14",
- "title": "印表機延遲告警、短暫離線折疊與同時段事故提示",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.36.exe",
+ "title": "平面圖依所選模式固定顯示卡片資訊",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.37.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

@@ -202,6 +202,43 @@ module.exports=async browser=>{
       const standard=visible('.pvuser')&&visible('.pvip')&&!visible('.pvpath');
       mode('detail');
       const detail=visible('.pvpath')&&tile(seat).querySelector('.pvip').textContent===two.ip;
+      // Test an unselected, healthy card too. The old zoom rules exempted alarms.
+      const prior={ip:ap.ip,user:ap.user,x:ap.plan.x};
+      ap.user='AP Owner';ap.ip='192.0.2.88';ui.live.ping[ap.id]={st:'up'};
+      const shown=(node,selector)=>node.querySelector(selector)?.getBoundingClientRect().height>0;
+      const theme=()=>document.querySelector('[data-pl="theme"]').click();
+      for(const smart of [false,true]){
+        if(plSmart()!==smart)theme();
+        for(const k of ['standard','detail']){
+          mode(k);
+          for(const z of [.25,.44,.5,.56,.74,.75,1,3]){
+            planZoomAt(z);
+            for(const d of [seat,ap]){
+              const n=tile(d);
+              if(n.dataset.density!==k||!shown(n,'.pvuser')||!shown(n,'.pvip')||n.classList.contains('pmtiny'))
+                throw Error('missing fields '+[smart,k,z,d.id,n.dataset.density]);
+              if(d===seat&&shown(n,'.pvpath')!==(k==='detail'))throw Error('upstream visibility');
+              if(n.querySelector('.pvface').scrollHeight>n.offsetHeight+1)throw Error('card clipped');
+              if(z===.56&&d===ap&&n.querySelector('.pvip').getBoundingClientRect().height<11)
+                throw Error('unnecessarily small IP')
+            }
+          }
+          planZoomAt(.56);
+          ap.plan.x=seat.plan.x+110;renderPlan();
+          if(tile(seat).getBoundingClientRect().right>tile(ap).getBoundingClientRect().left||
+             !shown(tile(ap),'.pvip')||!shown(tile(seat),'.pvuser'))throw Error('dense cards');
+          ap.plan.x=prior.x;renderPlan()
+        }
+        if(smart){
+          document.querySelector('[data-pl="noip"]').click();
+          if(visible('.pvip')||visible('.pvuser')||!visible('.pvpath'))throw Error('privacy setting');
+          document.querySelector('[data-pl="noip"]').click();
+          if(!visible('.pvip')||!visible('.pvuser'))throw Error('restore fields')
+        }
+      }
+      ap.ip=prior.ip;ap.user=prior.user;delete ui.live.ping[ap.id];theme();
+      mode('compact');mode('detail');
+
       planZoomAt(3);
       const expanded=tile(ap).dataset.density==='detail';
       planZoomAt(1);
@@ -217,7 +254,7 @@ module.exports=async browser=>{
     });
     assert.deepEqual(cards,{compact:true,wall:true,standard:true,detail:true,expanded:true,clear:true,summary:true,inside:true,same:true,topology:true});
     assert.deepEqual(errors,[]);
-    console.log('  ✓ 三種座位卡、隔板避讓、放大展開、詳情位置、多孔接線、座標保留與拓樸定位')
+    console.log('  ✓ 三種座位卡、隔板避讓、雙主題八種倍率固定欄位、隱私切換、詳情位置、多孔接線、座標保留與拓樸定位')
     const iso=await p.evaluate(()=>{
       const pl=curPlan(),id=pl.id;
       const seat=S.devices.find(d=>d.type==='seat'&&planInfo(d).pcs.length>=2);
