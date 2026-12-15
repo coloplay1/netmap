@@ -2,7 +2,7 @@
 import json
 import time
 from collections import Counter
-from netmap_alert import DESKTOP_GRACE, office_desktop, office_return
+from netmap_alert import DESKTOP_GRACE, office_desktop, office_return, monitor_policy
 
 WINDOW = 120
 INFRA = {"fw", "router", "sw", "ap", "hub"}
@@ -80,6 +80,9 @@ class Journal:
         self.db = db
         self.cache = None
         self.project = {}
+        self.next_archive = 0
+        db.execute("""CREATE TABLE IF NOT EXISTS inc_stability(
+            dev TEXT PRIMARY KEY,since INTEGER,last INTEGER,gap INTEGER,identity TEXT,ip TEXT)""")
         db.execute("CREATE TABLE IF NOT EXISTS inc_office(dev TEXT PRIMARY KEY, eid INTEGER, since INTEGER, info TEXT)")
         self._summary = None
         db.execute("""CREATE TABLE IF NOT EXISTS incidents(
@@ -112,7 +115,7 @@ class Journal:
         """Return the record-only category (or None) and whether manual correction is allowed."""
         devices, repairs = ctx
         if (not finish or closed or approx or cid in repairs or info.get("dependent")
-                or info["source"] != "ping" or info["infra"] or notes.get("updated")):
+                or info["source"] != "ping" or info["infra"] or notes.get("updated") or notes.get("archive") or notes.get("reopened")):
             return None, False
         # A later change of monitoring policy must not revoke a human decision.
         if "routine" not in notes and (info["dev"] not in devices or info.get("officeEligible") is False):
@@ -263,7 +266,123 @@ class Journal:
         self.db.execute("DELETE FROM inc_signals WHERE incident IN (SELECT id FROM incidents WHERE finish<?)", (cutoff,))
         self.db.execute("DELETE FROM incidents WHERE finish<?", (cutoff,))
 
+    @staticmethod
+    def archive_hours(d):
+        if d.get("type") == "ap":
+            return 72
+        if d.get("type") == "end":
+            if d.get("kind") in ("IP Phone", "IP Cam"):
+                return 72
+            if d.get("kind") in ("PC 桌機", "筆電", "手機", "印表機", "投影機", "智慧電視", "遊戲機", "智慧家電", "其他"):
+                return 24
+        return 0
+
+    @staticmethod
+    def identity(d):
+        return encode([d.get(k) for k in ("type", "kind", "ip", "mac", "track", "dnsname", "name")])
+
+    def observe(self, ping, snmp, now, interval):
+        # Require a direct reply from each cycle, including before a down alarm is raised.
+        gap = max(5, int(interval)) + 60
+        previous = {r[0]: r[1:] for r in self.db.execute("SELECT dev,since,last,gap,identity,ip FROM inc_stability")}
+        writes = []
+        for d in self.project.get("devices", []):
+            did = d["id"]
+            p = ping.get(did) or {}
+            last = p.get("last")
+            if (not self.archive_hours(d) or d.get("demo") or not last or not 0 <= now-last <= gap
+                    or p.get("st") != "up" or p.get("fails") or p.get("lastReply") != last
+                    or p.get("rtt") is None or not p.get("ip") or (snmp.get(did) or {}).get("up") is False):
+                continue
+            identity = self.identity(d)
+            old = previous.pop(did, None)
+            since = last
+            if old and old[3:] == (identity, p["ip"]) and 0 <= last-old[1] <= min(gap, old[2]):
+                since = old[0]
+            writes.append((did, since, last, gap, identity, p["ip"]))
+        self.db.executemany("DELETE FROM inc_stability WHERE dev=?", [(k,) for k in previous])
+        self.db.executemany("INSERT OR REPLACE INTO inc_stability VALUES(?,?,?,?,?,?)", writes)
+        if writes and now >= self.next_archive:
+            for cid, rule in self.archive_candidates(now).items():
+                if rule["ready"]:
+                    self.archive(cid, now, rule, "auto")
+            self.next_archive = now + 300
+
+    def archive_candidates(self, now):
+        devices = {d["id"]:d for d in self.project.get("devices", [])}
+        ctx = self.office_context()
+        stable = {dev:(since,last,identity) for dev,since,last,gap,identity in self.db.execute(
+            "SELECT dev,since,last,gap,identity FROM inc_stability") if 0 <= now-last <= gap}
+        # Include open child signals even when their primary case already recovered.
+        busy = set()
+        upstream = {}
+        recent = Counter()
+        for raw, start, finish in self.db.execute("SELECT info,start,finish FROM inc_signals"):
+            signal = json.loads(raw)
+            if finish and (signal["infra"] or signal["source"] == "port"):
+                for target in signal["targets"]:
+                    upstream.setdefault(target, []).append((start,finish,signal["source"]))
+            if not finish:
+                busy.update(signal["targets"])
+                busy.add(signal["dev"])
+            elif finish >= now-7*86400 and signal["source"] == "ping" and not signal.get("dependent"):
+                recent[signal["dev"]] += 1
+        result = {}
+        for cid, start, finish, raw in self.db.execute("""SELECT id,start,finish,info FROM incidents
+                WHERE finish IS NOT NULL AND closed IS NULL AND uncertain=0 AND rev=0 AND notes='{}'"""):
+            info = json.loads(raw)
+            dev = info["dev"]
+            d = devices.get(dev, {})
+            hours = self.archive_hours(d)
+            if (not hours or d.get("demo") or monitor_policy(d)["mode"] == "disabled"
+                    or info["source"] != "ping" or info.get("dependent")
+                    or cid in ctx[1] or dev in busy or info.get("parent") in busy or recent[dev] >= 2
+                    or not start < finish <= now or (info["infra"] and d["type"] != "ap")):
+                continue
+            if self.classify(ctx, cid, start, finish, info, {}, None, False)[0]:
+                continue
+            if self.db.execute("SELECT count(*) FROM inc_signals WHERE incident=?", (cid,)).fetchone()[0] != 1:
+                continue
+            if (any(t < finish and f > start for t,f,_ in upstream.get(info.get("parent"), []))
+                    or any(src=="port" and t < finish and f > start for t,f,src in upstream.get(dev, []))):
+                continue
+            # Conservatively retain overlapping alarms that began in the same correlation window.
+            if self.db.execute("""SELECT 1 FROM incidents WHERE id!=? AND start BETWEEN ? AND ?
+                    AND start<? AND (finish IS NULL OR finish>?) LIMIT 1""",
+                    (cid,start-WINDOW,start+WINDOW,finish,start)).fetchone():
+                continue
+            sample = stable.get(dev)
+            fresh = bool(sample and sample[2] == self.identity(d) and sample[1] >= finish)
+            elapsed = sample[1]-max(finish, sample[0]) if fresh else 0
+            result[cid] = dict(hours=hours, seconds=elapsed, ready=elapsed>=hours*3600,
+                               canArchive=fresh and now-finish>=hours*3600)
+        return result
+
+    def archive(self, cid, now, rule, mode):
+        stamp = dict(at=now, mode=mode, hours=rule["hours"], seconds=rule["seconds"])
+        self.db.execute("UPDATE incidents SET rev=rev+1,notes=? WHERE id=? AND rev=0",
+                        (encode(dict(archive=stamp)),cid))
+        self._summary = None
+
+    def batch_archive(self, body, now):
+        items = body.get("items")
+        if not isinstance(items, list) or not 1 <= len(items) <= 50 or body.get("verified") is not True:
+            raise ValueError("請先預覽並確認設備已穩定連線")
+        rules = self.archive_candidates(now)
+        seen = set()
+        for x in items:
+            if (not isinstance(x,dict) or type(x.get("id")) is not int or type(x.get("rev")) is not int
+                    or x["rev"] != 0 or x["id"] in seen or not rules.get(x["id"],{}).get("canArchive")):
+                raise ValueError("事故或連線狀態已變更，請重新讀取後再預覽")
+            seen.add(x["id"])
+        for cid in seen:
+            self.archive(cid, now, rules[cid], "manual")
+
     def edit(self, body):
+        if body.get("op") == "archive":
+            return self.batch_archive(body, int(time.time()))
+        if "op" in body and body["op"] != "reopen":
+            raise ValueError("不支援的事故操作")
         cid = body.get("id")
         if type(cid) is not int or type(body.get("rev")) is not int:
             raise ValueError("事故編號或版本無效")
@@ -271,6 +390,16 @@ class Journal:
         if not row or row[0] != body["rev"] or row[3] is not None:
             raise ValueError("紀錄已更新或結案，請重新開啟")
         notes = json.loads(row[2])
+        if body.get("op") == "reopen":
+            if not notes.get("archive"):
+                raise ValueError("僅可重新開啟已歸檔事故")
+            notes["priorArchive"] = notes.pop("archive")
+            notes["reopened"] = int(time.time())
+            self.db.execute("UPDATE incidents SET rev=rev+1,notes=? WHERE id=?", (encode(notes),cid))
+            self._summary = None
+            return
+        if notes.get("archive"):
+            raise ValueError("請先重新開啟已歸檔事故")
         category, editable = self.classify(self.office_context(), cid, row[4], row[1], json.loads(row[5]), notes, row[3], row[6])
         if "routine" in body:
             if not editable or type(body["routine"]) is not bool:
@@ -309,7 +438,10 @@ class Journal:
             if info.get("dependent"):
                 continue
             if finish:
-                if self.classify(ctx, cid, start, finish, info, json.loads(notes), None, approx)[0]:
+                notes = json.loads(notes)
+                if notes.get("archive"):
+                    continue
+                if self.classify(ctx, cid, start, finish, info, notes, None, approx)[0]:
                     count -= int(start >= today)
                     continue
                 pending += 1
@@ -366,6 +498,9 @@ class Journal:
         where, params = ("id=?", (cid,)) if cid else ("(start>=? OR finish IS NULL OR closed IS NULL)", (since,))
         items, outages, lengths = [], [], []
         ctx = self.office_context()
+        rules = self.archive_candidates(now)
+        servers = {d["id"] for d in self.project.get("devices", []) if d.get("type") == "end"
+                   and d.get("kind") in ("伺服器", "虛擬伺服器", "NAS", "NAS 儲存")}
         targets, ports = Counter(), Counter()
         rows = self.db.execute("SELECT id,start,finish,uncertain,legacy,info,notes,rev,closed FROM incidents WHERE "+where+" ORDER BY start DESC,id DESC",params)
         for ident, start, finish, approx, legacy, raw, notes, rev, closed in rows:
@@ -376,7 +511,7 @@ class Journal:
             inside = bool(cid or start>=since)
             notes = json.loads(notes)
             category, editable = self.classify(ctx, ident, start, finish, info, notes, closed, approx)
-            if category and not inside:
+            if (category or notes.get("archive")) and not inside:
                 continue
             if inside and not category and info["source"] != "snmp":
                 targets[info["title"]] += 1
@@ -392,6 +527,9 @@ class Journal:
             items.append(dict(id=ident,start=start,finish=finish,approx=approx,legacy=legacy,
                               info=info,notes=notes,closed=closed,rev=rev,duration=length,
                               routine=category=="routine",short=category=="short",canClassify=editable,
+                              archiveRule=rules.get(ident),
+                              remind=bool(info["dev"] in servers and finish and not closed and not category
+                                          and not notes.get("archive") and now-finish >= 7*86400),
                               signals=signals,inPeriod=inside))
         self.link_coincident(items, cid)
         total = end = 0

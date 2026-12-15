@@ -36,7 +36,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.39"
+VERSION = "1.20.40"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -2564,6 +2564,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 with st.lock, st.db:
                     if body.get("pid") != st.pid: raise ValueError("專案已切換，請重新載入")
+                    if body.get("op") == "archive" and not st.settings.get("ping_enabled", True):
+                        raise ValueError("請先啟用 Ping 監控")
                     st.journal.edit(body)
             except ValueError as e: return s._send(409, {"error":str(e)})
             return s._send(200, {"ok":True})
@@ -2986,7 +2988,10 @@ class Service:
         try:
             with s.store.lock, s.store.db:
                 if project is s.store.project:
-                    s.store.journal.reconcile(source, pg if source == "ping" else snmp, int(time.time()))
+                    now = int(time.time())
+                    s.store.journal.reconcile(source, pg if source == "ping" else snmp, now)
+                    if source == "ping":
+                        s.store.journal.observe(pg, snmp, now, cfg.get("ping_interval") or 30)
         except Exception as e:
             _log_err("incident_restore", e)
 
@@ -3084,6 +3089,9 @@ class Service:
                     out.append(o)
                 cur["channels"] = out
         s.store.save_settings()
+        if not st.get("ping_enabled", True):
+            with s.store.lock, s.store.db:
+                s.store.db.execute("DELETE FROM inc_stability")
         if "storm_enabled" in b or "storm_pps" in b:
             with s.store.lock:
                 s.poller.detector = storms.Detector()
