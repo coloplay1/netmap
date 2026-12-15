@@ -3009,8 +3009,9 @@ const PUBLIC_URL='https://coloplay1.github.io/netmap/';
 /*VENDORS*/const VENDOR_GUIDE={"vendors":[{"id":"sonicwall","name":"SonicWall","kind":"防火牆（SonicOS 7）","match":["sonicwall"],"snmp":["Device ▸ Settings ▸ SNMP：勾選 Enable SNMP，在 View 設定唯讀 community「{COMM}」（或建立 SNMPv3 使用者）。","Network ▸ System ▸ Interfaces：編輯 LAN 介面（例如 X0），在 Management 勾選 SNMP，允許從內網查詢。","存取規則若有限制，允許 {IP} 連到防火牆的 UDP 161。"],"flow":"IPFIX（建議）／NetFlow v9／v5","flow_steps":["Device ▸ AppFlow ▸ Flow Reporting ▸ Settings：Report Connections 選 All（或 Interface-based 只報指定介面）。","External Collector 分頁：勾選「Send Flows and Real-Time Data To External Collector」（可能需要重新開機）。","External Flow Reporting Format 選 IPFIX，External Collector's IP 填 {IP}，Port 填 {NF}。","按 Generate ALL Templates 產生範本，再按 Accept。"],"doc":"https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7-1-appflow_device/Content/appflow-d-flow-reporting-user-config-netflow-v10.htm"},{"id":"fortinet","name":"Fortinet FortiGate","kind":"防火牆（FortiOS）","match":["fortinet","fortigate","fortiswitch"],"snmp":["System ▸ SNMP：開啟 SNMP Agent，新增 SNMP v1/v2c community「{COMM}」，Hosts 加入 {IP}，只勾 Accept queries（或用 SNMPv3）。","Network ▸ Interfaces：編輯 LAN 介面，Administrative Access 勾選 SNMP。"],"snmp_cli":"config system snmp sysinfo\n    set status enable\nend\nconfig system snmp community\n    edit 1\n        set name \"{COMM}\"\n        config hosts\n            edit 1\n                set ip {IP} 255.255.255.255\n            next\n        end\n        set trap-v1-status disable\n        set trap-v2c-status disable\n    next\nend","flow":"NetFlow v9（一筆含雙向流量）","flow_steps":["只能用 CLI 設定（FortiOS 7.4.2 以後可設多個收集器）。","在 LAN 介面開啟取樣（netflow-sampler）。舊版 FortiOS 是 config system netflow 底下直接 set collector-ip。"],"flow_cli":"config system netflow\n    config collectors\n        edit 1\n            set collector-ip {IP}\n            set collector-port {NF}\n        next\n    end\nend\nconfig system interface\n    edit \"internal\"\n        set netflow-sampler both\n    next\nend","doc":"https://docs.fortinet.com/document/fortigate/7.4.0/new-features/840728"},{"id":"cisco","name":"Cisco Catalyst／IOS","kind":"交換器、路由器（IOS／IOS-XE）","match":["cisco","catalyst"],"snmp":["用 ACL 限定只有 {IP} 能查詢，並開啟 LLDP（CDP 預設已開）。"],"snmp_cli":"ip access-list standard NETMAP\n permit host {IP}\nsnmp-server community {COMM} RO NETMAP\nlldp run","flow":"Flexible NetFlow v9（路由器、Catalyst 9300／9400 等；部分入門款交換器不支援）","flow_steps":["在連接內網的介面套用 flow monitor（ingress）。"],"flow_cli":"flow exporter NETMAP\n destination {IP}\n transport udp {NF}\n export-protocol netflow-v9\nflow monitor NETMAP-MON\n exporter NETMAP\n record netflow ipv4 original-input\ninterface GigabitEthernet0/1\n ip flow monitor NETMAP-MON input"},{"id":"meraki","name":"Cisco Meraki","kind":"MX 防火牆、MS 交換器","match":["meraki"],"snmp":["Organization ▸ Settings：開啟 SNMP（這是雲端的 SNMP，netmap 讀不到埠流量）。","要讓 netmap 直接讀設備：Network-wide ▸ General ▸ Reporting 開啟 SNMP，設定 community「{COMM}」，並允許 {IP}。"],"flow":"NetFlow v9（MX）","flow_steps":["Network-wide ▸ Configure ▸ General ▸ Reporting：NetFlow traffic reporting 選 Enabled。","NetFlow collector IP 填 {IP}，port 填 {NF}，儲存。","MX 只匯出經過路由或 NAT 的流量，同一個 VLAN 裡互傳的流量不會出現。"],"doc":"https://documentation.meraki.com/MX/Monitoring_and_Reporting/NetFlow_Overview"},{"id":"mikrotik","name":"MikroTik RouterOS","kind":"路由器、交換器","match":["mikrotik","routerboard"],"snmp":["IP ▸ SNMP：Enabled 打勾；Communities 改成「{COMM}」，Addresses 填 {IP}/32，只開 Read Access。"],"snmp_cli":"/snmp set enabled=yes\n/snmp community set [find default=yes] name={COMM} addresses={IP}/32 read-access=yes write-access=no","flow":"NetFlow v9／IPFIX（Traffic Flow）","flow_steps":["IP ▸ Traffic Flow：Enabled 打勾，Interfaces 選 all。","Targets 新增：Dst. Address {IP}、Port {NF}、Version 9（或 IPFIX）。"],"flow_cli":"/ip traffic-flow set enabled=yes interfaces=all\n/ip traffic-flow target add dst-address={IP} port={NF} version=9","doc":"https://manual.mikrotik.com/docs/diagnostics-monitoring-and-troubleshooting/traffic-flow/"},{"id":"ubiquiti","name":"Ubiquiti UniFi","kind":"閘道器、交換器、AP","match":["ubiquiti","unifi","ubnt"],"snmp":["UniFi Network：Settings ▸ System（或 Settings ▸ Network 依版本）找到 SNMP，開啟 SNMPv1/v2c 並設定 community「{COMM}」。","UniFi 交換器與 AP 也會套用同一組設定。"],"flow":"IPFIX（UniFi Network 9.1 以後的閘道器）","flow_steps":["Settings ▸ CyberSecure ▸ Traffic Logging：開啟 NetFlow（IPFIX）。","收集器填 {IP}，埠 {NF}。"],"doc":"https://help.ui.com/hc/en-us/articles/32201256219799"},{"id":"edgerouter","name":"Ubiquiti EdgeRouter","kind":"路由器（EdgeOS）","match":["edgerouter","edgeos"],"snmp":["System ▸ SNMP 開啟並設定 community，或用 CLI。"],"snmp_cli":"configure\nset service snmp community {COMM} authorization ro\nset service snmp community {COMM} client {IP}\ncommit ; save","flow":"NetFlow v9","flow_cli":"configure\nset system flow-accounting interface eth1\nset system flow-accounting netflow version 9\nset system flow-accounting netflow server {IP} port {NF}\ncommit ; save","flow_steps":["把 eth1 換成連接內網的介面。"]},{"id":"pfsense","name":"pfSense","kind":"防火牆","match":["pfsense","netgate"],"snmp":["Services ▸ SNMP：Enable，Read Community String 填「{COMM}」，Bind Interfaces 選 LAN。"],"flow":"NetFlow v9／IPFIX（softflowd 套件）","flow_steps":["System ▸ Package Manager 安裝 softflowd。","Services ▸ softflowd：Interface 選 LAN，Destination Host 填 {IP}，Port {NF}，NetFlow version 選 9 或 IPFIX，儲存。"]},{"id":"opnsense","name":"OPNsense","kind":"防火牆","match":["opnsense","deciso"],"snmp":["System ▸ Firmware ▸ Plugins 安裝 os-net-snmp。","Services ▸ Net-SNMP：Enable，community 填「{COMM}」。"],"flow":"NetFlow v5／v9（內建）","flow_steps":["Reporting ▸ NetFlow：Interfaces 選 LAN（可多選）。","WAN 介面若也選了，放進 Egress only 避免重複計算。","Version 選 v9，Destinations 輸入 {IP}:{NF} 後按 Enter，套用。"],"doc":"https://docs.opnsense.org/manual/how-tos/netflow_exporter.html"},{"id":"sophos","name":"Sophos Firewall","kind":"防火牆（SFOS／XGS）","match":["sophos"],"snmp":["System services ▸ SNMP（或 Administration ▸ SNMP）：開啟 Agent，新增 community「{COMM}」，Manager IP 填 {IP}，只給查詢權限。","Administration ▸ Device access：LAN zone 勾選 SNMP。"],"flow":"NetFlow v5","flow_steps":["System ▸ Administration ▸ Netflow：Add，Netflow server IP 填 {IP}，port {NF}，儲存。","只會匯出有開記錄的規則：Rules and policies ▸ Firewall rules，要統計的規則開啟 Log firewall traffic。","NetFlow v5 沒有 IPv6。"],"doc":"https://www.avanet.com/en/kb/sophos-firewall-netflow-monitoring/"},{"id":"paloalto","name":"Palo Alto Networks","kind":"防火牆（PAN-OS）","match":["palo alto","paloalto"],"snmp":["Device ▸ Setup ▸ Operations ▸ SNMP Setup：選 V2c 填 community「{COMM}」（或 V3）。","Network ▸ Network Profiles ▸ Interface Mgmt：建立允許 SNMP 的設定檔並套到 LAN 介面，Permitted IP 加 {IP}。"],"flow":"NetFlow v9","flow_steps":["Device ▸ Server Profiles ▸ NetFlow：新增，Server 填 {IP}、Port {NF}。","Network ▸ Interfaces：編輯 LAN 介面 ▸ Advanced ▸ NetFlow Profile 選剛才的設定，Commit。"]},{"id":"checkpoint","name":"Check Point","kind":"防火牆（Gaia）","match":["check point","checkpoint"],"snmp":["Gaia Portal ▸ System Management ▸ SNMP：開啟 SNMP Agent，Version 選 v2/v3，Read Only Community 填「{COMM}」。"],"flow":"NetFlow v9／IPFIX","flow_steps":["Gaia Portal ▸ Network Management ▸ NetFlow Export：新增收集器 {IP}、Port {NF}，格式選 NetFlow V9 或 IPFIX。"]},{"id":"juniper","name":"Juniper","kind":"交換器（EX）、防火牆（SRX）","match":["juniper","junos"],"snmp":["只允許 {IP} 查詢。"],"snmp_cli":"set snmp community {COMM} authorization read-only\nset snmp community {COMM} clients {IP}/32\nset protocols lldp interface all\ncommit","flow":"sFlow（EX 交換器）；SRX 用 J-Flow v9／IPFIX","flow_steps":["EX 交換器：在上行與要觀察的介面開 sFlow。"],"flow_cli":"set protocols sflow collector {IP} udp-port {SF}\nset protocols sflow sample-rate ingress 1024\nset protocols sflow interfaces ge-0/0/0\ncommit"},{"id":"aruba","name":"HPE Aruba","kind":"交換器（AOS-S／AOS-CX）","match":["aruba","hpe","procurve"],"snmp":["AOS-S（2530／2930 等）："],"snmp_cli":"snmp-server community \"{COMM}\" operator restricted\nsnmp-server host {IP} community \"{COMM}\"\nlldp run","flow":"sFlow","flow_steps":["AOS-S：設定 sFlow 收集器並在各埠開啟取樣。AOS-CX：sflow collector {IP} 後 sflow enable。"],"flow_cli":"sflow 1 destination {IP} {SF}\ninterface 1-24 sflow 1 sampling 1024\ninterface 1-24 sflow 1 polling 30"},{"id":"h3c","name":"H3C／HPE Comware","kind":"交換器、路由器","match":["h3c","comware"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read {COMM}\nlldp global enable","flow":"sFlow（交換器）／NetStream（路由器，相當於 NetFlow）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} port {SF}\ninterface GigabitEthernet1/0/1\n sflow sampling-rate 4096\n sflow flow collector 1","flow_steps":["在要觀察的埠（例如上行埠）開啟 sFlow 取樣。"]},{"id":"huawei","name":"華為 Huawei","kind":"交換器、路由器、防火牆","match":["huawei"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-agent\nsnmp-agent sys-info version v2c\nsnmp-agent community read cipher {COMM}\nlldp enable","flow":"sFlow（交換器）／NetStream（路由器、防火牆）","flow_cli":"sflow agent ip <交換器管理IP>\nsflow collector 1 ip {IP} udp-port {SF}\ninterface GigabitEthernet0/0/1\n sflow sampling collector 1\n sflow sampling rate 4096","flow_steps":["在要觀察的埠開啟 sFlow 取樣。"]},{"id":"ruckus","name":"Ruckus ICX","kind":"交換器","match":["ruckus","brocade"],"snmp":["只允許唯讀查詢。"],"snmp_cli":"snmp-server community {COMM} ro\nlldp run","flow":"sFlow","flow_cli":"sflow destination {IP} {SF}\nsflow enable\ninterface ethernet 1/1/1\n sflow forwarding","flow_steps":["在要觀察的埠開啟 sflow forwarding。"]},{"id":"tplink","name":"TP-Link Omada／JetStream","kind":"交換器、閘道器","match":["tp-link","tplink","omada"],"snmp":["單機管理：Maintenance ▸ SNMP ▸ Global Config 開啟，Community 新增「{COMM}」唯讀。","Omada 控制器：Settings ▸ Services ▸ SNMP 開啟並設定 community，會套用到所有設備。"],"flow":"部分 JetStream L2+／L3 交換器支援 sFlow；Omada 閘道器目前沒有 NetFlow","flow_steps":["支援 sFlow 的機型：Maintenance ▸ sFlow，Collector 填 {IP}、Port {SF}，再到 Sampler 在上行埠開啟取樣。"]},{"id":"zyxel","name":"Zyxel","kind":"防火牆（USG FLEX／ATP）、交換器","match":["zyxel"],"snmp":["防火牆：System ▸ SNMP 開啟，設定 Get Community「{COMM}」，Service Control 只允許 LAN。","交換器：Management ▸ SNMP（或 Advanced Application ▸ SNMP）設定唯讀 community。"],"flow":"多數機型沒有 NetFlow／sFlow；可以看埠流量（SNMP）","flow_steps":["沒有流量匯出的話，「誰在用」可以改看上游防火牆或支援 sFlow 的交換器。"]},{"id":"draytek","name":"DrayTek Vigor","kind":"路由器","match":["draytek","vigor"],"snmp":["System Maintenance ▸ SNMP：Enable SNMP Agent，Get Community 填「{COMM}」，Manager Host IP 填 {IP}。"],"flow":"沒有 NetFlow／sFlow","flow_steps":["可以看 WAN／LAN 埠流量（SNMP）；要知道誰在用，請改用支援流量匯出的設備。"]},{"id":"netgear","name":"NETGEAR","kind":"網管交換器","match":["netgear"],"snmp":["System ▸ SNMP ▸ SNMP V1/V2 ▸ Community Configuration：新增唯讀 community「{COMM}」，IP 填 {IP}。"],"flow":"部分 M4300／M4350 等支援 sFlow","flow_steps":["Monitoring ▸ sFlow：Receiver 填 {IP}、Port {SF}，在上行埠設定 Sampler。"]},{"id":"dlink","name":"D-Link","kind":"網管交換器","match":["d-link","dlink"],"snmp":["Management ▸ SNMP Settings：SNMP Global State 開啟，Community 新增「{COMM}」read only。"],"flow":"DGS-3000 以上等系列支援 sFlow","flow_steps":["支援的機型：sFlow ▸ Collector 填 {IP}、Port {SF}，並在埠上開啟 Flow Sampler。"]},{"id":"synology","name":"Synology NAS","kind":"NAS","match":["synology"],"snmp":["控制台 ▸ 終端機 & SNMP ▸ SNMP：啟動 SNMP 服務，勾選 SNMPv1/v2c，community 填「{COMM}」。","也可以改用「加入 SSH 設備…」讀流量（控制台 ▸ 終端機 開啟 SSH）。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"asus","name":"ASUS 家用路由器","kind":"家用路由器","match":["asus"],"snmp":["多數機型沒有 SNMP，請改用 netmap.exe「監控服務 ▸ 加入 SSH 設備…」。","開 SSH：系統管理 ▸ 系統設定 ▸ 啟用 SSH 選「只限 LAN」。測完不用時記得關閉。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"windows","name":"Windows 電腦／伺服器","kind":"電腦","match":["microsoft","windows"],"snmp":["設定 ▸ 系統 ▸ 選用功能 ▸ 新增「簡易網路管理通訊協定（SNMP）」。","服務（services.msc）▸ SNMP Service ▸ 安全性：新增唯讀 community「{COMM}」，「接受來自這些主機」加入 {IP}。"],"flow":"沒有流量匯出","flow_steps":[]},{"id":"linux","name":"Linux 主機","kind":"伺服器","match":["linux","ubuntu","debian","red hat","centos"],"snmp":["最簡單：用 netmap.exe「加入 SSH 設備…」讀流量，不用裝東西。","或安裝 snmpd，在 /etc/snmp/snmpd.conf 加入 rocommunity {COMM} {IP}，重新啟動 snmpd。"],"flow":"可安裝 softflowd 匯出 NetFlow","flow_cli":"sudo apt install softflowd\nsudo softflowd -i eth0 -n {IP}:{NF} -v 9"}],"common":{"snmp_tip":"建議所有設備用同一組唯讀 community（例如「{COMM}」）或同一組 SNMPv3 帳密，並只允許 netmap.exe 那台電腦（{IP}）查詢。不要用 public，也不要開寫入權限。","flow_tip":"流量匯出只要開在一台設備上就夠了（通常是防火牆，在 LAN 介面開）。同一台設備的同一份流量若在多個介面都匯出，可能會重複計算。"}};/*VENDORS_END*/
 const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
-const APP_VERSION='3.68.0',MIN_EXE='1.20.38';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.38';
+const APP_VERSION='3.68.1',MIN_EXE='1.20.39';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.39';
 const CHANGELOG=[
+ {v:'3.68.1',exe:'1.20.39',d:'2026-12-15',t:'桌機短暫離線只記錄，待確認標示逐筆更新',i:['自動策略辦公桌機 Ping 失聯 5 分鐘內恢復只記錄。符合條件的舊短斷也會移出待確認和故障統計。','已人工分類的單台紀錄不因監控策略改變而失效。改列後可查看同台剩餘待確認筆數，並前往下一筆。']},
  {v:'3.68.0',exe:'1.20.38',d:'2026-12-14',t:'辦公桌機例行關機辨識與人工分類',i:['預設桌機工作日 16:30 起離線，下一工作日 07:30～10:00 恢復，標為疑似例行關機。週五接週一，個別手動策略不變。','符合條件的既有單機紀錄也會分類。保留時間軸與 CSV，不列入待確認和故障統計。可由編輯者人工修正。']},
  {v:'3.67.2',exe:'1.20.37',d:'2026-12-14',t:'平面圖依所選模式固定顯示卡片資訊',i:['標準卡片常駐使用人與 IP，詳細卡片再顯示線號及上游埠位。縮小平面圖時保留所選欄位。','依卡片內容和座位間距調整大小，精簡模式仍可自動收合。保留隱藏使用人與 IP 的設定。']},
  {v:'3.67.1',exe:'1.20.36',d:'2026-12-14',t:'印表機延遲告警、短暫離線折疊與同時段事故提示',i:['印表機未指定策略時，連續離線滿 5 分鐘才告警。保留個別設定與上下線紀錄。','同一終端一小時內多次短暫失聯可展開檢視，統計與 CSV 仍逐筆計算。','同時段主幹埠與設備事故可互相查看，請核對實際配線。請更新 Windows 服務至 v1.20.36。']},
@@ -3356,7 +3357,7 @@ function newPorts(type,n,sfp){const out=[];
 function applyPoe(d,poe){const rj=d.ports.filter(p=>p.kind==='rj45'&&p.side!==1);rj.forEach((p,i)=>p.poe=poe==='all'||i<(+poe||0))}
 /* 舊專案讓未指定策略的辦公電腦和印表機沿用同類新設備的預設。與 netmap_alert.monitor_policy 同步。 */
 const MP_NAMES={always:'持續監控',delay:'延遲告警',schedule:'排程監控',record:'僅記錄狀態',disabled:'停用監控'};
-const MP_REASON={office:'等待上班開機',record:'一般離線',schedule:'非監控時段',delay:'等待確認',confirm:'等待確認',disabled:'停用監控',maintenance:'維護中',paused:'暫停告警',upstream:'上游異常'};
+const MP_REASON={pcGrace:'桌機離線觀察中',office:'等待上班開機',record:'一般離線',schedule:'非監控時段',delay:'等待確認',confirm:'等待確認',disabled:'停用監控',maintenance:'維護中',paused:'暫停告警',upstream:'上游異常'};
 function mpKind(d){return d.type==='end'?d.kind||'其他':d.type}
 function mpDefault(d){
   const k=mpKind(d);
@@ -3394,6 +3395,7 @@ function mpReason(d){
         end.setDate(end.getDate()+(end.getDay()===5?3:1));end.setHours(10,0,0,0);
         if(now<=end.getTime()/1000)return 'office'
       }
+      if(p.days.includes(day)&&m>=p.start&&m<p.end&&now>=first&&now-first<300)return 'pcGrace'
     }
     if(p.start!==p.end&&p.days.length&&(!p.days.includes(day)||!(p.start<p.end?m>=p.start&&m<p.end:m>=p.start||m<p.end)))return 'schedule'
   }
@@ -3441,7 +3443,7 @@ function mpQuietList(){
 function mpManage(){
   const list=S.devices.filter(mpEligible);
   modal(`<h2>設備監控策略</h2><input type="search" id="mpSearch" placeholder="搜尋筆電、設備名稱或 IP" aria-label="搜尋監控設備">
-    <p class="hint">自動策略桌機週一至五 16:30 起離線，暫緩到下一工作日 10:00。早上開機後再失聯，仍按原告警時段處理。筆電僅記錄上下線，印表機連續離線滿 5 分鐘才告警。可點選個別設備修改。批次套用會覆蓋同類型設備的自訂策略。</p><div id="mpList"></div>
+    <p class="hint">自動策略桌機週一至五 16:30 起離線，暫緩到下一工作日 10:00。上班期間短暫失聯先觀察 5 分鐘。筆電僅記錄上下線，印表機連續離線滿 5 分鐘才告警。可點選個別設備修改。批次套用會覆蓋同類型設備的自訂策略。</p><div id="mpList"></div>
     <div class="actions"><button class="btn" data-close>關閉</button></div>`);
   const draw=()=>{
     const q=$('mpSearch').value.trim().toLowerCase();
@@ -4283,8 +4285,9 @@ function renderCanvas(){updateLod();I=idx();prepFault();prepAdvisories();ui.matc
     let tags='';if(view==='icon'){const cs=d.ports.map(p=>I.cab[p.id]).filter(c=>c&&!wireShown(c)&&!tr.cabs.has(c.id));if(cs.length)tags=`<div class="ctags">${cs.slice(0,6).map(c=>`<span class="ctag" style="--k:${pairCol(c)}">${esc(c.label||'線')}</span>`).join('')}${cs.length>6?`<span class="ctag more">+${cs.length-6}</span>`:''}</div>`}
     const lb=(()=>{const ld=liveDev(d.id),pg=liveOn()&&pingOf(d);if((pg?.st==='down'||ld?.up===false)&&quietDown(d))return`<span class="lbadge off" data-quiet="${esc(mpReason(d))}" title="${esc(mpLabel(d))}">${MP_REASON[mpReason(d)]}</span>`;if(pg&&pg.st==='down')return`<span class="lbadge" title="Ping 不通 ${tDur(Date.now()/1000-pg.since)}${ld&&!ld.up?'；SNMP：'+esc(ld.err||'沒有回應'):''}">斷線</span>`;return ld&&!ld.up?`<span class="lbadge" title="SNMP：${esc(ld.err||'沒有回應')}（設備可能離線，或 SNMP 沒開）${pg&&pg.st!=='down'&&pg.st!=='wait'?'；Ping 正常':''}">${pg&&(pg.st==='up'||pg.st==='slow')?'SNMP 無回應':'無回應'}</span>`:''})()+auditBadge(d)+advBadge(d)+pingDot(d);
     const pend=(d.behind||d.pending)&&!d.ports.some(p=>I.cab[p.id])?(()=>{const h=d.behind&&S.devices.find(x=>x.id===d.behind);return`<span class="lbadge pend" data-pbadge="1" role="button" title="點一下打開待接線清單。${h?'在 '+esc(h.name)+' 後面，':''}，接在哪個孔要現場確認：右鍵「連線到其他設備…」或從埠拉線">待接線</span>`})():'';
-    const incident=ui.live?.incidents?.devices?.[d.id];
-    const lbl=`<div class="dlabel">${d.off?'<span class="lbadge offd" title="設備還在原地但已經沒作用">停用</span>':lb||pend}<b>${esc(d.name)}</b>${incident?.finish?`<button class="inc-device" data-inc-id="${incident.id}">恢復待確認</button>`:''}${vmBadgeHTML(d)}${usr?`<span class="duser" title="使用人：${esc(usr)}">👤 ${esc(usr)}</span>`:''}<small>${esc(sub)}${d.wifi&&d.wifi.ap?' · '+wifiPill(d):''}</small></div>${foot?`<div class="foot">${foot}</div>`:''}${tags}`;
+    const incidents=ui.live?.incidents,incident=incidents?.devices?.[d.id];
+    const review=incidents?.reviews?.[d.id]||(!incidents?.reviews&&incident?.finish?{id:incident.id,count:1}:null);
+    const lbl=`<div class="dlabel">${d.off?'<span class="lbadge offd" title="設備還在原地但已經沒作用">停用</span>':lb||pend}<b>${esc(d.name)}</b>${review?`<button class="inc-device" data-inc-id="${review.id}" title="查看 ${incNumber(review)}">待確認 ${review.count} 筆</button>`:''}${vmBadgeHTML(d)}${usr?`<span class="duser" title="使用人：${esc(usr)}">👤 ${esc(usr)}</span>`:''}<small>${esc(sub)}${d.wifi&&d.wifi.ap?' · '+wifiPill(d):''}</small></div>${foot?`<div class="foot">${foot}</div>`:''}${tags}`;
     const hact=`<span class="hact"><button data-act="edit" data-id="${d.id}" title="編輯" aria-label="編輯 ${esc(d.name)}">${ICON.edit}</button><button class="del" data-act="del" data-id="${d.id}" title="刪除" aria-label="刪除 ${esc(d.name)}">${ICON.del}</button></span>`;
     if(view==='icon')return`<div class="${cls.join(' ')}" data-dev="${d.id}" style="left:${d.x}px;top:${d.y}px;--tc:${tc(d.type)}${dsc(d)}"><div class="ico" data-drag="${d.id}" title="拖曳移動，雙擊展開網路埠">${devArt(d)}</div>${lbl}${hact}</div>`;
     return`<div class="${cls.join(' ')}" data-dev="${d.id}" style="left:${d.x}px;top:${d.y}px;--tc:${tc(d.type)}${dsc(d)}"><div class="plate" data-drag="${d.id}" title="拖曳移動，雙擊收成圖示"><div class="pleft"><span class="tile">${iconOf(d)}</span><span class="leds"><i></i><i></i></span></div><div class="body">${portsHTML(d,tr,m)}</div></div>${lbl}${hact}</div>`}).join('');
@@ -10101,8 +10104,10 @@ async function livePoll(){if(!SRV||lpBusy)return;lpBusy=true;clearTimeout(lpT);t
 document.addEventListener('visibilitychange',()=>{if(SRV&&!document.hidden)livePoll()});addEventListener('online',()=>{if(SRV)livePoll()});
 document.addEventListener('click',e=>{const c=e.target.closest('#liveChip.bad');if(!c)return;toast('連不到監控服務：'+(ui.liveWhy||'沒有回應')+'。正在重試…');livePoll()});
 async function livePoll0(){
+  const incRevision=ui.incRevision;
   let j=null;try{const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),15000);const r=await fetch('/api/status',{cache:'no-store',signal:ac.signal}).finally(()=>clearTimeout(tt));if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json();ui.liveErr=false;ui.liveBug=''}catch(e){ui.liveErr=true;ui.liveWhy=String(e&&e.message||e)}
-  if(j)try{if(j.pid&&SRV.pid&&j.pid!==SRV.pid){toast('專案已經切換了，重新載入…');setTimeout(()=>location.reload(),800);return}demoMerge(j);if(j.serverTime)j.clockDelta=j.serverTime-Date.now()/1000;ui.live=j;stormIndex(j);
+  if(j)try{if(j.pid&&SRV.pid&&j.pid!==SRV.pid){toast('專案已經切換了，重新載入…');setTimeout(()=>location.reload(),800);return}demoMerge(j);if(j.serverTime)j.clockDelta=j.serverTime-Date.now()/1000;if(incRevision!==ui.incRevision&&ui.live?.incidents)j.incidents=ui.live.incidents;
+    ui.live=j;stormIndex(j);
     if(j.audit_open!==ui.audSrvN){ui.audSrvN=j.audit_open;auditLoad(true).then(()=>{renderCanvas();if(ui.detail)renderInsp();updateCheckBadge()})}if(j.dns_bad!==ui.dnsBad||j.dns_ts!==ui.dnsTs){ui.dnsBad=j.dns_bad||0;ui.dnsTs=j.dns_ts||0;updateCheckBadge()}evCheck(j);if(j.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){const p=await (await fetch('/api/project',{cache:'no-store'})).json();if(p.rev!==ui.srvRev&&!srvDirty&&!srvSaving&&!busy()&&!ui.preview){S=normalize(isoLocalMerge(p.project));ui.srvRev=p.rev;I=idx();renderAll();if(unplaced())placeIfNeeded()}}
     else if(ui.view==='map'&&!busy())renderCanvas();
     if(!ui.namesT||Date.now()-ui.namesT>300000){ui.namesT=Date.now();api('/api/names').then(r=>{ui.names=r.macs||{};autoNameSync()}).catch(()=>{})}
@@ -12418,6 +12423,7 @@ function incSource(k){return {ping:'Ping',port:'網路埠',snmp:'SNMP／SSH'}[k]
 function incType(x){return x.info.source==='port'?(x.info.infra?'主幹埠離線':'網路埠離線'):x.info.source==='ping'?'設備無回應':'管理通訊無回應'}
 function incImpact(x){return new Set(x.signals.filter(s=>s.source==='ping').map(s=>s.dev)).size}
 function incState(x){
+  if(x.short)return ['short','短暫離線'];
   if(x.routine)return ['routine',x.notes.routine?'例行關機':'疑似例行關機'];
   if(x.closed)return ['closed','已結案'];
   if(x.finish)return ['review','已恢復待確認'];
@@ -12445,6 +12451,7 @@ function incBox(title,html){
 function incStats(r){
   const s=r.stats;
   return `<div class="inc-stats">${[['新事故',s.count+' 起'],['累計中斷',incDuration(s.seconds)],['平均恢復',incDuration(s.mttr)],['主幹埠可用率',s.availability==null?'—':s.availability+'%']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+  ${s.short?`<button type="button" class="btn sm" id="incShort">短暫離線 · ${s.short} 筆（僅記錄）</button>`:''}
   ${s.routine?`<button type="button" class="btn sm" id="incRoutines">查看例行關機 · ${s.routine} 筆（不計入故障）</button>`:''}
   <details class="sec-box"><summary>統計說明與常發生中斷的設備</summary>
   <p>以期間內開始的事故計算。中斷時間僅含 ${s.completed} 起可配對的埠或 Ping 事故，重疊時段只算一次。平均恢復時間按每起計算。管理通訊失敗不等同斷網。</p>
@@ -12466,7 +12473,7 @@ function incGroups(rows){
        !(x.duration>0&&x.duration<=120)||x.signals.some(s=>s.dev!==i.dev)){
       groups.push([x]);continue
     }
-    const key=JSON.stringify([i.dev,i.source,i.title,i.parent,!!x.closed,x.inPeriod]);
+    const key=JSON.stringify([i.dev,i.source,i.title,i.parent,incState(x)[0],x.inPeriod]);
     const group=recent.get(key);
     if(group&&group[0].start-x.start<=3600&&x.finish<=group[group.length-1].start){
       group.push(x)
@@ -12479,7 +12486,7 @@ function incGroups(rows){
 function incRow(x){
   return `<button type="button" class="inc-row" data-case="${x.id}">
     <span><small>${incNumber(x)} · ${incType(x)}${!x.inPeriod?' · 跨期':''}</small><b>${esc(incTitle(x))}</b>
-    <small>${incTime(x.start)}　${x.duration!=null?(x.routine?'離線 ':'中斷 ')+incDuration(x.duration):x.approx?'恢復時間不詳':''}${incImpact(x)?' · '+incImpact(x)+' 台無回應':''}</small>
+    <small>${incTime(x.start)}　${x.duration!=null?(x.routine||x.short?'離線 ':'中斷 ')+incDuration(x.duration):x.approx?'恢復時間不詳':''}${incImpact(x)?' · '+incImpact(x)+' 台無回應':''}</small>
     ${x.coincidentCount?`<small class="inc-match">同時段另有 ${x.coincidentCount} 起 · 待核對</small>`:''}</span>${incPill(x)}</button>`
 }
 function incGroupRow(group){
@@ -12506,10 +12513,10 @@ async function openIncidents(opts={}){
     if(!Array.isArray(r.items)||r.pid!==SRV.pid)throw Error('專案已切換或服務需要更新')
   }catch(e){if($('mod')===box)incBox('網路事故',`<p role="alert">${esc(e.message)}</p>`);return}
   if($('mod')!==box)return;
-  if(ui.live)ui.live.incidents=r.summary;
+  if(ui.live){ui.live.incidents=r.summary;ui.incRevision=(ui.incRevision||0)+1}
   if(id){
     if(!r.items.length){incBox('網路事故','<p>此事故已合併或已超出保存期限。</p><button class="btn" data-inc-open>查看事故清單</button>');return}
-    incDetail(r.items[0],opts);return
+    incDetail(r.items[0],opts,r.summary);return
   }
   incBox(cable?'線路事故紀錄':'網路事故',`<div class="actions">
     <select aria-label="事故期間" id="incDays">${[[1,'今日'],[7,'近 7 天'],[30,'近 30 天'],[180,'近 180 天']].map(([n,t])=>`<option value="${n}" ${days===n?'selected':''}>${t}</option>`).join('')}</select>
@@ -12517,27 +12524,29 @@ async function openIncidents(opts={}){
     ${cable?'<button class="btn sm" data-inc-open>所有線路</button>':''}</div>
     ${cable?'':incStats(r)}
     <div class="actions"><input type="search" placeholder="搜尋線號、設備、原因" aria-label="搜尋事故" id="incSearch" value="${esc(q)}">
-    <select id="incFilter" aria-label="事故狀態">${[['incidents','事故（不含例行關機）'],['routine','例行關機（含疑似）'],['all','全部紀錄'],['active','中斷中'],['unknown','恢復待查'],['review','已恢復待確認'],['closed','已結案']].map(([k,t])=>`<option value="${k}" ${k===filter?'selected':''}>${t}</option>`).join('')}</select></div>
+    <select id="incFilter" aria-label="事故狀態">${[['incidents','事故清單'],['short','短暫離線（僅記錄）'],['routine','例行關機（含疑似）'],['all','全部紀錄'],['active','中斷中'],['unknown','恢復待查'],['review','已恢復待確認'],['closed','已結案']].map(([k,t])=>`<option value="${k}" ${k===filter?'selected':''}>${t}</option>`).join('')}</select></div>
     <small>未結案的舊事故會保留在清單中，不計入本期統計。同一終端 1 小時內多次短暫離線（每次不超過 2 分鐘）可展開查看，統計與匯出保留每筆事故。</small>
     <div id="incList"></div><button id="incMore" class="btn" hidden>顯示更多</button>`);
   let rows=[],limit=40;
   const selection=()=>({cable,days:+$('incDays').value,q:$('incSearch').value,filter:$('incFilter').value});
   const draw=()=>{
     const f=selection(),k=f.q.trim().toLowerCase();
-    rows=r.items.filter(x=>(f.filter==='incidents'?!x.routine:f.filter==='all'||f.filter===incState(x)[0])&&[incNumber(x),incTitle(x),x.notes.who,x.notes.cause,x.notes.action,...x.signals.map(s=>s.label)].join(' ').toLowerCase().includes(k));
+    rows=r.items.filter(x=>(f.filter==='incidents'?!x.routine&&!x.short:f.filter==='all'||f.filter===incState(x)[0])&&[incNumber(x),incTitle(x),x.notes.who,x.notes.cause,x.notes.action,...x.signals.map(s=>s.label)].join(' ').toLowerCase().includes(k));
     const groups=incGroups(rows);
     $('incMore').hidden=groups.length<=limit;$('incCsv').disabled=!rows.length;
     $('incList').innerHTML=groups.slice(0,limit).map(incGroupRow).join('')||'<div class="sec-box">此範圍沒有符合的事故。</div>'
   };
   $('incMore').onclick=()=>{limit+=40;draw()};
+  if($('incShort'))$('incShort').onclick=()=>{$('incFilter').value='short';limit=40;draw()};
   if($('incRoutines'))$('incRoutines').onclick=()=>{$('incFilter').value='routine';limit=40;draw()};
   $('incCsv').onclick=()=>incExport(rows);
   $('incSearch').oninput=$('incFilter').onchange=()=>{limit=40;draw()};
   $('incReload').onclick=$('incDays').onchange=()=>openIncidents(selection());
   $('incList').onclick=e=>{const b=e.target.closest('[data-case]');if(b)openIncidents({...selection(),id:+b.dataset.case})};draw()
 }
-function incDetail(x,opts){
-  const edit=triCanEdit()&&!x.closed&&!x.routine,n=x.notes,ev=[];
+function incDetail(x,opts,summary){
+  const recorded=x.short||x.routine,remaining=summary?.reviews?.[x.info.dev];
+  const edit=triCanEdit()&&!x.closed&&!recorded,n=x.notes,ev=[];
   if(n.classifiedAt)ev.push([n.classifiedAt,n.routine?'人工改列例行關機':'人工改列異常事故']);
   for(const s of x.signals){
     ev.push([s.start,incSource(s.source)+' · '+s.label+'　'+(s.source==='port'?'離線':'無回應')]);
@@ -12550,8 +12559,10 @@ function incDetail(x,opts){
   incBox(incNumber(x),`<div class="actions"><button class="btn sm" id="incBack">‹ 事故清單</button>${incPill(x)}
     <span>${x.info.infra&&x.info.source==='port'?'重要 · ':''}${incType(x)}</span></div>
     <div class="sec-box"><h3>${esc(incTitle(x))}</h3>
-    <p>首次偵測　${incTime(x.start)}<br>${x.approx?'再次確認在線':'恢復時間'}　${incTime(x.finish)}<br>${x.routine?'離線':'中斷'}時間　${x.approx?'不詳，缺少恢復事件':incDuration(x.duration)}</p>
+    <p>首次偵測　${incTime(x.start)}<br>${x.approx?'再次確認在線':'恢復時間'}　${incTime(x.finish)}<br>${recorded?'離線':'中斷'}時間　${x.approx?'不詳，缺少恢復事件':incDuration(x.duration)}</p>
     <p>${incImpact(x)?'同時觀測到 '+incImpact(x)+' 台 Ping 無回應':'沒有關聯的 Ping 離線紀錄'}。關聯依配線和時間推估，實際影響與原因需由人員確認。</p>
+    ${x.short?'<p>桌機在 5 分鐘內恢復，僅保留紀錄，不列入待確認及故障統計。</p>':''}
+    ${recorded&&summary?.reviews?`<div role="status">${remaining?`這台設備另有 ${remaining.count} 筆待確認。 <button type="button" class="btn sm" data-coincident="${remaining.id}">查看 ${incNumber(remaining)}</button>`:'這台設備已無待確認紀錄。'}</div>`:''}
     ${x.routine?`<p>${n.routine?'已人工確認為例行關機。':'工作日 16:30 起離線，下一工作日 07:30～10:00 恢復。依時段推估，無法確認實際關機原因。'}保留紀錄，不列入待確認或故障統計。</p>`:''}
     ${x.legacy?'<p class="c-warn">舊事件回溯，線號和連接關係依升級時的圖面推定。</p>':''}
     ${x.info.source==='snmp'?'<p>管理通訊失敗不代表網路不通。</p>':''}</div>
@@ -12559,12 +12570,12 @@ function incDetail(x,opts){
       <p>開始和恢復時間各相差 5 秒以內。請核對配線和時間軸，兩者可能有不同原因。${x.coincidentCount>x.coincident.length?'僅列出最近 5 起。':''}</p>
       <div class="actions">${x.coincident.map(y=>`<button type="button" class="btn sm" data-coincident="${y.id}">${incNumber(y)} · ${esc(incTitle({info:y}))}</button>`).join('')}</div></div>`:''}
     <div class="actions">${c||d?'<button class="btn sm" id="incLocate">拓樸定位</button>':''}
-    ${triCanEdit()&&x.canClassify&&!ticket?`<button class="btn sm" id="incClassify">${x.routine?'改列異常事故':'改列例行關機'}</button>`:''}
-    ${triCanEdit()&&!x.routine&&(ticket||c||d)?`<button class="btn sm" id="incRepair">${ticket?'開啟維修單':'建立維修單'}</button>`:''}
+    ${triCanEdit()&&x.canClassify&&!ticket?`<button class="btn sm" id="incClassify">${recorded?'改列異常事故':'改列例行關機'}</button>`:''}
+    ${triCanEdit()&&!recorded&&(ticket||c||d)?`<button class="btn sm" id="incRepair">${ticket?'開啟維修單':'建立維修單'}</button>`:''}
     <button class="btn sm" id="incRefresh">重新讀取</button></div>
     <h3>事故時間軸</h3><div class="sec-scroll inc-events">${ev.sort((a,b)=>a[0]-b[0]).map(([t,msg])=>`<div><small>${incTime(t)}</small><span>${esc(msg)}</span></div>`).join('')}</div>
-    ${x.routine?'':'<h3>處理紀錄</h3>'}
-    ${x.routine?'':edit?`<div class="sec-form">${field('處理人','who',40)}${field('確認原因','cause',200)}
+    ${recorded?'':'<h3>處理紀錄</h3>'}
+    ${recorded?'':edit?`<div class="sec-form">${field('處理人','who',40)}${field('確認原因','cause',200)}
       <label class="sec-field sec-span">處理方式<textarea id="inc-action" rows="3" maxlength="500">${esc(n.action||'')}</textarea></label></div>
       <small>${x.finish?'填妥三個欄位後可確認結案。結案後保留歷史並移除待確認標籤。':'可先儲存處理進度，收到恢復訊號後重新讀取即可結案。'}</small>
       <div class="actions"><button class="btn" id="incSave">儲存紀錄</button><button class="btn primary" id="incClose" ${x.finish?'':'disabled'}>確認結案</button></div>
@@ -12581,11 +12592,18 @@ function incDetail(x,opts){
     if(leave())openIncidents({...opts,id:+b.dataset.coincident})
   });
   if($('incClassify'))$('incClassify').onclick=async e=>{
-    if(!triCanEdit()||!leave()||!confirm(x.routine?'將這筆紀錄改列為異常事故，恢復待確認及統計？':'確認屬於例行關機？紀錄會保留，並從待確認及故障統計移除。'))return;
+    if(!triCanEdit()||!leave()||!confirm(recorded?'將這筆紀錄改列為異常事故，恢復待確認及統計？':'確認屬於例行關機？紀錄會保留，並從待確認及故障統計移除。'))return;
     const b=e.currentTarget;b.disabled=true;
     try{
-      await api('/api/incidents',{body:{pid:SRV.pid,id:x.id,rev:x.rev,routine:!x.routine}});
-      if($('mod')===box)await openIncidents({...opts,filter:x.routine?'incidents':'routine'});
+      await api('/api/incidents',{body:{pid:SRV.pid,id:x.id,rev:x.rev,routine:!recorded}});
+      if($('mod')===box){
+        await openIncidents({...opts,filter:recorded?'incidents':'routine'});
+        if(document.querySelector(recorded?'.inc-center .inc-pill.review':'.inc-center .inc-pill.routine'))
+          toast(incNumber(x)+(recorded?' 已改列異常事故':' 已改列例行關機'),true)
+      }else if(ui.live){
+        const latest=await api('/api/incidents?'+new URLSearchParams({pid:SRV.pid,id:x.id}));
+        if(latest.pid===SRV.pid){ui.live.incidents=latest.summary;ui.incRevision=(ui.incRevision||0)+1}
+      }
       if(ui.view==='map')renderCanvas();if(ui.view==='triage')renderTriage();if(ui.view==='overview')renderOverview()
     }catch(err){b.disabled=false;toast(err.message)}
   };
