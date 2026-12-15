@@ -2,7 +2,7 @@
 import json
 import time
 from collections import Counter
-from netmap_alert import office_desktop, office_return
+from netmap_alert import DESKTOP_GRACE, office_desktop, office_return
 
 WINDOW = 120
 INFRA = {"fw", "router", "sw", "ap", "hub"}
@@ -109,25 +109,38 @@ class Journal:
         return devices, repairs
 
     def classify(self, ctx, cid, start, finish, info, notes, closed, approx):
-        """A view over existing records. Never rewrite original signals or infer power state."""
+        """Return the record-only category (or None) and whether manual correction is allowed."""
         devices, repairs = ctx
         if (not finish or closed or approx or cid in repairs or info.get("dependent")
-                or info["source"] != "ping" or info["infra"] or info["dev"] not in devices
-                or info.get("officeEligible") is False or notes.get("updated")):
-            return False, False
+                or info["source"] != "ping" or info["infra"] or notes.get("updated")):
+            return None, False
+        # A later change of monitoring policy must not revoke a human decision.
+        if "routine" not in notes and (info["dev"] not in devices or info.get("officeEligible") is False):
+            return None, False
         if self.db.execute("SELECT 1 FROM inc_signals WHERE incident=? LIMIT 1 OFFSET 1", (cid,)).fetchone():
-            return False, False
+            return None, False
         if "routine" in notes:
-            return notes["routine"], True
-        if not office_return(start, finish):
-            return False, True
-        # A separate upstream alarm may have been kept because it was already annotated.
-        for raw, in self.db.execute("""SELECT info FROM incidents WHERE start BETWEEN ? AND ?
-                AND (finish IS NULL OR finish>?) AND id!=?""", (start-WINDOW,start+WINDOW,start,cid)):
+            return ("routine" if notes["routine"] else None), True
+        # New alarms may have been emitted minutes after the first failure. Never judge
+        # them by the final few seconds between notification and recovery alone.
+        if info.get("desktopConfirmed"):
+            return None, True
+        if 0 <= finish-start <= DESKTOP_GRACE:
+            category = "short"
+        elif office_return(start, finish):
+            category = "routine"
+        else:
+            return None, True
+        for raw, t, f in self.db.execute("""SELECT info,start,finish FROM incidents
+                WHERE start BETWEEN ? AND ? AND (finish IS NULL OR finish>?) AND id!=?""",
+                (start-WINDOW,start+WINDOW,start,cid)):
             upstream = json.loads(raw)
-            if (upstream["source"] == "port" or upstream["infra"]) and related(upstream, info):
-                return False, True
-        return True, True
+            if not (upstream["source"] == "port" or upstream["infra"]):
+                continue
+            if related(upstream, info) or (upstream["source"] == "port" and upstream["infra"]
+                    and f and abs(t-start)<=5 and abs(f-finish)<=5):
+                return None, True
+        return category, True
 
     def layout(self, project, parents):
         if not self.cache or self.cache[0] is not project:
@@ -153,7 +166,7 @@ class Journal:
             if src not in ("ping", "snmp", "port"):
                 continue
             key = encode([src, ev["dev"], ev.get("port") if src == "port" else None])
-            # Keep quiet desktop transitions separate until a real morning response arrives.
+            # Keep pending desktop transitions separate until recovery or confirmation.
             if src == "ping" and ev.get("detail") != "設備清單":
                 did = ev["dev"]
                 if kind == "offline" and ev.get("officeSince") and not ev.get("root"):
@@ -164,8 +177,8 @@ class Journal:
                     wait = db.execute("SELECT eid,since,info FROM inc_office WHERE dev=?", (did,)).fetchone()
                     if wait:
                         db.execute("DELETE FROM inc_office WHERE dev=?", (did,))
-                        # An early same-shift recovery is a real interruption to review.
-                        if (kind == "online" and (office_return(wait[1], ts) or
+                        # Retain completed episodes for the history view, including brief ones.
+                        if (kind == "online" and (0 <= ts-wait[1] <= DESKTOP_GRACE or office_return(wait[1], ts) or
                                 (midnight(ts) == midnight(wait[1]) and time.localtime(wait[1]).tm_hour < 18))
                                 and office_desktop(self.layout(project, parents).devices.get(did, {}))
                                 and not db.execute("SELECT 1 FROM inc_signals WHERE key=? AND finish IS NULL", (key,)).fetchone()):
@@ -186,6 +199,8 @@ class Journal:
                 else:
                     continue
             info = self.layout(project, parents).describe(ev, src)
+            if src == "ping" and ev.get("desktopConfirmed"):
+                info["desktopConfirmed"] = True
             if src == "ping" and not legacy:
                 info["officeEligible"] = office_desktop(self.layout(project, parents).devices.get(ev["dev"], {}))
             if kind == "offline":
@@ -256,7 +271,7 @@ class Journal:
         if not row or row[0] != body["rev"] or row[3] is not None:
             raise ValueError("紀錄已更新或結案，請重新開啟")
         notes = json.loads(row[2])
-        routine, editable = self.classify(self.office_context(), cid, row[4], row[1], json.loads(row[5]), notes, row[3], row[6])
+        category, editable = self.classify(self.office_context(), cid, row[4], row[1], json.loads(row[5]), notes, row[3], row[6])
         if "routine" in body:
             if not editable or type(body["routine"]) is not bool:
                 raise ValueError("這筆事故無法調整關機分類")
@@ -264,7 +279,7 @@ class Journal:
             self.db.execute("UPDATE incidents SET rev=rev+1,notes=? WHERE id=?", (encode(notes),cid))
             self._summary = None
             return
-        if routine:
+        if category:
             raise ValueError("請先改列為異常事故")
         for key,limit in (("who",40),("cause",200),("action",500)):
             v = body.get(key,"")
@@ -286,10 +301,10 @@ class Journal:
         if self._summary and self._summary[0] == today:
             return self._summary[1]
         count = self.db.execute("SELECT count(*) FROM incidents WHERE start>=? AND info NOT LIKE ?", (today, '%"dependent":true%')).fetchone()[0]
-        pending, wires, devices = 0, {}, {}
+        pending, wires, devices, reviews = 0, {}, {}, {}
         ctx = self.office_context()
         for cid,finish,raw,start,notes,approx in self.db.execute(
-                "SELECT id,finish,info,start,notes,uncertain FROM incidents WHERE closed IS NULL ORDER BY start"):
+                "SELECT id,finish,info,start,notes,uncertain FROM incidents WHERE closed IS NULL ORDER BY start,id"):
             info = json.loads(raw)
             if info.get("dependent"):
                 continue
@@ -298,13 +313,16 @@ class Journal:
                     count -= int(start >= today)
                     continue
                 pending += 1
+                if not info["lines"]:
+                    entry = reviews.setdefault(info["dev"], {"count":0})
+                    entry.update(count=entry["count"]+1, id=cid)
             tag = {"id":cid,"finish":finish}
             for line in info["lines"]:
                 if line["id"]:
                     wires[line["id"]] = tag
             if not info["lines"]:
                 devices[info["dev"]] = tag
-        result = dict(today=count,pending=pending,wires=wires,devices=devices)
+        result = dict(today=count,pending=pending,wires=wires,devices=devices,reviews=reviews)
         self._summary = (today, result)
         return result
 
@@ -357,10 +375,10 @@ class Journal:
             length = finish-start if finish and not approx else None
             inside = bool(cid or start>=since)
             notes = json.loads(notes)
-            routine, editable = self.classify(ctx, ident, start, finish, info, notes, closed, approx)
-            if routine and not inside:
+            category, editable = self.classify(ctx, ident, start, finish, info, notes, closed, approx)
+            if category and not inside:
                 continue
-            if inside and not routine and info["source"] != "snmp":
+            if inside and not category and info["source"] != "snmp":
                 targets[info["title"]] += 1
                 if info["ports"]:
                     ports[info["name"]] += 1
@@ -373,7 +391,7 @@ class Journal:
                 signals.append(dict(start=t,finish=f,approx=est,dev=m["dev"],label=m["title"],source=m["source"]))
             items.append(dict(id=ident,start=start,finish=finish,approx=approx,legacy=legacy,
                               info=info,notes=notes,closed=closed,rev=rev,duration=length,
-                              routine=routine,canClassify=editable,
+                              routine=category=="routine",short=category=="short",canClassify=editable,
                               signals=signals,inPeriod=inside))
         self.link_coincident(items, cid)
         total = end = 0
@@ -383,7 +401,8 @@ class Journal:
         good, n = self.db.execute("SELECT sum(good),sum(n) FROM inc_health WHERE bucket>=?", (since,)).fetchone()
         return dict(now=now, since=since, items=items, stats=dict(
             availability=round(100*good/n,3) if n else None, samples=n or 0,
-            count=sum(x["inPeriod"] and not x["routine"] for x in items),
+            count=sum(x["inPeriod"] and not x["routine"] and not x["short"] for x in items),
+            short=sum(x["short"] for x in items),
             routine=sum(x["routine"] for x in items), completed=len(lengths), seconds=total,
             mttr=round(sum(lengths)/len(lengths)) if lengths else None,
             repeated=targets.most_common(5), equipment=ports.most_common(5)))

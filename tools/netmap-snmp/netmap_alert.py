@@ -175,6 +175,9 @@ def monitor_policy(d):
     return {**p, "mode": mode}
 
 
+DESKTOP_GRACE = 5 * 60
+
+
 def office_desktop(d):
     """Manual schedules, always-on PCs and other device types keep their own rules."""
     p = d.get("monitorPolicy") or {}
@@ -242,9 +245,12 @@ class Monitor:
                     since = pg.get("firstFail") or pg.get("since") or now
                     rr["ping"] = policy_reason(d, now, since)
                     if office_desktop(d) and rr["ping"] in ("", "schedule"):
-                        window = office_window(self.office.get(did) or pg.get("firstFail") or pg.get("since"))
+                        first = self.office.get(did) or pg.get("firstFail") or pg.get("since")
+                        window = office_window(first)
                         if window and now <= window[1]:
                             rr["ping"] = "office"
+                        elif not rr["ping"] and first and 0 <= now-first < DESKTOP_GRACE:
+                            rr["ping"] = "pcGrace"
                 if ld.get("up") is False and ld.get("via") != "local":
                     rr["snmp"] = policy_reason(d, now, ld.get("downSince") or now)
                     if not rr["snmp"] and d.get("monitorPolicy") and ld.get("misses", fails) < fails:
@@ -253,7 +259,7 @@ class Monitor:
                     state[did] = {"reason": "" if "" in rr.values() else next(iter(rr.values()))}
             # 僅合併有明確上游、確定無回應的終端。上游 Ping 正常但管理協定失敗時不合併。
             for did, parent in parents.items():
-                if did not in state or state[did]["reason"] not in ("", "office") or parent not in state or state[parent]["reason"]: continue
+                if did not in state or state[did]["reason"] not in ("", "office", "pcGrace") or parent not in state or state[parent]["reason"]: continue
                 if ping.get(parent, {}).get("st") in ("up", "slow") or snmp.get(parent, {}).get("up"): continue
                 state[did] = {"reason": "upstream", "root": parent}
             self.decisions = state
@@ -285,7 +291,7 @@ class Monitor:
                         kind = ("up" if source == "ping" else "snmp_up") if notified and not reason else "online"
                     notified = False
                 if source == "ping":
-                    if down and reason == "office" and not notified:
+                    if down and reason in ("office", "pcGrace") and not notified:
                         self.office.setdefault(did, sample.get("firstFail") or sample.get("since") or now)
                     else:
                         self.office.pop(did, None)
@@ -293,7 +299,9 @@ class Monitor:
                 if not kind: continue
                 ev = {"kind": kind, "dev": did, "name": d.get("name") or d.get("ip"),
                       "ip": sample.get("ip") or d.get("ip"), "ts": now, "source": source}
-                if source == "ping" and reason == "office" and did in self.office:
+                if kind == "down" and office_desktop(d):
+                    ev["desktopConfirmed"] = True
+                if source == "ping" and reason in ("office", "pcGrace") and did in self.office:
                     ev["officeSince"] = self.office[did]
                 if reason == "upstream":
                     ev["root"] = state[did]["root"]

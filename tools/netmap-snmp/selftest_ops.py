@@ -673,16 +673,87 @@ def test_office_routine():
     assert journal.summary(at(15,11))["pending"]==1
     assert not report()["items"][0]["routine"]
     tick(at(16,9,30),at(16,9,29))
+    assert events[-1]=="offline" and monitor.decisions["pc"]["reason"]=="pcGrace"
+    tick(at(16,9,33,59),at(16,9,29))
+    assert events[-1]=="offline"
+    tick(at(16,9,34),at(16,9,29))
     assert events[-1]=="down"
-    tick(at(16,10))
+    tick(at(16,9,34,36))
+    assert not report()["items"][0]["short"]  # total loss was 336 seconds
+    tick(at(16,11,0,30),at(16,11))
+    tick(at(16,11,1,6))
+    assert events[-2:]==["offline","online"] and report()["items"][0]["short"]
+    assert report()["items"][0]["duration"]==66
     tick(at(16,17,1),at(16,17))
     tick(at(16,17,5))
     assert report()["items"][0]["duration"]==300 and not report()["items"][0]["routine"]
-    assert journal.summary(at(16,18))["pending"]==3
+    assert report()["items"][0]["short"] and journal.summary(at(16,18))["pending"]==2
     db.close()
     print("Office shutdown / weekend / history / override / late and new failures OK")
 
 test_office_routine()
+
+def test_desktop_short_history():
+    import json,sqlite3
+    from datetime import datetime
+    import netmap_alert as na
+    from netmap_incidents import Journal
+    db=sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,ts,kind,data)")
+    desk=dict(id="pc",type="end",kind="PC 桌機",name="Test PC")
+    project=dict(devices=[desk])
+    j=Journal(db)
+    start=int(datetime(2026,12,8,11).timestamp())
+    def emit(k,t,dev="pc",**opts):
+        return db.execute("INSERT INTO events(ts,kind,data) VALUES(?,?,?)",
+                          (t,k,json.dumps(dict(dev=dev,**opts)))).lastrowid
+    def sync():
+        j.sync(project,lambda p:{"pc":"sw"},legacy=True)
+    def report():
+        return j.report(start+6000,7)
+    for i,span in enumerate([36,300,301,400]):
+        t=start+1000*i
+        emit("down",t);emit("up",t+span)
+    sync()
+    r=report()
+    assert r["stats"]["short"]==2 and r["stats"]["count"]==2 and r["stats"]["seconds"]==701
+    assert j.summary(start)["reviews"]["pc"]==dict(count=2,id=7)
+    j.edit(dict(id=7,rev=0,routine=True))
+    assert j.summary(start)["reviews"]["pc"]==dict(count=1,id=5)
+    j.edit(dict(id=5,rev=0,routine=True))
+    assert not j.summary(start)["reviews"] and not j.summary(start)["pending"]
+    j.edit(dict(id=1,rev=0,routine=False))
+    assert not report()["items"][-1]["short"] and j.summary(start)["pending"]==1
+    j.use_project(dict(devices=[dict(desk,monitorPolicy={"mode":"always"})]))
+    assert j.summary(start)["pending"]==2 and report()["items"][0]["routine"]
+    j.use_project(dict(project,repairs=[dict(incidentId=3)]))
+    assert not report()["items"][-2]["short"] and j.summary(start)["pending"]==2
+    j.use_project(project)
+    raw_count=db.execute("SELECT count(*) FROM events").fetchone()[0]
+    assert raw_count==8
+    j.edit(dict(id=1,rev=1,who="IT",action="inspect",cause="cable"))
+    assert not report()["items"][-1]["canClassify"]
+    project["devices"].append(dict(id="sw",type="sw",ports=[dict(id="p1")]))
+    emit("port_down",start+5000,"sw",port="p1")
+    emit("down",start+5001)
+    emit("port_up",start+5036,"sw",port="p1")
+    emit("up",start+5037)
+    sync()
+    assert all(not x["short"] for x in report()["items"] if x["start"]>=start+5000)
+    m=na.Monitor()
+    def alerts(d):
+        events=[]
+        na.Monitor().update("ping",{"pc":d},{"pc":{"st":"down","firstFail":start}}, {},{},start+30,2,events.append)
+        return events[0]["kind"]
+    assert alerts(dict(desk,kind="伺服器"))==alerts(dict(desk,monitorPolicy=dict(mode="always")))=="down"
+    assert alerts(dict(desk,monitorPolicy=dict(mode="schedule")))=="down"
+    assert alerts(desk)=="offline"
+    m.update("ping",{"pc":desk,"sw":{"type":"sw"}},{"pc":{"st":"down","firstFail":start},"sw":{"st":"down"}}, {},{"pc":"sw"},start+30,2,lambda e:None)
+    assert m.decisions["pc"]["root"]=="sw"
+    db.close()
+    print("Desktop short history / exceptions / remaining reviews / manual override OK")
+
+test_desktop_short_history()
 
 def test_incident_journal():
     import tempfile, time, json

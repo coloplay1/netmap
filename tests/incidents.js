@@ -62,6 +62,7 @@ module.exports=async p=>{
     let csvText='';
     try{
       const r=await api('/api/incidents?days=7&pid='+encodeURIComponent(SRV.pid));
+      const reviews={testpc:{id:79,count:2}};
       const x={id:80,start:10000,finish:70000,duration:60000,inPeriod:true,notes:{},rev:0,routine:true,canClassify:true,
         info:{dev:'testpc',source:'ping',title:'Office PC',lines:[],ports:[]},
         signals:[{dev:'testpc',source:'ping',label:'Office PC',start:10000,finish:70000}]};
@@ -71,7 +72,7 @@ module.exports=async p=>{
           x.routine=opt.body.routine;x.notes.routine=x.routine;x.rev++;return {ok:true}
         }
         if(!path.startsWith('/api/incidents?'))return original(path,opt);
-        return {...r,items:[structuredClone(x)],stats:{...r.stats,routine:+x.routine}}
+        return {...r,summary:{...r.summary,reviews},items:[structuredClone(x)],stats:{...r.stats,routine:+x.routine,short:+!!x.short}}
       };
       window.confirm=()=>true;
       download=(name,type,data)=>{csvText=data};
@@ -85,11 +86,20 @@ module.exports=async p=>{
       const reviewed=!x.routine&&!!$('incClose')&&!!document.querySelector('.inc-pill.review');
       await $('incClassify').onclick({currentTarget:$('incClassify')});
       const reclassified=x.routine&&x.rev===2&&!!document.querySelector('.inc-pill.routine');
+      if(!document.querySelector('[data-coincident="79"]')||!$('mod').innerText.includes('另有 2 筆'))throw Error('remaining device reviews');
+      delete reviews.testpc;
+      Object.assign(x,{routine:false,short:true,duration:36,finish:x.start+36,notes:{}});
+      await openIncidents();
+      if($('incList').querySelector('[data-case]'))throw Error('short case in default list');
+      $('incShort').click();$('incCsv').click();
+      if(!csvText.includes('短暫離線')||!$('incList').querySelector('[data-case="80"]'))throw Error('short history');
+      await openIncidents({id:80});
+      if($('incRepair')||$('incClose')||!$('mod').innerText.includes('已無待確認')||$('incClassify').innerText!=='改列異常事故')throw Error('short review state');
       ui.ro=true;await openIncidents({id:80});
       return [hidden,listed,clear,reviewed,reclassified,!$('incClassify')]
     }finally{api=original;download=saveDownload;window.confirm=oldConfirm;ui.ro=false;closeModal();renderTriage()}
   }),[true,true,true,true,true,true]);
-  console.log('  ✓ 例行關機篩選、匯出、唯讀與人工分類復原')
+  console.log('  ✓ 桌機短斷與例行關機篩選、剩餘待確認、匯出、唯讀與人工分類復原')
   const open=async()=>{
     await p.click('#triageView [data-inc-open]',{timeout:5000});
     await p.click('[data-case="'+data.id+'"]',{timeout:5000});
