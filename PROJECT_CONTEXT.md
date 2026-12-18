@@ -38,5 +38,7 @@ RackTrace 用來把設備、座位、機櫃、網路埠和實體線號對起來�
 - **短暫離線與歸檔**　符合條件的桌機短斷和例行關機只留紀錄。#21 的歸檔則保留原事故統計。相關版本狀態以交接文件為準。
 - **觀測與推論**　Ping 無回應、管理通訊失敗和實體埠離線是不同訊號。上游關聯與舊圖面回溯屬推估。缺少恢復事件時應清楚標記時間不確定。
 - **網頁與服務版本**　分別核對 [version.json](version.json)、網頁的 `APP_VERSION`、`MIN_EXE`、`EXE_VERSION` 及服務的 `VERSION`。新版服務才提供的功能要顧及舊服務與離線模式。
+- **專案存檔欄位同步**　新增專案頂層欄位時，前端須同步加入 [index.html](index.html) 的 `normalize`、`projData` 與 `isoLocalSave`／`isoLocalMerge`（相容舊版監控服務），後端須同步加入 [netmap_server.py](tools/netmap-snmp/netmap_server.py) 的 `PROJECT_KEYS` 或 `PROJECT_OPT_KEYS`，否則存檔時會被 `_pack_project` 過濾掉。
+- **保留人工排版座標**　使用者排好的設備位置不可被背景邏輯覆蓋：單台改埠／縮放、未配對框增刪單台（`drawUnz`）、拔線刪設備或重整頁面／輪詢同步時，只調整受影響的新項目或維持原位，不要自動觸發全域重排。
 
 建置、測試和文件更新步驟見 [AGENTS.md](AGENTS.md)。
