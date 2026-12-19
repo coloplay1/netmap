@@ -100,6 +100,45 @@ module.exports=async p=>{
     }finally{api=original;download=saveDownload;window.confirm=oldConfirm;ui.ro=false;closeModal();renderTriage()}
   }),[true,true,true,true,true,true]);
   console.log('  ✓ 桌機短斷與例行關機篩選、剩餘待確認、匯出、唯讀與人工分類復原')
+  await p.evaluate(async()=>{
+    const original=api,saveDownload=download;
+    let csvText='',writes=0;
+    try{
+      const r=await api('/api/incidents?days=7&pid='+encodeURIComponent(SRV.pid));
+      const x={id:81,start:10000,finish:10400,duration:400,inPeriod:true,notes:{},rev:0,
+        info:{dev:'testprinter',source:'ping',title:'Demo Printer',lines:[],ports:[]},
+        archiveRule:{canArchive:true,hours:24,seconds:3600},
+        signals:[{dev:'testprinter',source:'ping',label:'Demo Printer',start:10000,finish:10400}]};
+      api=async(path,opt)=>{
+        if(path==='/api/incidents'&&opt?.body){
+          const b=opt.body;
+          if(b.pid!==SRV.pid)throw Error('wrong project');
+          if(b.op==='archive'&&b.verified&&b.items.length===1&&b.items[0].id===81&&b.items[0].rev===0){
+            x.notes.archive={mode:'manual',at:200000};x.archiveRule=null
+          }else if(b.op==='reopen'&&b.id===81&&b.rev===1){
+            x.notes={priorArchive:x.notes.archive,reopened:300000}
+          }else throw Error('invalid archive request');
+          writes++;x.rev++;return {ok:true}
+        }
+        if(!path.startsWith('/api/incidents?'))return original(path,opt);
+        return {...r,items:[structuredClone(x)]}
+      };
+      download=(name,type,data)=>{csvText=data};
+      await openIncidents();
+      $('incBatch').click();
+      if(!$('incCommit').disabled||writes)throw Error('archive preview');
+      $('incSelect').click();await $('incCommit').onclick();
+      if(writes!==1||$('incList').querySelector('[data-case]'))throw Error('archive still pending');
+      $('incFilter').value='archived';$('incFilter').onchange();$('incCsv').click();
+      if(!csvText.includes('已人工歸檔')||!$('incList').querySelector('[data-case="81"]'))throw Error('archive history');
+      ui.ro=true;await openIncidents({id:81});
+      if($('incReopen')||$('incRepair')||$('incSave'))throw Error('archive readonly');
+      ui.ro=false;await openIncidents({id:81});
+      await $('incReopen').onclick({currentTarget:$('incReopen')});
+      if(writes!==2||!$('incSave')||$('incArchive')||!$('mod').innerText.includes('保留人工追蹤'))throw Error('reopen case')
+    }finally{api=original;download=saveDownload;ui.ro=false;closeModal();renderTriage()}
+  });
+  console.log('  ✓ 歸檔預覽、勾選確認、歸檔查詢與匯出、唯讀及重新開啟')
   const open=async()=>{
     await p.click('#triageView [data-inc-open]',{timeout:5000});
     await p.click('[data-case="'+data.id+'"]',{timeout:5000});

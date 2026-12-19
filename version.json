@@ -1,8 +1,8 @@
 {
- "web": "3.68.1",
- "exe": "1.20.39",
+ "web": "3.69.0",
+ "exe": "1.20.40",
  "date": "2026-12-15",
- "title": "桌機短暫離線只記錄，待確認標示逐筆更新",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.39.exe",
+ "title": "穩定連線後自動歸檔，歷史事故可批次整理與重新開啟",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.40.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

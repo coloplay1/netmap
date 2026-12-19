@@ -753,6 +753,111 @@ def test_desktop_short_history():
     db.close()
     print("Desktop short history / exceptions / remaining reviews / manual override OK")
 
+def test_incident_archive():
+    import json, sqlite3
+    from unittest.mock import patch
+    from netmap_incidents import Journal
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,ts,kind,data)")
+    journal = Journal(db)
+    now = 1800000000
+    day = 86400
+    devices, samples, ids = [], {}, {}
+    project = dict(devices=devices, repairs=[])
+    def add(key, kind="印表機", typ="end", age=10, finish=True, start=None):
+        devices.append(dict(id=key,name=key,type=typ,kind=kind))
+        samples[key] = dict(st="up",rtt=8,fails=0,ip="192.0.2."+str(len(samples)))
+        t = start or now-age*day+len(devices)*1000
+        for k, ts in [("down",t), ("up",t+400)]:
+            if k=="up" and not finish: continue
+            eid = db.execute("INSERT INTO events(ts,kind,data) VALUES(?,?,?)",
+                             (ts,k,json.dumps(dict(dev=key)))).lastrowid
+            if k=="down": ids[key]=eid
+    for name in ("printer","edited","ticket","gap","fail","manual","stale","changed","approx"):
+        add(name, finish=name!="approx")
+    add("pc","PC 桌機")
+    add("ap","","ap")
+    add("camera","IP Cam")
+    add("phone","IP Phone")
+    add("nas","NAS")
+    add("server","伺服器")
+    add("sw","","sw")
+    add("open",finish=False)
+    add("repeat",age=3)
+    add("overlap",start=now-5*day)
+    add("other",start=now-5*day+1)
+    for k, t in [("down",now-2*day),("up",now-2*day+400)]:
+        db.execute("INSERT INTO events(ts,kind,data) VALUES(?,?,?)",(t,k,json.dumps(dict(dev="repeat"))))
+    project["repairs"].append(dict(incidentId=ids["ticket"]))
+    add("parent","","sw",start=now-6*day)
+    add("child",start=now-6*day+250)
+    journal.sync(project,lambda p:{"child":"parent"},legacy=True)
+    journal.reconcile("ping",{"approx":{"st":"up"}},now-day)
+    journal.edit(dict(id=ids["edited"],rev=0,who="ops"))
+    journal.edit(dict(id=ids["pc"],rev=0,routine=False))
+    def observe(t):
+        for p in samples.values(): p.update(last=t,lastReply=t)
+        journal.observe(samples,{},t,3600)
+    def items(t):
+        return {x["id"]:x for x in journal.report(t,30)["items"]}
+    def refuse(body):
+        try: journal.edit(body)
+        except ValueError: return
+        raise AssertionError("invalid archive operation")
+    before=journal.report(now,30)["stats"]
+    assert not items(now)[ids["manual"]]["archiveRule"]["canArchive"]
+    observe(now)
+    after=items(now)
+    for name in ("child","ticket","edited","pc","nas","server","open","approx","repeat","overlap","other","sw"):
+        assert not after[ids[name]]["archiveRule"],name
+    assert after[ids["nas"]]["remind"] and after[ids["server"]]["remind"]
+    assert after[ids["manual"]]["archiveRule"]["canArchive"]
+    manual = dict(id=ids["manual"],rev=0)
+    batch = dict(op="archive",items=[manual],verified=True)
+    with patch("netmap_incidents.time.time",return_value=now):
+        refuse(dict(batch,verified=False))
+        refuse(dict(batch,items=[manual,manual]))
+        refuse(dict(batch,items=[manual,dict(id=ids["ticket"],rev=0)]))
+        refuse(dict(batch,items=[dict(manual,rev=1)]))
+        journal.edit(batch)
+        refuse(batch)
+        refuse(dict(manual,rev=1,who="test"))
+        assert items(now)[manual["id"]]["notes"]["archive"]["mode"]=="manual"
+        refuse(dict(manual,op="reopen"))
+        journal.edit(dict(manual,rev=1,op="reopen"))
+    pending=journal.summary(now)["pending"]
+    journal=Journal(db)
+    journal.use_project(project)
+    for h in range(1,25):
+        if h==12:
+            samples["fail"]["fails"]=1
+            gap=samples.pop("gap")
+            samples["changed"]["ip"]="192.0.2.233"
+        if h==13:
+            samples["fail"]["fails"]=0
+            samples["gap"]=gap
+        if h==24:
+            assert not items(now+23*3600)[ids["printer"]]["notes"].get("archive")
+        observe(now+h*3600)
+    result=items(now+day)
+    assert {x["id"] for x in result.values() if x["notes"].get("archive")}=={ids["printer"],ids["stale"]}
+    assert journal.summary(now+day)["pending"]==pending-2
+    assert "printer" not in journal.summary(now+day)["reviews"]
+    assert result[ids["manual"]]["notes"]["priorArchive"]["mode"]=="manual"
+    assert ids["printer"] not in {x["id"] for x in journal.report(now+day,7)["items"]}
+    assert journal.report(now+day,1,ids["printer"])["items"][0]["notes"]["archive"]["seconds"]==day
+    assert journal.report(now+day,30)["stats"]==before
+    assert not journal.archive_candidates(now+day+4000)[ids["gap"]]["canArchive"]
+    for h in range(25,73): observe(now+h*3600)
+    result=items(now+3*day)
+    for name in ("ap","camera","phone"):
+        assert result[ids[name]]["notes"]["archive"]["hours"]==72
+    assert not result[ids["manual"]]["notes"].get("archive")
+    assert journal.report(now+3*day,30)["stats"]==before
+    print("  ✓ 事故持續在線歸檔、跨重啟、保護條件、批次版本、重新開啟與統計")
+
+
+test_incident_archive()
 test_desktop_short_history()
 
 def test_incident_journal():
