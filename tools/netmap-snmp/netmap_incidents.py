@@ -2,7 +2,7 @@
 import json
 import time
 from collections import Counter
-from netmap_alert import DESKTOP_GRACE, office_desktop, office_return
+from netmap_alert import DESKTOP_GRACE, office_desktop, office_return, quiet_device
 
 WINDOW = 120
 INFRA = {"fw", "router", "sw", "ap", "hub"}
@@ -104,33 +104,43 @@ class Journal:
         return dict(self.db.execute("SELECT dev,since FROM inc_office"))
 
     def office_context(self):
-        devices = {d["id"] for d in self.project.get("devices", []) if office_desktop(d)}
+        devs = self.project.get("devices", [])
+        devices = {d["id"] for d in devs if office_desktop(d)}
+        quiet = {d["id"] for d in devs if quiet_device(d)}
         repairs = {r.get("incidentId") for r in self.project.get("repairs") or []}
-        return devices, repairs
+        return devices, quiet, repairs
 
     def classify(self, ctx, cid, start, finish, info, notes, closed, approx):
         """Return the record-only category (or None) and whether manual correction is allowed."""
-        devices, repairs = ctx
-        if (not finish or closed or approx or cid in repairs or info.get("dependent")
+        devices, quiet_devs, repairs = ctx
+        if (closed or cid in repairs or info.get("dependent")
                 or info["source"] != "ping" or info["infra"] or notes.get("updated")):
             return None, False
+        is_quiet = info["dev"] in quiet_devs
+        if not is_quiet and (not finish or approx):
+            return None, False
         # A later change of monitoring policy must not revoke a human decision.
-        if "routine" not in notes and (info["dev"] not in devices or info.get("officeEligible") is False):
+        if "routine" not in notes and not is_quiet and (info["dev"] not in devices or info.get("officeEligible") is False):
             return None, False
         if self.db.execute("SELECT 1 FROM inc_signals WHERE incident=? LIMIT 1 OFFSET 1", (cid,)).fetchone():
             return None, False
         if "routine" in notes:
-            return ("routine" if notes["routine"] else None), True
-        # New alarms may have been emitted minutes after the first failure. Never judge
-        # them by the final few seconds between notification and recovery alone.
-        if info.get("desktopConfirmed"):
+            if notes["routine"]:
+                return ("quiet" if is_quiet else "routine"), True
             return None, True
-        if 0 <= finish-start <= DESKTOP_GRACE:
-            category = "short"
-        elif office_return(start, finish):
-            category = "routine"
+        if is_quiet:
+            category = "quiet"
         else:
-            return None, True
+            # New alarms may have been emitted minutes after the first failure. Never judge
+            # them by the final few seconds between notification and recovery alone.
+            if info.get("desktopConfirmed"):
+                return None, True
+            if 0 <= finish-start <= DESKTOP_GRACE:
+                category = "short"
+            elif office_return(start, finish):
+                category = "routine"
+            else:
+                return None, True
         for raw, t, f in self.db.execute("""SELECT info,start,finish FROM incidents
                 WHERE start BETWEEN ? AND ? AND (finish IS NULL OR finish>?) AND id!=?""",
                 (start-WINDOW,start+WINDOW,start,cid)):
@@ -138,7 +148,7 @@ class Journal:
             if not (upstream["source"] == "port" or upstream["infra"]):
                 continue
             if related(upstream, info) or (upstream["source"] == "port" and upstream["infra"]
-                    and f and abs(t-start)<=5 and abs(f-finish)<=5):
+                    and f and finish and abs(t-start)<=5 and abs(f-finish)<=5):
                 return None, True
         return category, True
 
@@ -308,10 +318,10 @@ class Journal:
             info = json.loads(raw)
             if info.get("dependent"):
                 continue
+            if self.classify(ctx, cid, start, finish, info, json.loads(notes), None, approx)[0]:
+                count -= int(start >= today)
+                continue
             if finish:
-                if self.classify(ctx, cid, start, finish, info, json.loads(notes), None, approx)[0]:
-                    count -= int(start >= today)
-                    continue
                 pending += 1
                 if not info["lines"]:
                     entry = reviews.setdefault(info["dev"], {"count":0})
@@ -322,7 +332,7 @@ class Journal:
                     wires[line["id"]] = tag
             if not info["lines"]:
                 devices[info["dev"]] = tag
-        result = dict(today=count,pending=pending,wires=wires,devices=devices,reviews=reviews)
+        result = dict(today=count,pending=pending,wires=wires,devices=devices,reviews=reviews,quietFiltered=True)
         self._summary = (today, result)
         return result
 
@@ -391,8 +401,8 @@ class Journal:
                 signals.append(dict(start=t,finish=f,approx=est,dev=m["dev"],label=m["title"],source=m["source"]))
             items.append(dict(id=ident,start=start,finish=finish,approx=approx,legacy=legacy,
                               info=info,notes=notes,closed=closed,rev=rev,duration=length,
-                              routine=category=="routine",short=category=="short",canClassify=editable,
-                              signals=signals,inPeriod=inside))
+                              routine=category=="routine",short=category=="short",quiet=category=="quiet",
+                              canClassify=editable,signals=signals,inPeriod=inside))
         self.link_coincident(items, cid)
         total = end = 0
         for a,b in sorted(outages):
@@ -401,9 +411,10 @@ class Journal:
         good, n = self.db.execute("SELECT sum(good),sum(n) FROM inc_health WHERE bucket>=?", (since,)).fetchone()
         return dict(now=now, since=since, items=items, stats=dict(
             availability=round(100*good/n,3) if n else None, samples=n or 0,
-            count=sum(x["inPeriod"] and not x["routine"] and not x["short"] for x in items),
+            count=sum(x["inPeriod"] and not x["routine"] and not x["short"] and not x["quiet"] for x in items),
             short=sum(x["short"] for x in items),
-            routine=sum(x["routine"] for x in items), completed=len(lengths), seconds=total,
+            routine=sum(x["routine"] for x in items),
+            quiet=sum(x["quiet"] for x in items), completed=len(lengths), seconds=total,
             mttr=round(sum(lengths)/len(lengths)) if lengths else None,
             repeated=targets.most_common(5), equipment=ports.most_common(5)))
 

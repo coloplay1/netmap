@@ -100,6 +100,57 @@ module.exports=async p=>{
     }finally{api=original;download=saveDownload;window.confirm=oldConfirm;ui.ro=false;closeModal();renderTriage()}
   }),[true,true,true,true,true,true]);
   console.log('  ✓ 桌機短斷與例行關機篩選、剩餘待確認、匯出、唯讀與人工分類復原')
+  assert.deepEqual(await p.evaluate(async()=>{
+    const original=api, oldConfirm=window.confirm, saveDownload=download;
+    const savedInc=ui.live?.incidents, savedView=ui.view;
+    let csvText='';
+    const tmpPhone={id:'tmp_phone',name:'Test Phone',type:'end',kind:'手機',x:80,y:80,page:ui.page||0,ports:[{id:'tmp_phone_p1',label:'Wi-Fi'}]};
+    S.devices.push(tmpPhone);
+    try{
+      const r=await api('/api/incidents?days=7&pid='+encodeURIComponent(SRV.pid));
+      const qx={id:81,start:12000,finish:12600,duration:600,inPeriod:true,notes:{},rev:0,routine:false,short:false,quiet:true,canClassify:true,
+        info:{dev:'tmp_phone',source:'ping',title:'Test Phone',lines:[],ports:[]},
+        signals:[{dev:'tmp_phone',source:'ping',label:'Test Phone',start:12000,finish:12600}]};
+      api=async(path,opt)=>{
+        if(path==='/api/incidents'&&opt?.body){
+          if(opt.body.id!==81||opt.body.rev!==qx.rev||opt.body.pid!==SRV.pid)throw Error('invalid quiet classification');
+          qx.quiet=opt.body.routine;qx.notes.routine=qx.quiet;qx.rev++;return {ok:true}
+        }
+        if(!path.startsWith('/api/incidents?'))return original(path,opt);
+        return {...r,summary:{...r.summary,quietFiltered:true,reviews:{}},items:[structuredClone(qx)],stats:{...r.stats,quiet:+qx.quiet,routine:0,short:0}}
+      };
+      window.confirm=()=>true;
+      download=(name,type,data)=>{csvText=data};
+      await openIncidents();
+      const hidden=!$('incList').querySelector('[data-case]');
+      $('incQuiet').click();$('incCsv').click();
+      const listed=$('incList').innerText.includes('一般離線')&&csvText.includes('一般離線');
+      await openIncidents({id:81});
+      const detailOk=!$('incClose')&&!$('incRepair')&&$('mod').innerText.includes('僅記錄')&&$('incClassify').innerText==='改列異常事故';
+      await $('incClassify').onclick({currentTarget:$('incClassify')});
+      const promoted=!qx.quiet&&!!document.querySelector('.inc-pill.review')&&$('incClassify').innerText==='改列一般離線';
+      await $('incClassify').onclick({currentTarget:$('incClassify')});
+      const demoted=qx.quiet&&qx.rev===2&&!!document.querySelector('.inc-pill.quiet');
+      ui.ro=true;await openIncidents({id:81});
+      const roHidden=!$('incClassify');
+      ui.ro=false;closeModal();
+      setView('map');
+      ui.live=ui.live||{};
+      ui.live.incidents={reviews:{tmp_phone:{id:81,count:5}},devices:{tmp_phone:{id:81,finish:12600}}};
+      renderCanvas();
+      const legacyHidden=!document.querySelector('#devs [data-dev="tmp_phone"] .inc-device');
+      ui.live.incidents={quietFiltered:true,reviews:{tmp_phone:{id:81,count:5}},devices:{tmp_phone:{id:81,finish:12600}}};
+      renderCanvas();
+      const overrideShown=!!document.querySelector('#devs [data-dev="tmp_phone"] .inc-device');
+      return [hidden,listed,detailOk,promoted,demoted,roHidden,legacyHidden,overrideShown]
+    }finally{
+      api=original;download=saveDownload;window.confirm=oldConfirm;ui.ro=false;closeModal();
+      const idx=S.devices.findIndex(d=>d.id==='tmp_phone');if(idx>=0)S.devices.splice(idx,1);
+      if(ui.live)ui.live.incidents=savedInc;
+      setView(savedView||'triage');renderAll()
+    }
+  }),[true,true,true,true,true,true,true,true]);
+  console.log('  ✓ 手機／僅記錄設備一般離線篩選、匯出、人工改列與舊服務拓樸待確認回退')
   const open=async()=>{
     await p.click('#triageView [data-inc-open]',{timeout:5000});
     await p.click('[data-case="'+data.id+'"]',{timeout:5000});

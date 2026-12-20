@@ -755,6 +755,113 @@ def test_desktop_short_history():
 
 test_desktop_short_history()
 
+def test_quiet_device_incidents():
+    import json, sqlite3
+    from datetime import datetime
+    import netmap_alert as na
+    from netmap_incidents import Journal
+
+    phone = dict(id="ph1", type="end", kind="手機", name="Demo Phone")
+    laptop = dict(id="nb1", type="end", kind="筆電", name="Demo Laptop")
+    disabled = dict(id="dis1", type="end", kind="其他", name="Muted Node", monitorPolicy=dict(mode="disabled"))
+    vip_phone = dict(id="ph_vip", type="end", kind="手機", name="VIP Phone", monitorPolicy=dict(mode="always"))
+    unknown = dict(id="ph_new", type="end", kind="其他", name="New Phone")
+    sw = dict(id="sw", type="sw", name="SW", ports=[dict(id="p1")])
+
+    for d in (phone, laptop, dict(id="tab", type="end", kind="平板 / HMI", monitorPolicy=dict(mode="auto")),
+              dict(id="rec", type="end", kind="其他", monitorPolicy=dict(mode="record")),
+              disabled, dict(id="nop", type="end", kind="其他", ping=False),
+              dict(id="off1", type="end", kind="其他", off=True)):
+        assert na.quiet_device(d), d
+    for d in (vip_phone, unknown, dict(id="hmi_old", type="end", kind="平板 / HMI"),
+              dict(id="pc", type="end", kind="PC 桌機"), dict(id="srv", type="end", kind="伺服器"), sw):
+        assert not na.quiet_device(d), d
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE events(id INTEGER PRIMARY KEY,ts,kind,data)")
+    project = dict(devices=[phone, laptop, disabled, vip_phone, unknown, sw], cables=[])
+    j = Journal(db)
+    start = int(datetime(2026, 12, 10, 10, 0).timestamp())
+
+    def emit(k, t, dev, **opts):
+        return db.execute("INSERT INTO events(ts,kind,data) VALUES(?,?,?)",
+                          (t, k, json.dumps(dict(dev=dev, **opts)))).lastrowid
+
+    def sync():
+        j.sync(project, lambda p: {"ph1": "sw", "nb1": "sw"}, legacy=True)
+
+    def report():
+        return j.report(start + 7200, 7)
+
+    # 1. 手機一般遺留事故（finish 正常）
+    id_ph1 = emit("down", start, "ph1"); emit("up", start + 600, "ph1")
+    # 2. 筆電未配對恢復（reconcile -> approx=1）
+    id_nb1 = emit("down", start + 1000, "nb1")
+    # 3. 停用監控設備未恢復遺留事故（finish=None）
+    id_dis1 = emit("down", start + 1500, "dis1")
+    # 4. 手動改「一律告警」的手機 -> 應保留待確認與統計
+    id_vip = emit("down", start + 2000, "ph_vip"); emit("up", start + 2600, "ph_vip")
+    # 5. 尚未標成手機的設備 -> 先列入待確認，之後改 kind="手機" 應立刻消失
+    id_new = emit("down", start + 3000, "ph_new"); emit("up", start + 3600, "ph_new")
+    sync()
+    j.reconcile("ping", {"nb1": {"st": "up"}}, start + 1300)
+
+    sm = j.summary(start + 4000)
+    assert sm["quietFiltered"] is True
+    assert sm["pending"] == 2 and set(sm["reviews"]) == {"ph_vip", "ph_new"}, sm
+    assert "ph1" not in sm["devices"] and "nb1" not in sm["devices"] and "dis1" not in sm["devices"], sm
+    assert sm["today"] == 2, sm
+    r = report()
+    by_id = {x["id"]: x for x in r["items"]}
+    assert by_id[id_ph1]["quiet"] and by_id[id_nb1]["quiet"] and by_id[id_nb1]["approx"] == 1
+    assert by_id[id_dis1]["quiet"] and by_id[id_dis1]["finish"] is None
+    assert not by_id[id_vip]["quiet"] and not by_id[id_new]["quiet"]
+    assert r["stats"]["quiet"] == 3 and r["stats"]["count"] == 2 and r["stats"]["seconds"] == 1200
+
+    # 將 ph_new 的類型改為手機後，待確認與統計應立即更新且保留原始事件
+    raw_before = db.execute("SELECT count(*) FROM events").fetchone()[0]
+    project = dict(project, devices=[phone, laptop, disabled, vip_phone, dict(unknown, kind="手機"), sw])
+    j.use_project(project)
+    sm2 = j.summary(start + 4000)
+    assert sm2["pending"] == 1 and set(sm2["reviews"]) == {"ph_vip"}, sm2
+    assert report()["stats"]["quiet"] == 4 and db.execute("SELECT count(*) FROM events").fetchone()[0] == raw_before
+
+    # 人工改列為異常事故 -> 恢復待確認與統計；再改回一般離線 -> 回到 quiet
+    j.edit(dict(id=id_ph1, rev=0, routine=False))
+    sm3 = j.summary(start + 4000)
+    assert sm3["pending"] == 2 and "ph1" in sm3["reviews"], sm3
+    assert not {x["id"]: x for x in report()["items"]}[id_ph1]["quiet"]
+    j.edit(dict(id=id_ph1, rev=1, routine=True))
+    assert "ph1" not in j.summary(start + 4000)["reviews"]
+    assert {x["id"]: x for x in report()["items"]}[id_ph1]["quiet"]
+
+    # 關聯維修單的手機事故不受靜音排除，且不可切換分類
+    j.use_project(dict(project, repairs=[dict(incidentId=id_ph1)]))
+    item_rep = {x["id"]: x for x in report()["items"]}[id_ph1]
+    assert not item_rep["quiet"] and not item_rep["canClassify"] and "ph1" in j.summary(start + 4000)["reviews"]
+    j.use_project(project)
+
+    # 人工改列異常並寫入處理紀錄後，不再自動靜音
+    j.edit(dict(id=id_ph1, rev=2, routine=False))
+    j.edit(dict(id=id_ph1, rev=3, who="IT", cause="AP reset", action="checked"))
+    item_noted = {x["id"]: x for x in report()["items"]}[id_ph1]
+    assert not item_noted["quiet"] and not item_noted["canClassify"]
+
+    # 上游交換器埠同時離線時，手機事故不應歸類為 quiet（附掛上游事故或同時段主幹事故皆保留）
+    emit("port_down", start + 5000, "sw", port="p1")
+    emit("down", start + 5002, "ph1")
+    emit("port_up", start + 5100, "sw", port="p1")
+    emit("up", start + 5102, "ph1")
+    sync()
+    up_items = [x for x in report()["items"] if x["start"] >= start + 5000]
+    assert up_items and all(not x["quiet"] for x in up_items), up_items
+    assert any(s["dev"] == "ph1" for x in up_items for s in x["signals"])
+
+    db.close()
+    print("Quiet device (phone/laptop/disabled) history / override / exceptions OK")
+
+test_quiet_device_incidents()
+
 def test_incident_journal():
     import tempfile, time, json
     import netmap_server as server

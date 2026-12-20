@@ -187,6 +187,11 @@ def office_desktop(d):
             and not d.get("off") and d.get("ping") is not False)
 
 
+def quiet_device(d):
+    """Devices on record-only (phones/laptops/tablets by default) or disabled monitoring."""
+    return isinstance(d, dict) and monitor_policy(d)["mode"] in ("record", "disabled")
+
+
 def office_window(start):
     """Local calendar dates, so a weekend or daylight-saving change cannot shift the window."""
     if not start:

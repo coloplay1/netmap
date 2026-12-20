@@ -3,16 +3,16 @@
 > 新對話可直接貼上這段話
 > 請接續 GitHub 的 coloplay1/netmap。先讀主分支的 AGENTS.md、HANDOFF.md、PROJECT_CONTEXT.md 和 ROADMAP.md，核對最新版本、未合併 PR 和測試結果，簡述上次停在哪裡及下一步。依我這次的要求繼續。
 
-## 最近一次核對 · 2026-12-17（台北時間）
+## 最近一次核對 · 2026-12-20（台北時間）
 
 這是交接當時的紀錄。接手時先查 [主分支版本](https://github.com/coloplay1/netmap/blob/main/version.json)、[開啟中的 PR](https://github.com/coloplay1/netmap/pulls) 和 [Actions](https://github.com/coloplay1/netmap/actions)。若 GitHub 已有後續變更，請依最新狀態更新下表。
 
 | 項目 | 已核對的狀態 |
 | --- | --- |
-| 主分支的產品版本 | 網頁 v3.68.1、Windows 服務 v1.20.39。[#20](https://github.com/coloplay1/netmap/pull/20) 已合併，涵蓋桌機短斷與待確認筆數。 |
-| 進行中的功能 | [#21](https://github.com/coloplay1/netmap/pull/21) 在 `codex/archive-369`，目標為網頁 v3.69.0 和服務 v1.20.40。已開 PR，尚未合併或發布。 |
-| 已完成的驗證 | [GitHub Tests](https://github.com/coloplay1/netmap/actions/runs/49459001264) 通過，對應 [e2a837f](https://github.com/coloplay1/netmap/commit/e2a837f26ba8851ba53cfd13d40a16a298ee9400)。涵蓋模擬監控、桌機與手機瀏覽器、事故 API 及權限。未驗證實際辦公室內網。 |
-| 待辦 | #21 等待專案負責人決定是否正式發布。文件更新與功能發布分開處理。 |
+| 主分支的產品版本 | 網頁 v3.68.2、Windows 服務 v1.20.40。手機、筆電、平板與「僅記錄／停用監控」設備的歷史單機 Ping 離線自動歸類為「一般離線（僅記錄）」，不列入拓樸待確認標籤與故障統計，並提供舊服務前端回退。 |
+| 進行中的功能 | [#21](https://github.com/coloplay1/netmap/pull/21) 在 `codex/archive-369`，目標為網頁 v3.69.0。已開 PR，尚未合併或發布（合併前須同步把服務版本調升至 v1.20.41 以避開 v1.20.40）。 |
+| 已完成的驗證 | 本機合成資料驗證全數通過：`tools/netmap-snmp/selftest_ops.py`（含 `test_quiet_device_incidents`）與 `tests/run_server.py --serve` + `node tests/smoke.js`（桌機、手機、監控服務與 `tests/incidents.js`）。待推送後核對 GitHub Actions（Tests、Pages、Manual PDF、Windows 建置）。未驗證實際辦公室內網。 |
+| 待辦 | 確認 v3.68.2 / v1.20.40 對應 Actions 建置與發布檔；#21 仍等待專案負責人決定是否正式發布。 |
 
 ## 接續 #21
 
