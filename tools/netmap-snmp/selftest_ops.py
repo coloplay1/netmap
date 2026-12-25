@@ -59,8 +59,12 @@ with patch.object(sv.localstorm,"supported",True), patch.object(sv.localstorm,"r
         raise AssertionError("missing adapter")
     except urllib.error.HTTPError as e: assert e.code==400
     assert not call("/api/storm/local",{"enabled":False})["localStorm"]["enabled"]
-sv.pinger.cycle(); time.sleep(0.2)
-s = call("/api/status"); print("ping", s["ping"]); assert s["ping"]["d1"]["rtt"] is not None
+# 慢的 CI（特別是 Windows）第一次 Ping 偶爾逾時：最多重試三輪再判斷
+for _ in range(3):
+    sv.pinger.cycle(); time.sleep(0.2)
+    s = call("/api/status")
+    if (s["ping"].get("d1") or {}).get("rtt") is not None: break
+print("ping", s["ping"]); assert s["ping"]["d1"]["rtt"] is not None
 r = call("/api/settings", {"password": {"new": "abcdef12"}, "view_required": True}, "PUT"); assert r["auth"]["has_password"] and r["auth"]["view_links"]
 try:
     urllib.request.urlopen(urllib.request.Request(B + "/api/project", data=b"{}", method="PUT")); raise SystemExit("CSRF header not enforced")
@@ -1175,7 +1179,8 @@ def test_local_storm():
     runner=lm.Monitor(events.append, read=lambda:rows(1), reader=missing, supported=True)
     runner.configure(cfg)
     assert failed.wait(3)
-    for _ in range(80):
+    deadline=time.time()+5   # 用期限而不是固定次數：慢的機器背景執行緒要久一點才回報
+    while time.time()<deadline:
         if runner.snapshot()["detail"].get("error"): break
         time.sleep(.01)
     assert runner.snapshot()["detail"]["error"] and runner.rows[0]["counter"]

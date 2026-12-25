@@ -78,7 +78,10 @@ module.exports=async browser=>{
 }
 // 在服務測試頁的最後模擬沒有新事件的狀態更新與歷史資料，不將測試資料寫回服務。
 module.exports.service=async p=>{
-  await p.evaluate(()=>{
+  await p.evaluate(async()=>{
+    /* 停掉服務輪詢：等進行中的那一輪結束，避免它回來時蓋掉下面手動設定的即時資料 */
+    livePoll=async()=>{};
+    for(let t=Date.now();lpBusy&&Date.now()-t<10000;)await new Promise(r=>setTimeout(r,20));
     clearTimeout(lpT);
     save=()=>{};
     const orig=api,now=Math.floor(Date.now()/1000);
