@@ -31,6 +31,7 @@ jobs:
       - name: Smoke test (desktop, phone, monitoring service)
         run: |
           python tests/run_server.py --serve > server.log 2>&1 &
-          for i in $(seq 1 30); do grep -q "server ready" server.log && break; sleep 1; done
+          for i in $(seq 1 60); do grep -q "server ready" server.log && break; sleep 1; done
           cat server.log
+          grep -q "server ready" server.log || { echo "測試服務沒有啟動"; exit 1; }
           node tests/smoke.js http://127.0.0.1:18799/

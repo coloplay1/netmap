@@ -269,6 +269,8 @@ module.exports=async browser=>{
       seat.plan={id,x:350,y:300};off.plan={id,x:50,y:100};other.plan={id:'outside',x:60,y:70};
       pl.shapes=[{id:'rack',k:'rack',rack:rack.rack,x:80,y:100}];
       I=idx();ui.live={demoOnly:true,devices:{},ports:{},ping:{}};
+      /* 範例資料每 5 秒會重新產生燈號（demoTick）；固定成這裡設定的狀態，後面的點擊才不會碰巧被蓋掉 */
+      const pinned=ui.live;window.__demoLive=demoLive;demoLive=()=>pinned;
       for(const d of [one,two,rack,other,off]){d.demo=true;d.ping=true;ui.live.ping[d.id]={st:d===one?'up':'down'}}
       ui.live.ports[other.ports[0].id]={in:9999,out:99};
       ui.live.ports[rack.ports[0].id]={in:50,out:20};
@@ -316,6 +318,7 @@ module.exports=async browser=>{
       return node.isRackCab&&pt.y+stage.top<r.top&&bar.offsetWidth>0&&bar.scrollWidth<=bar.clientWidth+1&&r.right<=innerWidth+1
     }));
     await p.click('#isoExit');
+    await p.evaluate(()=>{if(window.__demoLive){demoLive=window.__demoLive;delete window.__demoLive}});
     assert.deepEqual(errors,[]);
     console.log('  ✓ 2.5D 場景統計、多孔座位、逐台定位、恢復更新、標籤優先順序、手機與空樓層')
     const visuals=await p.evaluate(()=>{
