@@ -9,10 +9,10 @@
 
 | 項目 | 已核對的狀態 |
 | --- | --- |
-| 主分支的產品版本 | 網頁 v3.68.3、Windows 服務 v1.20.41（87fe9be，[#23](https://github.com/coloplay1/netmap/pull/23) 已合併並發布）。測試固定語系與時區、只允許本機連線、改用條件等候，另有 `tests/repeat.sh`；修正關閉首頁後縮放時線路索引沒有還原的錯誤。 |
-| 進行中的功能 | [#24](https://github.com/coloplay1/netmap/pull/24) 在 `claude/iso-home-hud`，已改為以 main 為基準，目標為網頁 v3.68.4、服務 v1.20.42：2.5D 家庭模式上方狀態列新增外網下載／上傳、無線／有線裝置數、Wi-Fi 發射器在線數與最耗頻寬裝置，可點擊定位；公司模式不變。已開 PR，尚未合併或發布。<br>[#21](https://github.com/coloplay1/netmap/pull/21) 在 `codex/archive-369`，目標為網頁 v3.69.0，尚未合併或發布。v1.20.41 已被 #23 使用；若 #24 先合併，#21 要改用 v1.20.43，否則用 v1.20.42。 |
-| 已完成的驗證 | main（87fe9be）：GitHub 上的 Tests、Pages、Manual PDF 與 Windows 建置都成功，`snmp-latest` 已有 `RackTrace-Setup-1.20.41.exe`。合併前本機一般執行 3 次、用 6 個忙碌行程佔滿 CPU 連跑 7 次，都是 125/125。<br>#24：`selftest_ops.py` 通過；`tests/repeat.sh` 一般 2 次、佔滿 CPU 2 次都是 126/126（新增一項家庭狀態列測試）；已重拍 `manual/gamemode-home.jpg`；PR 的 GitHub Tests 通過。<br>#21：本機合成資料驗證全數通過（見該 PR）。以上都未驗證實際辦公室內網。 |
-| 待辦 | #24 與 #21 等待專案負責人決定是否合併。兩者會在 `version.json`、`CHANGELOG`、`manual.html` 與 ZIP 衝突，後合併的那個要重新調整版號並重建手冊與 ZIP。 |
+| 主分支的產品版本 | 網頁 v3.68.4、Windows 服務 v1.20.42（ac7d65d，[#24](https://github.com/coloplay1/netmap/pull/24) 已合併並發布）。2.5D 家庭模式上方狀態列顯示外網下載／上傳、無線／有線裝置數、Wi-Fi 發射器在線數與最耗頻寬裝置，可點擊定位；公司模式不變。前一版 v3.68.3 / v1.20.41（[#23](https://github.com/coloplay1/netmap/pull/23)）穩定化測試，並修正關閉首頁後縮放時線路索引沒有還原的錯誤。 |
+| 進行中的功能 | [#21](https://github.com/coloplay1/netmap/pull/21) 在 `codex/archive-369`，目標為網頁 v3.69.0，尚未合併或發布。v1.20.41、v1.20.42 已使用，合併前要把服務版本改成 v1.20.43，並以最新 main 重建手冊與 ZIP。 |
+| 已完成的驗證 | main（ac7d65d）：GitHub 上的 Tests、Pages、Manual PDF 與 Windows 建置都成功，`snmp-latest` 已有 `RackTrace-Setup-1.20.42.exe`，`version.json` 為 3.68.4 / 1.20.42。合併前本機 `tests/repeat.sh` 一般 2 次、佔滿 CPU 2 次都是 126/126。<br>#21：本機合成資料驗證全數通過（見該 PR）。以上都未驗證實際辦公室內網。 |
+| 待辦 | #21 等待專案負責人決定是否合併（需先調整版號）。 |
 
 ## 接續 #21
 
