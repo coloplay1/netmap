@@ -3034,7 +3034,7 @@ const MANUAL_URL=PUBLIC_URL+'manual.html';
 /* 版本紀錄：最新在最前面。exe = netmap.exe 的版本 */
 const APP_VERSION='3.68.4',MIN_EXE='1.20.40';let EXE_VERSION=window.NETMAP_SERVER?.version||'1.20.42';
 const CHANGELOG=[
- {v:'3.68.4',exe:'1.20.42',d:'2026-12-26',t:'2.5D 家庭模式上方狀態列補上外網流量與居家數據',i:['家庭模式的上方狀態列新增：外網的即時下載／上傳（數據機到路由器那條線）、無線與有線裝置數、Wi-Fi 發射器在線數，以及目前最耗頻寬的裝置；點一下就定位到那台設備。','數據機或路由器離線時，外網那格轉紅並寫出是哪一台；最耗頻寬不列入離線設備。','手機上這一列可左右滑動，右邊還有內容時會淡出提示。']},
+ {v:'3.68.4',exe:'1.20.42',d:'2026-12-26',t:'2.5D 家庭模式上方狀態列補上外網流量與居家數據',i:['家庭模式的上方狀態列新增：外網的即時下載／上傳（數據機到路由器那條線）、無線與有線裝置數、Wi-Fi 發射器在線數，以及目前最耗頻寬的裝置；點一下就定位到那台設備。','數據機或路由器離線、或兩者之間的線斷了，外網那格會轉紅並寫出原因；最耗頻寬不列入離線設備。','手機上這一列可左右滑動，右邊還有內容時會淡出提示。']},
  {v:'3.68.3',exe:'1.20.41',d:'2026-12-25',t:'修正關閉首頁後縮放圖面時線路沒有重畫',i:['開啟首頁再關閉後直接縮放或自動調整圖面時，線路會依目前專案重新繪製，不再出現程式錯誤。']},
  {v:'3.68.2',exe:'1.20.40',d:'2026-12-20',t:'手機與僅記錄／停用監控設備不再列入待確認',i:['監控策略為「僅記錄上下線」（手機、筆電、平板預設）或「停用監控」的設備，其單機 Ping 舊紀錄與既有紀錄自動歸為「一般離線（僅記錄）」，不再顯示拓樸的黃色「待確認」標示，也不計入待確認筆數或故障統計。','已結案、有維修單、已填寫處理紀錄、上游關聯或人工改列為異常事故的項目會保留追蹤；原始上下線時間軸仍可在「一般離線（僅記錄）」與 CSV 查閱。','尚未更新 Windows 服務（v1.20.40）前，網頁版亦會同步隱藏「僅記錄／停用監控」設備的拓樸待確認標示。']},
  {v:'3.68.1',exe:'1.20.39',d:'2026-12-15',t:'桌機短暫離線只記錄，待確認標示逐筆更新',i:['自動策略辦公桌機 Ping 失聯 5 分鐘內恢復只記錄。符合條件的舊短斷也會移出待確認和故障統計。','已人工分類的單台紀錄不因監控策略改變而失效。改列後可查看同台剩餘待確認筆數，並前往下一筆。']},
@@ -6212,26 +6212,27 @@ function isoHomeStats(scene){
       for(const p of d.ports){
         const c=I.cab[p.id];if(!c)continue;
         const peer=c.a===p.id?c.b:c.a;
-        if(has(L[peer])){rate={down:+L[peer].in||0,up:+L[peer].out||0};break}
-        if(has(L[p.id])){rate={down:+L[p.id].out||0,up:+L[p.id].in||0};break}
+        if(has(L[peer])){rate={down:+L[peer].in||0,up:+L[peer].out||0,link:L[peer].up!==false};break}
+        if(has(L[p.id])){rate={down:+L[p.id].out||0,up:+L[p.id].in||0,link:L[p.id].up!==false};break}
       }
       if(rate)break
     }
     if(!rate)for(const d of alive.filter(d=>d.type==='router')){
       const p=d.ports.find(p=>/^WAN/i.test(p.label||'')&&has(L[p.id]));
-      if(p){rate={down:+L[p.id].in||0,up:+L[p.id].out||0};break}
+      if(p){rate={down:+L[p.id].in||0,up:+L[p.id].out||0,link:L[p.id].up!==false};break}
     }
   }
   const ispBad=!!isp&&devState(isp)==='bad',rtBad=!!rt&&devState(rt)==='bad';
   o.isp=isp;o.rt=rt;o.rate=rate;
-  o.wanSt=ispBad||rtBad?'bad':rate?'ok':'';
-  o.wanText=ispBad?'數據機離線':rtBad?'路由器離線':rate?`↓${fmtBps(rate.down)} ↑${fmtBps(rate.up)}`:isp||rt?'未監控':'未設定';
+  const linkDown=!!rate&&!rate.link;
+  o.wanSt=ispBad||rtBad||linkDown?'bad':rate?'ok':'';
+  o.wanText=ispBad?'數據機離線':rtBad?'路由器離線':linkDown?'外網斷線':rate?`↓${fmtBps(rate.down)} ↑${fmtBps(rate.up)}`:isp||rt?'未監控':'未設定';
   return o
 }
 function isoHomeMeters(scene,source,stale,rate){
   const h=isoHomeStats(scene);
   const chip=(k,cls,inner,title)=>`<button type="button" class="ihm${cls?' '+cls:''}" data-ih="${k}" title="${esc(title)}">${inner}</button>`;
-  const wanTip=h.wanSt==='bad'?'對外網路：'+h.wanText:h.rate?'對外網路：數據機到路由器這條線的即時下載／上傳':'對外網路：數據機或路由器的 WAN 埠尚無流量資料';
+  const wanTip=h.wanSt==='bad'?'對外網路：'+h.wanText+(h.wanText==='外網斷線'?'（數據機到路由器這條線沒有連線）':''):h.rate?'對外網路：數據機到路由器這條線的即時下載／上傳':'對外網路：數據機或路由器的 WAN 埠尚無流量資料';
   return chip('wan',h.wanSt,`🌐<span class="ihk">外網</span><b>${esc(h.wanText)}</b>`,wanTip)
     +chip('link','',`📶<span class="ihk">無線</span><b>${h.wifi}</b><i class="ihsep"></i>🔌<span class="ihk">有線</span><b>${h.wired}</b>`,`連網裝置：無線 ${h.wifi} 台、有線 ${h.wired} 台`)
     +(h.ap?chip('ap',h.apKnown&&h.apOk<h.apKnown?'bad':'',`📡<span class="ihk">Wi-Fi 發射器</span><b>${h.apKnown?h.apOk+'/'+h.ap:h.ap}</b>`,h.apKnown?`主路由器與 Mesh AP：${h.apOk} 台在線，共 ${h.ap} 台`:`主路由器與 Mesh AP 共 ${h.ap} 台（尚無監控狀態）`):'')
