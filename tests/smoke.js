@@ -2,10 +2,26 @@
 // 用法：node tests/smoke.js [服務網址，預設 http://127.0.0.1:18799/]
 const {chromium,devices}=require('playwright');const path=require('path');
 const FILE='file://'+path.resolve(__dirname,'..','index.html');const SRV=process.argv[2]||'http://127.0.0.1:18799/';
-let fails=0;const ok=(c,m)=>{console.log((c?'  ✓ ':'  ✗ ')+m);if(!c)fails++};
-async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept());return p}
-(async()=>{const b=await chromium.launch();
-  console.log('開始頁');
+let fails=0,section='啟動';const ok=(c,m)=>{console.log((c?'  ✓ ':'  ✗ ')+m);if(!c)fails++};
+/* ── 測試環境固定化：每台機器、每次執行都一樣 ──
+   1. 語系固定 UTF-8：沒設 LANG 的環境（容器、部分 CI）下載中文檔名會變成「download」。
+   2. 時區固定台北：日期邏輯在 CI（UTC）與開發機（台北）結果一致。
+   3. 只允許本機連線：Google 字型、GitHub 版本檔等外部資源一律擋掉，
+      排版不受網路快慢與字型載入時機影響，也不會因線上版本更新而改變畫面。 */
+const LOCAL=/^(file:|data:|blob:|about:|https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/)/;
+function hermetic(b){const nc=b.newContext.bind(b);
+  b.newContext=async(o={})=>{const c=await nc({timezoneId:'Asia/Taipei',locale:'zh-TW',...o});c.setDefaultTimeout(15000);
+    await c.route(u=>!LOCAL.test(u.href),r=>r.abort('blockedbyclient'));return c};
+  b.newPage=async o=>(await b.newContext(o)).newPage();return b}
+/* 等到條件成立（取代固定秒數的等待）；逾時時說明在等什麼 */
+async function until(p,fn,arg,what,ms=15000){try{await p.waitForFunction(fn,arg,{timeout:ms,polling:50})}catch(e){throw new Error('等候逾時：'+what)}}
+async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message+' @ '+String(e.stack||'').split('\n').slice(1,14).map(x=>x.trim()).join(' ← ')));p.on('dialog',d=>d.accept());return p}
+/* 範本載入：等按鈕出現就點，再等設備畫好 */
+async function openDemo(p){await p.goto(FILE);await p.click('[data-tpl="office"]');await until(p,()=>typeof S!=='undefined'&&S.devices.length>10&&S.cables.length>10,null,'範例載入')}
+/* 整體逾時：卡住時印出卡在哪一段，不用等到 CI 的 15 分鐘上限 */
+const WATCHDOG=setTimeout(()=>{console.log(`\n  ✗ 測試超過 12 分鐘仍未結束，卡在「${section}」`);process.exit(1)},12*60*1000);
+(async()=>{const b=hermetic(await chromium.launch({env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8',TZ:'Asia/Taipei'}}));
+  console.log('開始頁');section='開始頁與獨立模組';
   try{await require('./welcome')(b)}catch(e){ok(false,e.stack)}
   try{await require('./triage')(b)}catch(e){ok(false,e.stack)}
   try{await require('./monitor')(b)}catch(e){ok(false,e.stack)}
@@ -13,17 +29,16 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
   try{await require('./overview')(b)}catch(e){ok(false,e.stack)}
   try{await require('./toolbar')(b)}catch(e){ok(false,e.stack)}
   try{await require('./maps')(b)}catch(e){ok(false,e.stack)}
-  console.log('電腦（線上版）');
-  let p=await page(b,{viewport:{width:1440,height:900}});await p.goto(FILE);await p.waitForTimeout(1500);
-  await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
+  console.log('電腦（線上版）');section='電腦（線上版）';
+  let p=await page(b,{viewport:{width:1440,height:900}});await openDemo(p);
   ok(await p.evaluate(()=>S.devices.length>10&&S.cables.length>10),'範例載入');
   ok(await p.evaluate(()=>{const d=S.devices.find(x=>x.type==='end'&&x.ports.length);ui.sel={dev:d.id};renderAll();return document.querySelectorAll('#wires g.hot').length>0}),'點設備亮出路徑');
   ok(await p.evaluate(()=>{const c=S.cables[0];ui.sel={cable:c.id};prefs.ctxOn=true;renderAll();return !$('ctx').hidden}),'點線出現屬性列');
   for(const [n,fn] of [['資料檢查','openDataCheck()'],['待接線清單','openPendList()'],['現場快速卡','openQuickCard()'],['線標列印','openLabels()'],['分享','openShare(null)']]){
-    await p.evaluate(f=>{closeModal();return eval(f)},fn);await p.waitForTimeout(300);ok(await p.evaluate(()=>!!document.querySelector('#mod')),n+'視窗');}
-  await p.evaluate(()=>{closeModal();setView('triage')});await p.waitForTimeout(300);ok(await p.evaluate(()=>!!document.querySelector('#triageView .tri-col')),'排障視圖');
-  for(const v of ['rack','table','map']){await p.evaluate(v=>setView(v),v);await p.waitForTimeout(200)}
-  await p.evaluate(()=>{S.plans=[{id:'pl1',name:'3F',w:1200,h:800,shapes:[{id:'s1',k:'rect',x:40,y:40,w:200,h:120,t:'會議室'}]}];S.devices.filter(d=>d.type==='seat').forEach((d,i)=>d.plan={id:'pl1',x:300+i*150,y:300});setView('plan')});await p.waitForTimeout(300);
+    await p.evaluate(f=>{closeModal();return eval(f)},fn);ok(await p.waitForSelector('#mod',{timeout:5000}).then(()=>true,()=>false),n+'視窗');}
+  await p.evaluate(()=>{closeModal();setView('triage')});ok(await p.waitForSelector('#triageView .tri-col',{timeout:5000}).then(()=>true,()=>false),'排障視圖');
+  for(const v of ['rack','table','map']){await p.evaluate(v=>setView(v),v);await until(p,v=>ui.view===v,v,'切換到 '+v)}
+  await p.evaluate(()=>{S.plans=[{id:'pl1',name:'3F',w:1200,h:800,shapes:[{id:'s1',k:'rect',x:40,y:40,w:200,h:120,t:'會議室'}]}];S.devices.filter(d=>d.type==='seat').forEach((d,i)=>d.plan={id:'pl1',x:300+i*150,y:300});setView('plan')});await until(p,()=>document.querySelectorAll('#planView .plcard').length>0,null,'平面圖畫好');
   ok(await p.evaluate(()=>document.querySelectorAll('#planView .plcard').length>0&&document.querySelector('#planView .plcard .pj i, #planView .plcard .pjr i.jk')),'平面圖顯示座位與線號');
   ok(await p.evaluate(()=>JSON.stringify(projData()).includes('"plans"')),'平面圖會存進專案');
   ok(await p.evaluate(()=>{S.racks=S.racks.length?S.racks:[{name:'R1',size:42}];const rn=S.racks[0].name;let d=S.devices.find(x=>x.rack===rn);if(!d){d=S.devices.find(x=>rackable(x));d.rack=rn}planRackModal(rn);const a=!!document.querySelector('#inspBody [data-rkact]')&&!document.querySelector('#planView .plbox:not(.plmin) .rkrow');document.querySelector(`#inspBody [data-rkd="${d.id}"] [data-rkedit]`).click();const b=ui.sel.dev===d.id&&!!document.querySelector('#inspBody [data-rkback]');document.querySelector('#inspBody [data-rkback]').click();const c=ui.sel.rack===rn&&!!document.querySelector('#inspBody [data-rkd]');ui.sel=null;ui.detail=null;renderAll();return a&&b&&c}),'機櫃顯示在右側屬性欄，可進入設備再返回');
@@ -626,14 +641,16 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     normalize(S);I=idx();
     openLinkWatch(sw.id);
     const stepDefault=lwState&&lwState.mode==='step'&&lwState.step==='idle'&&!!$('lwSnapBase')&&!!$('lwPort');
+    /* 等狀態真的變了再檢查（不要用固定秒數，慢的機器會來不及） */
+    const wait=async(f,ms=5000)=>{const t0=performance.now();while(!f()){if(performance.now()-t0>ms)return false;await new Promise(r=>setTimeout(r,25))}return true};
     $('lwSnapBase').click();
-    await new Promise(r=>setTimeout(r,350));
+    await wait(()=>lwState&&lwState.step==='baseline');
     const baseOk=lwState&&lwState.step==='baseline'&&lwState.baseUp.length>=1&&!!$('lwSnapDrop');
     $('lwSnapDrop').click();
-    await new Promise(r=>setTimeout(r,350));
+    await wait(()=>lwState&&lwState.step==='detected');
     const dropOk=lwState&&lwState.step==='detected'&&lwState.droppedIds.length===1&&!!$('lwQuickBind')&&!!$('lwSnapVerify');
     $('lwSnapVerify').click();
-    await new Promise(r=>setTimeout(r,350));
+    await wait(()=>lwState&&lwState.step==='verified');
     const verOk=lwState&&lwState.step==='verified'&&lwState.verifiedIds.length===1;
     const prevBound=lwState.bound.length;
     $('lwQuickBind').click();
@@ -642,10 +659,10 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     S=JSON.parse(keep);I=idx();renderAll();
     return stepDefault&&baseOk&&dropOk&&verOk&&bindOk}),'拔插認線「步驟對孔」流程（拍基準 → 已拔線立即偵測 → 插回複驗 → 綁定並準備下一孔）正常運作');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
-  console.log('手機');
-  p=await page(b,{...devices['iPhone 13']});await p.goto(FILE);await p.waitForTimeout(1500);await p.click('[data-tpl="office"]');await p.waitForTimeout(1200);
+  console.log('手機');section='手機';
+  p=await page(b,{...devices['iPhone 13']});await openDemo(p);
   const tabs=await p.evaluate(()=>{const bs=[...document.querySelectorAll('.views button')].map(e=>e.getBoundingClientRect());return bs.every((r,i)=>i===0||r.left>=bs[i-1].right-1)&&bs.every(r=>r.right<=innerWidth)});ok(tabs,'頁籤不重疊');
-  await p.click('#topFold');await p.waitForTimeout(300);ok(await p.evaluate(()=>document.querySelector('header.top').classList.contains('folded')),'收合工具列');
+  await p.click('#topFold');ok(await until(p,()=>document.querySelector('header.top').classList.contains('folded'),null,'收合工具列',5000).then(()=>true,()=>false),'收合工具列');
   ok(await p.evaluate(()=>{ui.grp=new Set(S.devices.slice(0,3).map(d=>d.id));ui.grpPos=null;ui.grpMin=false;renderAll();
     const pb=$('pagebar').getBoundingClientRect(),gb=$('grpbar').getBoundingClientRect(),hd=document.querySelector('header.top').getBoundingClientRect();
     const noOverlap=pb.top>=hd.bottom-1&&gb.top>=pb.bottom-1&&!!document.querySelector('#grpbar [data-ggrip]')&&getComputedStyle($('dock').querySelector('.dhd')).display!=='none';
@@ -671,22 +688,22 @@ async function page(b,opt){const ctx=await b.newContext(opt);const p=await ctx.n
     const resetOk=Math.abs(ui.zoom-(ui.homeZoom||1))<0.02&&!mr.classList.contains('zoomed');
     return lockOk&&visOk&&zOk&&resetOk}),'手機版鎖定上方工具列不隨縮放放大，並提供左下角「恢復視角」按鈕一鍵還原');
   ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
-  console.log('監控服務');
+  console.log('監控服務');section='監控服務';
   p=await page(b,{viewport:{width:1440,height:900}});
-  try{await p.goto(SRV);await p.waitForTimeout(3000);
-    ok(await p.evaluate(()=>!!SRV&&S.devices.length>0),'從服務載入圖');
+  try{await p.goto(SRV);
+    ok(await until(p,()=>typeof SRV!=='undefined'&&!!SRV&&S.devices.length>0,null,'從服務載入圖').then(()=>true,()=>false),'從服務載入圖');
     await p.click('#bHome');
     await p.waitForSelector('#wLocal [data-wl="map"]');
     ok(await p.isVisible('#wLocal .wstat')&&!await p.isVisible('#wDetGo'),'監控服務首頁顯示實際統計');
     await p.click('#wLocal [data-wl="rack"]');
     ok(await p.evaluate(()=>ui.view==='rack'),'服務首頁進入機櫃');
     await p.click('#vMap');
-    const r0=await p.evaluate(()=>ui.srvRev);await p.evaluate(()=>{snap();S.devices[0].note='ci-'+Date.now();save()});await p.waitForTimeout(2500);
-    ok(await p.evaluate(r0=>ui.srvRev>r0,r0),'修改會存回服務');
+    const r0=await p.evaluate(()=>ui.srvRev);await p.evaluate(()=>{snap();S.devices[0].note='ci-'+Date.now();save()});
+    ok(await until(p,r0=>ui.srvRev>r0,r0,'修改存回服務').then(()=>true,()=>false),'修改會存回服務');
     ok(await p.evaluate(async()=>{const j=await api('/api/projects');return Array.isArray(j.list)}),'專案清單 API');
     ok(await p.evaluate(async()=>{const j=await api('/api/cooutage');return Array.isArray(j.groups)}),'同斷同復推斷 API');
     await require("./incidents")(p);
     await require("./triage").service(p);
     ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));
   }catch(e){ok(false,'連不到服務：'+e.message)}
-  await b.close();console.log(fails?`\n${fails} 項失敗`:'\n全部通過');process.exit(fails?1:0)})();
+  clearTimeout(WATCHDOG);await b.close();console.log(fails?`\n${fails} 項失敗`:'\n全部通過');process.exit(fails?1:0)})().catch(e=>{console.log(`  ✗ 「${section}」中斷：${e.stack}`);process.exit(1)});

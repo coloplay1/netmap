@@ -97,7 +97,12 @@ module.exports=async function testWelcome(browser){
     assert.equal(await page.isVisible('.welcome'),false);
     await page.click('#bHome');
     await shown('#wPrefs');
+    /* 首頁統計範例時會暫時建出範例圖；關掉首頁直接縮放，線路索引仍要對應目前的圖 */
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#mod',{state:'detached'});
+    await page.click('#zIn');
+    assert.equal(await page.evaluate(()=>S.cables.every(c=>I.owner[c.a]&&I.owner[c.b])),true);
     assert.deepEqual(errors,[]);
-    console.log('  ✓ 繼續專案與手動回首頁');
+    console.log('  ✓ 繼續專案、手動回首頁，關掉首頁後縮放');
   }finally{await context.close()}
 };

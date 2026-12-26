@@ -1,8 +1,8 @@
 {
- "web": "3.68.2",
- "exe": "1.20.40",
- "date": "2026-12-20",
- "title": "手機與僅記錄／停用監控設備不再列入待確認",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.40.exe",
+ "web": "3.68.3",
+ "exe": "1.20.41",
+ "date": "2026-12-25",
+ "title": "修正關閉首頁後縮放圖面時線路沒有重畫",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.41.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }

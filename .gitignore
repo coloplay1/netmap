@@ -3,3 +3,4 @@ __pycache__/
 tools/netmap-snmp/web/
 tools/netmap-snmp/oui.json.gz
 RackTrace-manual.pdf
+tests/.repeat/

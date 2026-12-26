@@ -40,6 +40,14 @@ python tests/run_server.py --serve
 node tests/smoke.js http://127.0.0.1:18799/
 ```
 
+瀏覽器測試會自行固定語系（`C.UTF-8`）與時區（Asia/Taipei），並擋掉 127.0.0.1／localhost 以外的連線，不依賴 Google Fonts 或線上的 version.json。新增測試時：
+
+- 等畫面用 `until()`、`waitForSelector` 這類條件等候，不要寫固定秒數的 `waitForTimeout`。
+- 手動設定 `ui.live` 之後還要點擊或等候時，先把 `demoLive` 固定成同一份資料（服務模式則停掉 `livePoll`），以免每 5 秒的範例刷新或輪詢把它蓋掉。
+- 測試中途若暫時換掉 `S`，記得連同線路索引 `I` 一起還原。
+
+懷疑測試不穩時用 `bash tests/repeat.sh 5` 連跑五次。加上第二個參數（例如 `bash tests/repeat.sh 3 6`）會同時用忙碌行程佔滿 CPU，模擬很慢的 CI 機器。紀錄寫在 `tests/.repeat/`。
+
 若環境無法跑完整測試，記下已完成的項目，確認對應提交的 CI 結果。區分合成資料驗證與實機驗證。
 
 ## 版本與發布
