@@ -1,8 +1,8 @@
 {
- "web": "3.68.3",
- "exe": "1.20.41",
- "date": "2026-12-25",
- "title": "修正關閉首頁後縮放圖面時線路沒有重畫",
- "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.41.exe",
+ "web": "3.68.4",
+ "exe": "1.20.42",
+ "date": "2026-12-26",
+ "title": "2.5D 家庭模式上方狀態列補上外網流量與居家數據",
+ "download": "https://github.com/coloplay1/netmap/releases/download/snmp-latest/RackTrace-Setup-1.20.42.exe",
  "notes": "https://coloplay1.github.io/netmap/manual.html#changelog"
 }
