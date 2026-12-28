@@ -100,7 +100,7 @@ code,td,li,p{overflow-wrap:anywhere}
 <header class="top">
   <button class="btn" id="tocBtn" aria-label="目錄">☰</button>
   <svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#fff"/><rect x="42" y="38" width="86" height="180" rx="4" fill="none" stroke="#111" stroke-width="13"/><path d="M66 82H104M66 116H104M66 150H104M66 184H104" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M128 96C168 96 170 70 200 70" fill="none" stroke="#F2C230" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="70" r="13" fill="#F2C230"/><path d="M128 130C168 130 170 150 200 150" fill="none" stroke="#1E9BEA" stroke-width="12" stroke-linecap="round"/><circle cx="210" cy="150" r="13" fill="#1E9BEA"/><path d="M128 178C162 178 172 206 196 206" fill="none" stroke="#5B6472" stroke-width="11" stroke-linecap="round" stroke-dasharray="1 18"/><circle cx="210" cy="206" r="11" fill="none" stroke="#5B6472" stroke-width="7"/></svg>
-  <b>使用手冊</b><span class="ver hide-s">網頁 v3.68.4 · netmap.exe v1.20.42</span>
+  <b>使用手冊</b><span class="ver hide-s">網頁 v3.68.5 · netmap.exe v1.20.43</span>
   <span class="sp"></span>
   <button class="btn" id="theme" aria-label="切換深色／淺色" title="深色／淺色"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <a class="btn pri" href="./">開啟工具</a>
@@ -140,7 +140,7 @@ code,td,li,p{overflow-wrap:anywhere}
     <a class="btn" href="./">開啟網頁版</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/latest/download/netmap.exe">下載 netmap.exe（Windows）</a>
     <a class="btn ghost" href="https://github.com/coloplay1/netmap/releases/download/manual-latest/RackTrace-manual.pdf">下載 PDF 版手冊</a>
-    <a class="btn ghost" href="#changelog">最新更新：v3.68.4</a>
+    <a class="btn ghost" href="#changelog">最新更新：v3.68.5</a>
   </div>
 </div>
 
@@ -1015,8 +1015,8 @@ code,td,li,p{overflow-wrap:anywhere}
 <ol class="steps">
 <li>在一台<b>固定開機</b>的 Windows 電腦上安裝 RackTrace-Setup.exe（不要裝在會休眠或帶走的筆電），安裝時保留「開機自動啟動」與「允許公司內網的其他電腦用瀏覽器連進來」。</li>
 <li>先完成一次掃描或畫好圖，確認服務在執行（見 <a href="#e-srv">監控服務與即時流量</a>）。</li>
-<li>在平板的瀏覽器輸入服務主機的網址，例如 <code>http://192.168.1.20:18080/</code>。網址可以在服務主機的 exe 視窗按「開啟網頁」後，從網址列看到。</li>
-<li>連上後會看到和服務主機相同的圖，並有即時燈號與流量。要省去輸入網址，可以用「權限與檢視連結」產生的 <b>QR Code</b>，用平板或手機掃描即可。</li></ol>
+<li>在服務主機的網頁開啟 <b>檔案 ▸ 告警、心跳與權限設定 ▸ 權限與檢視連結</b>，複製檢視連結，或按 <b>QR</b> 用平板、手機掃描。連結長得像 <code>http://192.168.1.20:18080/?t=…</code>。</li>
+<li>連上後會看到和服務主機相同的圖，並有即時燈號與流量。之後同一個瀏覽器直接開 <code>http://192.168.1.20:18080/</code> 就可以，不用再掃描。</li></ol>
 <ul>
 <li>平板必須和服務主機在<b>同一個內網</b>（不能接隔離的訪客 Wi-Fi）。不在公司時請先連公司的 VPN。</li>
 <li>連線進來的裝置預設<b>只能看</b>；要編輯需要管理密碼（見「管理密碼與檢視連結」）。</li>
@@ -1137,12 +1137,14 @@ code,td,li,p{overflow-wrap:anywhere}
 <tr><th>誰</th><th>可以做什麼</th></tr>
 <tr><td>netmap.exe 那台電腦</td><td>永遠是管理員：編輯、還原、改設定，不需要密碼。</td></tr>
 <tr><td>登入管理密碼的電腦</td><td>和管理員一樣。右上角有 <b>登入</b>／<b>登出</b>，登入 12 小時內有效（服務重開要重新登入）。</td></tr>
-<tr><td>其他內網電腦</td><td>只能看。沒設密碼又勾了「允許內網其他電腦編輯圖」時可以直接編輯。</td></tr>
-<tr><td>拿到檢視連結的人</td><td>只能看。勾了「沒有連結或密碼就不能看」時，其他人打開網址只會看到登入畫面。</td></tr>
+<tr><td>拿到檢視連結的人</td><td>只能看。用連結開過一次後，同一個瀏覽器之後直接開網址就能看。</td></tr>
+<tr><td>其他內網電腦</td><td>全新安裝預設勾選「沒有連結或密碼就不能看」，只會看到登入畫面。取消勾選後，內網任何人都能看；沒設密碼又勾了「允許內網其他電腦編輯圖」時，看得到的人就能直接編輯。</td></tr>
 </table></div>
 <figure class="mid"><img src="manual/login.jpg" alt="管理員登入" loading="lazy"></figure>
 <ul>
-<li><b>檢視連結</b>可以複製或顯示 QR Code，貼在機櫃上或傳給主管。按 <b>重新產生</b> 舊連結就失效。</li>
+<li><b>檢視連結</b>可以複製或顯示 QR Code，貼在機櫃上或傳給主管。按 <b>重新產生</b> 舊連結就失效；按 <b>停用連結</b> 後只剩管理密碼可以看。</li>
+<li><b>從舊版升級</b>：原本的權限設定不變。如果目前是內網任何人都能看，服務主機的網頁會提醒，可以一鍵改成要連結才能看。</li>
+<li><b>其他允許的網址名稱</b>：為了防止惡意網頁假冒成本機操作，服務只接受用 IP、<code>localhost</code> 或這台電腦的名稱開啟。用內部 DNS 別名（例如 <code>racktrace.company.local</code>）開啟時，會看到「這個網址名稱還沒有允許」，在服務主機把名稱加進這個欄位就好。</li>
 <li>密碼輸錯 5 次會鎖 10 分鐘。密碼只存雜湊值，忘記的話在服務主機上重新設定即可。</li>
 <li>沒有視窗的伺服器版可以用命令列：<code>python netmap_server.py --set-password</code>、<code>--view-link</code>。</li>
 </ul>
@@ -1340,7 +1342,8 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 
 <section id="changelog">
 <h2><span class="n">D</span>版本紀錄</h2>
-<div class="clog"><div class="v"><b>v3.68.4　2.5D 家庭模式上方狀態列補上外網流量與居家數據</b><span class="tag new">最新 · 2026-12-26</span><span class="tag">netmap.exe 1.20.42</span></div><ul><li>家庭模式的上方狀態列新增：外網的即時下載／上傳（數據機到路由器那條線）、無線與有線裝置數、Wi-Fi 發射器在線數，以及目前最耗頻寬的裝置；點一下就定位到那台設備。</li><li>數據機或路由器離線、或兩者之間的線斷了，外網那格會轉紅並寫出原因；最耗頻寬不列入離線設備。</li><li>手機上這一列可左右滑動，右邊還有內容時會淡出提示。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.68.5　監控服務的連線來源檢查與檢視權限</b><span class="tag new">最新 · 2026-12-28</span><span class="tag">netmap.exe 1.20.43</span></div><ul><li>安全性：監控服務只接受用 IP、localhost、這台電腦的名稱，或你允許的名稱連線，避免惡意網頁假冒成本機操作。用內部 DNS 別名開啟的話，請到「權限與檢視連結」把名稱加到「其他允許的網址名稱」。</li><li>全新安裝的監控服務，其他電腦要有檢視連結或管理密碼才能看圖。原本就在用的服務維持目前的設定，服務主機的網頁會提醒一次，可以一鍵改成要連結才能看。</li><li>按「停用連結」不會再同時開放給內網所有人看。需要更新監控服務（重新執行安裝檔）。</li></ul></div>
+<div class="clog"><div class="v"><b>v3.68.4　2.5D 家庭模式上方狀態列補上外網流量與居家數據</b><span class="tag">2026-12-26</span><span class="tag">netmap.exe 1.20.42</span></div><ul><li>家庭模式的上方狀態列新增：外網的即時下載／上傳（數據機到路由器那條線）、無線與有線裝置數、Wi-Fi 發射器在線數，以及目前最耗頻寬的裝置；點一下就定位到那台設備。</li><li>數據機或路由器離線、或兩者之間的線斷了，外網那格會轉紅並寫出原因；最耗頻寬不列入離線設備。</li><li>手機上這一列可左右滑動，右邊還有內容時會淡出提示。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.68.3　修正關閉首頁後縮放圖面時線路沒有重畫</b><span class="tag">2026-12-25</span><span class="tag">netmap.exe 1.20.41</span></div><ul><li>開啟首頁再關閉後直接縮放或自動調整圖面時，線路會依目前專案重新繪製，不再出現程式錯誤。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.68.2　手機與僅記錄／停用監控設備不再列入待確認</b><span class="tag">2026-12-20</span><span class="tag">netmap.exe 1.20.40</span></div><ul><li>監控策略為「僅記錄上下線」（手機、筆電、平板預設）或「停用監控」的設備，其單機 Ping 舊紀錄與既有紀錄自動歸為「一般離線（僅記錄）」，不再顯示拓樸的黃色「待確認」標示，也不計入待確認筆數或故障統計。</li><li>已結案、有維修單、已填寫處理紀錄、上游關聯或人工改列為異常事故的項目會保留追蹤；原始上下線時間軸仍可在「一般離線（僅記錄）」與 CSV 查閱。</li><li>尚未更新 Windows 服務（v1.20.40）前，網頁版亦會同步隱藏「僅記錄／停用監控」設備的拓樸待確認標示。</li></ul></div>
 <div class="clog"><div class="v"><b>v3.68.1　桌機短暫離線只記錄，待確認標示逐筆更新</b><span class="tag">2026-12-15</span><span class="tag">netmap.exe 1.20.39</span></div><ul><li>自動策略辦公桌機 Ping 失聯 5 分鐘內恢復只記錄。符合條件的舊短斷也會移出待確認和故障統計。</li><li>已人工分類的單台紀錄不因監控策略改變而失效。改列後可查看同台剩餘待確認筆數，並前往下一筆。</li></ul></div>
@@ -1646,7 +1649,7 @@ sudo softflowd -i eth0 -n <b>{IP}</b>:2055 -v 9</pre></details>
 </section>
 
 
-<p class="foot">RackTrace · 網頁 v3.68.4 · netmap.exe v1.20.42 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
+<p class="foot">RackTrace · 網頁 v3.68.5 · netmap.exe v1.20.43 · <a href="https://github.com/coloplay1/netmap">GitHub</a></p>
 </main>
 </div>
 <div id="lb" role="dialog" aria-label="放大圖片"><img alt=""></div>

@@ -355,7 +355,7 @@ class App:
         if not s.service.running: s.start_service()
         s.refresh_service()
         if s.service.running:
-            webbrowser.open(s.local_url()); s.v_scanstat.set(msg + "，已在瀏覽器開啟"); s.write(f"\n{msg}。網頁：{s.local_url()}（其他電腦用 {s.service.urls()[0]}）")
+            webbrowser.open(s.local_url()); s.v_scanstat.set(msg + "，已在瀏覽器開啟"); s.write(f"\n{msg}。網頁：{s.local_url()}（其他電腦用 {s.service.share_urls()[0]}）")
 
     def target_devices(s):
         if s.bg_url:
@@ -491,7 +491,7 @@ class App:
         port = urllib.parse.urlparse(s.bg_url).port or 8080
         lan = [f"http://{ip}:{port}/" for ip in srv.local_ips() if not ip.startswith("127.")]
         ttk.Label(box, text=f"這台電腦開：{s.bg_url}" + (f"\n手機、平板、其他電腦開：{'、'.join(lan[:3])}" if lan else "") +
-                  "\n所有裝置都用這個服務（同一個埠），看到的就是同一張圖。這個視窗不會再另外開服務；在這裡掃描的結果會直接送到背景服務。", wraplength=820).pack(anchor="w")
+                  "\n其他裝置第一次開啟時可能需要檢視連結：在這台電腦的網頁「檔案 ▸ 告警、心跳與權限設定 ▸ 權限與檢視連結」複製。\n所有裝置都用這個服務（同一個埠），看到的就是同一張圖。這個視窗不會再另外開服務；在這裡掃描的結果會直接送到背景服務。", wraplength=820).pack(anchor="w")
         row = ttk.Frame(box); row.pack(fill="x", pady=(8, 0))
         ttk.Button(row, text="開啟背景服務的網頁", style="Accent.TButton", command=lambda: webbrowser.open(s.bg_url)).pack(side="left")
         n = sum(1 for x in s.store.projects()["list"] if x.get("devices"))
@@ -658,10 +658,10 @@ class App:
             s.btn_svc.configure(text="停止服務" if on else "啟動服務")
             for w in s.url_box.winfo_children(): w.destroy()
             if on:
-                for u in s.service.urls():
+                for u in s.service.share_urls():
                     l = ttk.Label(s.url_box, text=u, foreground="#1d6fd8", cursor="hand2"); l.pack(side="left", padx=(0, 12))
                     l.bind("<Button-1>", lambda e, u=u: webbrowser.open(u))
-                ttk.Button(s.url_box, text="複製", command=lambda: (s.root.clipboard_clear(), s.root.clipboard_append(s.service.urls()[0]))).pack(side="left")
+                ttk.Button(s.url_box, text="複製", command=lambda: (s.root.clipboard_clear(), s.root.clipboard_append(s.service.share_urls()[0]))).pack(side="left")
                 ttk.Button(s.url_box, text="流量圖（MRTG）", command=lambda: webbrowser.open(s.local_url() + "#mrtg=all")).pack(side="left", padx=(8, 0))
                 ttk.Button(s.url_box, text="告警、密碼與檢視連結…", command=lambda: webbrowser.open(s.local_url() + "#settings=1")).pack(side="left", padx=(8, 0))
                 ttk.Button(s.url_box, text="事件", command=lambda: webbrowser.open(s.local_url() + "#events=1")).pack(side="left", padx=(8, 0))
