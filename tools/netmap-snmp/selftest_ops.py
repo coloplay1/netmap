@@ -70,6 +70,47 @@ try:
     urllib.request.urlopen(urllib.request.Request(B + "/api/project", data=b"{}", method="PUT")); raise SystemExit("CSRF header not enforced")
 except urllib.error.HTTPError as e: assert e.code == 403
 print(st.seen_update([{"mac": "00:11:22:33:44:55", "ip": "10.0.0.9"}], "ci"))
+
+# 連線來源檢查（防 DNS rebinding）：陌生網域一律擋，IP、本機名稱、設定過的名稱放行
+def raw(path, host=None, body=None, method=None, cookie=None):
+    h = {"Content-Type": "application/json", "X-Netmap": "1"}
+    if host is not None: h["Host"] = host
+    if cookie: h["Cookie"] = cookie
+    q = urllib.request.Request(B + path, data=json.dumps(body).encode() if body is not None else None, headers=h, method=method)
+    try:
+        with urllib.request.build_opener(type("NoRedir", (urllib.request.HTTPRedirectHandler,), {"redirect_request": lambda *a: None})()).open(q) as x: return x.status, x.read().decode("utf-8"), x.headers
+    except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8"), e.headers
+import socket as _so
+for bad in ("evil.example", "evil.example:18766", "127.0.0.1.evil.example", "localhost.evil.example", _so.gethostname() + ".evil.example"):
+    for path, body, m in (("/", None, None), ("/api/ping", None, None), ("/api/project", None, None), ("/api/projects", {"action": "rename", "id": "default", "name": "X"}, None), ("/api/settings", {"view_required": False}, "PUT"), ("/api/ping", None, "OPTIONS")):
+        c, t, _ = raw(path, bad, body, m); assert c == 403 and "192.168" not in t, (bad, path, c)
+assert st.settings["view_required"] and st.projects()["list"][0]["name"] != "X"
+for good in ("127.0.0.1:18766", "localhost", "LOCALHOST:18766", "192.168.1.20:18766", "[::1]:18766", _so.gethostname(), _so.gethostname().upper() + ":18766"):
+    assert raw("/api/ping", good)[0] == 200, good
+r = call("/api/settings", {"allowed_hosts": "https://RackTrace.corp.example:18766/, rt"}, "PUT"); assert r["auth"]["allowed_hosts"] == ["racktrace.corp.example", "rt"], r["auth"]
+assert raw("/api/ping", "racktrace.corp.example:18766")[0] == 200 and raw("/api/ping", "x.racktrace.corp.example")[0] == 403
+assert raw("/api/settings", None, {"allowed_hosts": "ok.example, bad!name"}, "PUT")[0] == 400 and st.settings["allowed_hosts"] == ["racktrace.corp.example", "rt"]
+print("host check OK")
+# 檢視權限：全新安裝要連結才能看；已經在用的不變；停用連結不會變成公開
+with patch.object(S.Handler, "_local", return_value=False):
+    tok = st.settings["view_token"]
+    c, t, _ = raw("/"); assert c == 401 and "登入" in t and "NETMAP_SERVER" not in t
+    assert raw("/api/project")[0] == 401 and raw("/?t=wrong")[0] == 403
+    c, _t, h = raw("/?t=" + tok); assert c == 302 and h["Location"] == "/"
+    assert raw("/api/project", cookie=h["Set-Cookie"].split(";")[0])[0] == 200
+    assert raw("/api/project", body={}, method="PUT", cookie=h["Set-Cookie"].split(";")[0])[0] == 403
+assert all(tok in u for u in sv.share_urls()) and not any(tok in u for u in sv.urls())
+call("/api/settings", {"clear_token": True}, "PUT"); assert st.settings["view_required"] and not st.settings["view_token"]
+with patch.object(S.Handler, "_local", return_value=False): assert raw("/api/project")[0] == 401
+import os as _os
+_d = tempfile.mkdtemp(); a1 = S.Store(_d); assert a1.settings["view_required"] and a1.settings["view_token"]
+a1.db.close(); a2 = S.Store(_d); assert a2.settings["view_required"] and a2.settings["view_token"] == a1.settings["view_token"]; a2.db.close()
+_d = tempfile.mkdtemp(); S._write_json_atomic(_os.path.join(_d, "settings.json"), {"port": 18080, "view_required": False}); a3 = S.Store(_d); assert not a3.settings["view_required"]; a3.db.close()
+_d = tempfile.mkdtemp(); S._write_json_atomic(_os.path.join(_d, "project.json"), {"rev": 1, "project": {"devices": [], "cables": []}}); a4 = S.Store(_d); assert not a4.settings["view_required"]; a4.db.close()
+_d = tempfile.mkdtemp()
+with open(_os.path.join(_d, "settings.json"), "w") as f: f.write("{broken")
+a5 = S.Store(_d); assert a5.settings["view_required"]; a5.db.close()
+print("view permission defaults OK")
 sv.stop(); print("ops self-test OK")
 c = S.probe_candidates({"devices": [{"id": "a", "type": "sw", "ip": "10.0.0.2", "monitor": False}, {"id": "b", "type": "sw", "ip": "10.0.0.3"},
                                     {"id": "c", "type": "end", "kind": "NAS", "ip": "10.0.0.4"}, {"id": "d", "type": "end", "kind": "PC 桌機", "ip": "10.0.0.5"}]}, set())

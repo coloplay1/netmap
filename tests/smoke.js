@@ -703,6 +703,14 @@ const WATCHDOG=setTimeout(()=>{console.log(`\n  ✗ 測試超過 12 分鐘仍未
     ok(await until(p,r0=>ui.srvRev>r0,r0,'修改存回服務').then(()=>true,()=>false),'修改會存回服務');
     ok(await p.evaluate(async()=>{const j=await api('/api/projects');return Array.isArray(j.list)}),'專案清單 API');
     ok(await p.evaluate(async()=>{const j=await api('/api/cooutage');return Array.isArray(j.groups)}),'同斷同復推斷 API');
+    ok(await p.evaluate(()=>{viewOpenNudge();return !document.querySelector('.bkbar')&&SRV.view_open===false}),'全新服務預設要檢視連結，不出現開放提醒');
+    await p.evaluate(async()=>{await api('/api/settings',{method:'PUT',body:{view_required:false}});SRV.view_open=true;S.devices.length>=3||S.devices.push(S.devices[0]);viewOpenNudge()});
+    ok(await p.isVisible('.bkbar [data-vo="on"]'),'開放給內網任何人看時提醒管理員');
+    await p.click('.bkbar [data-vo="on"]');await p.waitForSelector('#okHosts');
+    ok(await p.evaluate(async()=>$('viewReq').checked&&!!document.querySelector('#vLinks [data-vcopy*="?t="]')&&(await api('/api/settings')).auth.view_required),'一鍵改成要連結才能看，並顯示檢視連結');
+    await p.fill('#okHosts','racktrace.corp.example');await p.click('#setSave');
+    ok(await until(p,async()=>(await api('/api/settings')).auth.allowed_hosts.join()==='racktrace.corp.example').then(()=>true,()=>false),'可以設定其他允許的網址名稱');
+    await p.evaluate(()=>closeModal());
     await require("./incidents")(p);
     await require("./triage").service(p);
     ok(!p.errs.length,'沒有 JavaScript 錯誤'+(p.errs.length?'：'+p.errs.slice(0,3).join(' | '):''));

@@ -17,7 +17,7 @@ netmap 監控服務：在內網提供 RackTrace（機房線路對應圖）網頁
               GET|PUT /api/settings   告警、心跳、權限（管理員）
   修改用的請求（POST／PUT）都要帶 X-Netmap: 1 標頭。
 """
-import base64, hashlib, hmac, http.server, json, os, re, secrets, socket, sqlite3, sys, threading, time, urllib.parse, zlib
+import base64, hashlib, hmac, http.server, ipaddress, json, os, re, secrets, socket, sqlite3, sys, threading, time, urllib.parse, zlib
 from concurrent.futures import ThreadPoolExecutor
 
 import netmap_snmp as ns
@@ -36,7 +36,7 @@ for _st in (sys.stdout, sys.stderr):
     try: _st.reconfigure(errors="replace")
     except Exception: pass
 
-VERSION = "1.20.42"
+VERSION = "1.20.43"
 
 # ───────────────────────── paths & secrets ─────────────────────────
 MACHINE = False   # --machine：整台電腦共用的資料夾（C:\ProgramData\netmap），給「開機自動啟動、不用登入」的服務用（用 SYSTEM 執行，沒有使用者的 APPDATA）
@@ -539,7 +539,7 @@ DEFAULT_SETTINGS = {"port": 8080, "interval": 60, "retention_days": 7, "lan_edit
                     "flow_enabled": False, "flow_port": 2055, "sflow_port": 6343,
                     "ping_enabled": True, "ping_interval": 30, "ping_fails": 2, "ping_slow_ms": 200, "ping_timeout": 1.0,
                     "alerts": {"enabled": False, "site": "", "on": {"down": True, "recover": True, "port": True, "slow": False, "snmp": False, "newdev": False, "gone": False}, "channels": []},
-                    "admin_hash": "", "view_token": "", "view_required": False, "inv_enabled": True, "inv_gone_hours": 24, "snmp_autoprobe": True, "audit_hours": 6,
+                    "admin_hash": "", "view_token": "", "view_required": False, "allowed_hosts": [], "inv_enabled": True, "inv_gone_hours": 24, "snmp_autoprobe": True, "audit_hours": 6,
                     "snmp": {"version": "2c", "community": "", "user": "", "auth_proto": "SHA", "auth_key": "", "priv_proto": "AES", "priv_key": "",
                              "context": "", "port": 161, "timeout": 2.0, "retries": 1}}
 
@@ -745,6 +745,9 @@ class Store:
         s.lock = threading.RLock()
         s.settings = json.loads(json.dumps(DEFAULT_SETTINGS))
         p = os.path.join(s.root, "settings.json")
+        # 全新安裝：預設要檢視連結或密碼才能看。已經在用的服務不改設定（不然升級後大家突然看不到），只在網頁上提醒。
+        fresh = not any(os.path.exists(os.path.join(s.root, f)) for f in ("settings.json", "project.json", "projects.json", "metrics.db"))
+        if fresh: s.settings.update(view_required=True, view_token=secrets.token_urlsafe(18)); s._migrated = True
         if os.path.exists(p):
             try:
                 saved = _read_json(p)
@@ -752,7 +755,9 @@ class Store:
                 s.settings.update(saved); s.settings["snmp"] = snmp
                 if int(saved.get("web_detect_ver", 1) or 1) < 2:   # 舊版預設是關的，從沒有人刻意選過：升級後改成預設開（只回本機、只給版本與埠號）
                     s.settings["web_detect"] = True; s.settings["web_detect_ver"] = 2; s._migrated = True
-            except Exception as e: _log_err("load_settings", e)
+            except Exception as e:
+                s.settings["view_required"] = True   # 設定檔讀不到就不知道原本的權限：寧可先擋，服務主機本身仍可進去重設
+                _log_err("load_settings", e)
         if not s.settings["snmp"].get("community"): s.settings["snmp"]["community"] = protect("public")
         if getattr(s, "_migrated", False):
             try: s.save_settings()
@@ -2312,6 +2317,56 @@ def check_pw(pw, stored):
     except Exception:
         return False
 
+_NAMES = {"t": 0.0, "v": frozenset()}
+def own_names():
+    """這台電腦自己的名稱（電腦名稱、.local、公司網域的完整名稱），10 分鐘查一次。"""
+    if time.time() - _NAMES["t"] < 600: return _NAMES["v"]
+    hn = socket.gethostname().lower().rstrip("."); short = hn.split(".")[0]
+    out = {"localhost", hn, short, short + ".local"}
+    try: out.add(socket.getfqdn().lower().rstrip("."))
+    except Exception: pass
+    doms = [os.environ.get("USERDNSDOMAIN") or ""]
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters") as k:
+                for f in ("Domain", "DhcpDomain"):
+                    try: doms.append(str(winreg.QueryValueEx(k, f)[0]))
+                    except OSError: pass
+        except Exception: pass
+    out |= {short + "." + d.lower().strip(". ") for d in doms if d and d.strip(". ")}
+    _NAMES.update(t=time.time(), v=frozenset(x for x in out if x))
+    return _NAMES["v"]
+
+def host_name(h):
+    """Host 標頭去掉埠號：'a.b:80' → 'a.b'、'[::1]:80' → '::1'。"""
+    h = (h or "").strip().lower()
+    if h.startswith("["): return h[1:].split("]")[0].split("%")[0]
+    return (h.rsplit(":", 1)[0] if h.count(":") == 1 else h).rstrip(".")
+
+def clean_hosts(v):
+    """設定裡的「其他允許的名稱」：接受清單或用逗號、空白、換行分隔的文字；回傳 (清單, 錯誤)。"""
+    out = []
+    for x in (v if isinstance(v, list) else re.split(r"[\s,，、;]+", str(v or ""))):
+        n = host_name(re.sub(r"^https?://", "", str(x).strip().lower()).split("/")[0])
+        if not n: continue
+        if len(n) > 253 or not re.fullmatch(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*", n): return None, f"名稱格式不對：{str(x)[:60]}"
+        if n not in out: out.append(n)
+    return (out, "") if len(out) <= 20 else (None, "最多 20 個名稱")
+
+def host_ok(h, allowed=()):
+    """防 DNS rebinding：惡意網頁可以把自己的網域改指到這台電腦，瀏覽器就會用「它的網域」連進來，看起來像本機連線（＝管理員）。
+    所以只接受直接用 IP、localhost、這台電腦自己的名稱，或管理員設定過的名稱。沒有 Host 標頭的不是瀏覽器，放行。"""
+    n = host_name(h)
+    if not n or n == "localhost" or n in (allowed or ()): return True
+    try: ipaddress.ip_address(n); return True
+    except ValueError: return n in own_names()
+
+HOST_HTML = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RackTrace</title>
+<style>body{font:15px/1.7 system-ui,"Microsoft JhengHei",sans-serif;max-width:560px;margin:12vh auto;padding:0 20px;color:#16202B;background:#F4F6F9}@media (prefers-color-scheme:dark){body{color:#E6EBF1;background:#0F141B}}h1{font-size:20px}</style></head>
+<body><h1>這個網址名稱還沒有允許</h1><p>為了安全，RackTrace 只接受用 IP、localhost 或這台電腦的名稱連線。</p>
+<p>請改用服務主機的 IP 開啟；要繼續用這個名稱，請在服務主機的網頁開啟「檔案 ▸ 告警、心跳與權限設定 ▸ 權限與檢視連結」，把它加到「其他允許的網址名稱」。</p></body></html>"""
+
 class Auth:
     """管理員登入的 session（只存在記憶體，服務重開要重新登入）與登入失敗限制。"""
     TTL = 12 * 3600
@@ -2347,7 +2402,7 @@ h1{font-size:19px;margin:0 0 6px}p{color:var(--mute);margin:0 0 18px;font-size:1
 input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:transparent;color:inherit;font:inherit}
 button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:9px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .err{color:#D9443A;font-size:13px;min-height:20px;margin-top:8px}</style></head><body>
-<form id="f"><h1>RackTrace</h1><p>這個監控服務需要登入才能查看。沒有密碼的話，請向管理員要一個「檢視連結」。</p>
+<form id="f"><h1>RackTrace</h1><p>這個監控服務需要登入才能查看。沒有密碼的話，請向管理員要一個「檢視連結」。<br>你是管理員？在服務主機的網頁開啟「檔案 ▸ 告警、心跳與權限設定 ▸ 權限與檢視連結」就能複製連結或設定密碼。</p>
 <input type="password" id="pw" placeholder="管理密碼" autocomplete="current-password" autofocus aria-label="管理密碼"><button>登入</button><div class="err" id="e"></div></form>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-Netmap':'1'},body:JSON.stringify({password:document.getElementById('pw').value})});
 if(r.ok)location.replace('/'+location.hash);else{const j=await r.json().catch(()=>({}));document.getElementById('e').textContent=j.error||'密碼不對'}}</script></body></html>"""
@@ -2431,7 +2486,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 html = _read_text(p)
             with st.lock: boot = {"rev": st.rev, "pid": st.pid, "pname": next((x.get("name") for x in st.reg["list"] if x["id"] == st.pid), ""), "project": st.project, "interval": st.settings.get("interval", 60), "edit": s.can_edit(), "version": VERSION, "host": socket.gethostname(),
                                       "self_ips": sorted(self_ips()) if st.settings.get("monitor_self", True) else [],
-                                      "admin": s.is_admin(), "local": s._local(), "auth": bool(st.settings.get("admin_hash")), "login": s.server.auth.valid(s._cookie("nm_a"))}
+                                      "admin": s.is_admin(), "local": s._local(), "auth": bool(st.settings.get("admin_hash")), "view_open": not st.settings.get("view_required"), "login": s.server.auth.valid(s._cookie("nm_a"))}
             inj = "<script>window.NETMAP_SERVER=" + json.dumps(boot, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
             html = html.replace("</head>", inj + "\n</head>", 1)
             return s._send(200, html, "text/html; charset=utf-8")
@@ -2732,7 +2787,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def _guard(fn):
     """處理請求時發生例外：記錄到服務紀錄並回 500，而不是什麼都不回（瀏覽器會顯示 ERR_EMPTY_RESPONSE，也查不到原因）。"""
     def w(s):
-        try: return fn(s)
+        try:
+            if not host_ok(s.headers.get("Host"), s.server.store.settings.get("allowed_hosts")):
+                api = (s.path or "").startswith("/api/") or s.command != "GET"
+                return s._send(403, {"error": "這個網址名稱還沒有允許，請改用 IP 開啟"} if api else HOST_HTML, "application/json; charset=utf-8" if api else "text/html; charset=utf-8")
+            return fn(s)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError): raise
         except Exception:
             import traceback
@@ -2740,7 +2799,7 @@ def _guard(fn):
             try: s._send(500, {"error": "伺服器內部錯誤，詳細內容在 C:\\ProgramData\\netmap-service.log"})
             except Exception: pass
     return w
-for _m in ("do_GET", "do_POST", "do_PUT"): setattr(Handler, _m, _guard(getattr(Handler, _m)))
+for _m in ("do_GET", "do_POST", "do_PUT", "do_OPTIONS"): setattr(Handler, _m, _guard(getattr(Handler, _m)))
 
 class LinkWatch:
     """現場拔插認線模式：每 2 秒對目標清單做平行快速 Ping，偵測「剛拔線（dropped）→ 剛插回（replugged）」或「剛插上線（appeared）」。"""
@@ -3018,7 +3077,7 @@ class Service:
             c["last"] = s.notifier.results.get(ch.get("id"))
             chans.append(c)
         port = int(st.get("port", 8080)); tok = st.get("view_token") or ""
-        hosts = [h for h in [((host or "").split(":")[0])] if h and not h.startswith("127.") and h != "localhost"] + [ip for ip in local_ips()]
+        hosts = [h for h in [host_name(host)] if h and ":" not in h and not h.startswith("127.") and h != "localhost"] + [ip for ip in local_ips()]
         return {"storm_enabled": st.get("storm_enabled", True), "storm_pps": st.get("storm_pps", 1000),
                 "ping_enabled": st.get("ping_enabled", True), "ping_interval": st.get("ping_interval", 30), "ping_fails": st.get("ping_fails", 2),
                 "ping_slow_ms": st.get("ping_slow_ms", 200), "ping_method": na.ping_method(),
@@ -3027,6 +3086,7 @@ class Service:
                 "alerts": {"enabled": bool(a.get("enabled")), "site": a.get("site", ""), "on": a.get("on") or {}, "channels": chans},
                 "channel_types": {k: {"name": v["name"], "fields": [[f, l, sec] for f, l, sec in v["fields"]]} for k, v in na.CHANNELS.items()},
                 "auth": {"has_password": bool(st.get("admin_hash")), "view_required": bool(st.get("view_required")), "lan_edit": bool(st.get("lan_edit")),
+                         "allowed_hosts": list(st.get("allowed_hosts") or []), "own_names": sorted(own_names() - {"localhost"}),
                          "view_links": [f"http://{h}:{port}/?t={tok}" for h in dict.fromkeys(hosts)] if tok else []}}
 
     def restart_localstorm(s):
@@ -3036,6 +3096,10 @@ class Service:
 
     def update_settings(s, b):
         st = s.store.settings
+        hosts = None
+        if "allowed_hosts" in b:
+            hosts, err = clean_hosts(b["allowed_hosts"])
+            if err: return err
         num = lambda v, lo, hi, d: max(lo, min(hi, int(float(v)))) if str(v).strip() not in ("", "None") else d
         try:
             if "storm_pps" in b:
@@ -3056,6 +3120,7 @@ class Service:
             if "view_required" in b: st["view_required"] = bool(b["view_required"])
         except (TypeError, ValueError):
             return "數字格式不對"
+        if hosts is not None: st["allowed_hosts"] = hosts
         pw = b.get("password")
         if isinstance(pw, dict):
             if pw.get("clear"): st["admin_hash"] = ""; s.auth.drop()
@@ -3280,6 +3345,11 @@ class Service:
     def urls(s):
         port = int(s.store.settings.get("port", 8080))
         return [f"http://{ip}:{port}/" for ip in local_ips()]
+
+    def share_urls(s):
+        """給其他電腦用的網址：設定成「要連結才能看」時帶上檢視連結。不要寫進紀錄檔。"""
+        st = s.store.settings; tok = st.get("view_token") if st.get("view_required") else ""
+        return [u + (f"?t={tok}" if tok else "") for u in s.urls()]
 
     def settings_url(s, section="settings"):
         return f"http://127.0.0.1:{int(s.store.settings.get('port', 8080))}/#{section}=1"
@@ -3594,7 +3664,7 @@ def main():
         d = port_diag(cur); sv.log(f"網頁埠 {cur} 不能用（{e}）；佔用者：{d.get('proc') or d.get('pid') or '不明'}")
         if not (MACHINE and alt): raise
         st.settings["port"] = alt; st.save_settings(); sv.log(f"改用埠 {alt}"); sv.start()
-    print("網頁：", ", ".join(sv.urls()))
+    print("網頁：", ", ".join(sv.share_urls()))
     if MACHINE and os.name == "nt":   # 給「開啟 RackTrace」的捷徑知道網址（資料夾本身只有管理員能讀，所以另外放一個只含網址的檔案）
         try:
             with open(os.path.join(os.environ.get("ProgramData") or r"C:\ProgramData", "netmap.url"), "w", encoding="utf-8") as f:

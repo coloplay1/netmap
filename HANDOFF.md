@@ -3,16 +3,16 @@
 > 新對話可直接貼上這段話
 > 請接續 GitHub 的 coloplay1/netmap。先讀主分支的 AGENTS.md、HANDOFF.md、PROJECT_CONTEXT.md 和 ROADMAP.md，核對最新版本、未合併 PR 和測試結果，簡述上次停在哪裡及下一步。依我這次的要求繼續。
 
-## 最近一次核對 · 2026-12-26（台北時間）
+## 最近一次核對 · 2026-12-28（台北時間）
 
 這是交接當時的紀錄。接手時先查 [主分支版本](https://github.com/coloplay1/netmap/blob/main/version.json)、[開啟中的 PR](https://github.com/coloplay1/netmap/pulls) 和 [Actions](https://github.com/coloplay1/netmap/actions)。若 GitHub 已有後續變更，請依最新狀態更新下表。
 
 | 項目 | 已核對的狀態 |
 | --- | --- |
-| 主分支的產品版本 | 網頁 v3.68.3、Windows 服務 v1.20.41（87fe9be，[#23](https://github.com/coloplay1/netmap/pull/23) 已合併並發布）。測試固定語系與時區、只允許本機連線、改用條件等候，另有 `tests/repeat.sh`；修正關閉首頁後縮放時線路索引沒有還原的錯誤。 |
-| 進行中的功能 | [#24](https://github.com/coloplay1/netmap/pull/24) 在 `claude/iso-home-hud`，已改為以 main 為基準，目標為網頁 v3.68.4、服務 v1.20.42：2.5D 家庭模式上方狀態列新增外網下載／上傳、無線／有線裝置數、Wi-Fi 發射器在線數與最耗頻寬裝置，可點擊定位；公司模式不變。已開 PR，尚未合併或發布。<br>[#21](https://github.com/coloplay1/netmap/pull/21) 在 `codex/archive-369`，目標為網頁 v3.69.0，尚未合併或發布。v1.20.41 已被 #23 使用；若 #24 先合併，#21 要改用 v1.20.43，否則用 v1.20.42。 |
-| 已完成的驗證 | main（87fe9be）：GitHub 上的 Tests、Pages、Manual PDF 與 Windows 建置都成功，`snmp-latest` 已有 `RackTrace-Setup-1.20.41.exe`。合併前本機一般執行 3 次、用 6 個忙碌行程佔滿 CPU 連跑 7 次，都是 125/125。<br>#24：`selftest_ops.py` 通過；`tests/repeat.sh` 一般 2 次、佔滿 CPU 2 次都是 126/126（新增一項家庭狀態列測試）；已重拍 `manual/gamemode-home.jpg`；PR 的 GitHub Tests 通過。<br>#21：本機合成資料驗證全數通過（見該 PR）。以上都未驗證實際辦公室內網。 |
-| 待辦 | #24 與 #21 等待專案負責人決定是否合併。兩者會在 `version.json`、`CHANGELOG`、`manual.html` 與 ZIP 衝突，後合併的那個要重新調整版號並重建手冊與 ZIP。 |
+| 主分支的產品版本 | 網頁 v3.68.4、Windows 服務 v1.20.42（ac7d65d，[#24](https://github.com/coloplay1/netmap/pull/24) 已合併）。 |
+| 進行中的功能 | 分支 `claude/lan-access-hardening`，目標為網頁 v3.68.5、服務 v1.20.43：檢查連線的 Host（防 DNS rebinding）、可設定其他允許的網址名稱；全新安裝預設要檢視連結或密碼才能看，舊安裝維持原設定並提醒。尚未合併或發布。<br>[#21](https://github.com/coloplay1/netmap/pull/21) 在 `codex/archive-369`，目標為網頁 v3.69.0，尚未合併或發布。v1.20.42 已被 #24 使用；若 `claude/lan-access-hardening` 先合併，#21 要改用服務 v1.20.44。<br>[#25](https://github.com/coloplay1/netmap/pull/25) 是 #24 發布後的交接紀錄，尚未合併，與這份交接文件會衝突，內容以較新的為準。 |
+| 已完成的驗證 | `claude/lan-access-hardening`：Linux 上 `selftest_ops.py` 與 `tests/smoke.js` 全部通過（含新增的 Host、檢視權限與提醒測試）。**未驗證**：Windows 實機的網域名稱判斷（登錄檔 Tcpip 的 Domain）、實際辦公室內網、惡意網頁的完整攻擊流程。 |
+| 待辦 | `claude/lan-access-hardening` 與 #21 等待專案負責人決定是否合併。兩者會在 `version.json`、`CHANGELOG`、`manual.html` 與 ZIP 衝突，後合併的那個要重新調整版號並重建手冊與 ZIP。合併後，用內部 DNS 別名開啟服務的人要先把名稱加到「其他允許的網址名稱」。 |
 
 ## 接續 #21
 

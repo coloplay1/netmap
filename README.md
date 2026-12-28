@@ -33,7 +33,7 @@
 | Windows packaging | PyInstaller `netmap.exe` and an Inno Setup installer (`RackTrace-Setup.exe`) that registers a start-at-boot background service. |
 | CI | GitHub Actions on Windows runs self-tests (collectors, flow parsing, ping/alerts/history/permissions), builds the executables, silently installs the installer, checks that the service answers, uninstalls it, and publishes the release assets. |
 
-Security notes: SNMP/SSH credentials are encrypted with Windows DPAPI; scan and update APIs accept only local administrator requests; the installer offers a Windows Firewall rule for LAN access (private/domain networks only) that you can untick.
+Security notes: SNMP/SSH credentials are encrypted with Windows DPAPI; scan and update APIs accept only local administrator requests; the service rejects unknown host names (DNS rebinding) and new installs require a view link or password from other computers; the installer offers a Windows Firewall rule for LAN access (private/domain networks only) that you can untick.
 
 ### Install (Windows service, optional)
 
